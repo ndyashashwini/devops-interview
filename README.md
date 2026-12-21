@@ -30,3 +30,8 @@ Content updates need no code push: add points manually inside the app.
 - Manage topics: edit name/icon/status and delete any topic.
 - Topic status is editable in the app, not hard-coded.
 - Learn list groups points by class day (Day 1, Day 2, Day 3) with dropdown sections.
+
+## Version 20261222-3
+
+- Every topic card has ✏️ edit and 🗑️ delete symbols at the top right.
+- The same symbols are on the topic page, so status can be changed directly there.

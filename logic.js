@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261222-2";
+export const APP_VERSION = "20261222-3";
 export const DATA_VERSION = 2;
 
 export const DEFAULT_TOPICS = [

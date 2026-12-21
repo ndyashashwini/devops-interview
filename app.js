@@ -103,13 +103,19 @@ function renderHome() {
       ${data.topics.map(topic => {
         const s = topicStats(data.items, topic.id);
         const pct = s.total ? Math.round(s.learnt / s.total * 100) : 0;
-        return `<button class="topic-card ${topic.status === "learning" ? "learning" : ""}" data-action="open-topic" data-id="${topic.id}">
-          <div class="topic-icon">${topic.icon}</div>
-          <div class="topic-name">${esc(topic.name)}</div>
-          <div class="muted small">${statusText(topic)}</div>
-          <div class="small" style="margin-top:8px">${s.total ? `${s.learnt} / ${s.total} learnt · ${s.practised} practised today` : "0 points · Add manually"}</div>
-          <div class="progress"><div style="width:${pct}%"></div></div>
-        </button>`;
+        return `<article class="topic-card-wrap">
+          <button class="topic-card ${topic.status === "learning" ? "learning" : ""}" data-action="open-topic" data-id="${topic.id}">
+            <div class="topic-icon">${topic.icon}</div>
+            <div class="topic-name">${esc(topic.name)}</div>
+            <div class="muted small">${statusText(topic)}</div>
+            <div class="small" style="margin-top:8px">${s.total ? `${s.learnt} / ${s.total} learnt · ${s.practised} practised today` : "0 points · Add manually"}</div>
+            <div class="progress"><div style="width:${pct}%"></div></div>
+          </button>
+          <div class="topic-card-actions">
+            <button class="card-icon-btn" data-action="edit-topic" data-id="${topic.id}" aria-label="Edit ${esc(topic.name)}" title="Edit topic">✏️</button>
+            <button class="card-icon-btn danger" data-action="delete-topic" data-id="${topic.id}" aria-label="Delete ${esc(topic.name)}" title="Delete topic">🗑️</button>
+          </div>
+        </article>`;
       }).join("")}
       <button class="topic-card" data-action="open-summary">
         <div class="topic-icon">📈</div><div class="topic-name">Summary</div>
@@ -261,8 +267,14 @@ function renderTopic(topicId) {
   const s = topicStats(data.items, topicId);
   app.innerHTML = `<main class="wrap">
     <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
-    <div style="margin-top:18px"><h1 class="page-title">${topic.icon} ${esc(topic.name)}</h1>
-    <p class="muted">${statusText(topic)} · ${s.learnt} / ${s.total} learnt · ${s.practised} practised today · ❓ ${s.doubts} doubts</p></div>
+    <div class="row between" style="margin-top:18px;align-items:flex-start">
+      <div><h1 class="page-title">${topic.icon} ${esc(topic.name)}</h1>
+      <p class="muted">${statusText(topic)} · ${s.learnt} / ${s.total} learnt · ${s.practised} practised today · ❓ ${s.doubts} doubts</p></div>
+      <div class="row">
+        <button class="card-icon-btn" data-action="edit-topic" data-id="${topic.id}" aria-label="Edit ${esc(topic.name)}" title="Edit topic and status">✏️</button>
+        <button class="card-icon-btn danger" data-action="delete-topic" data-id="${topic.id}" aria-label="Delete ${esc(topic.name)}" title="Delete topic">🗑️</button>
+      </div>
+    </div>
     ${modeSwitch()}
     ${topicMode === "practice" ? practiceControls([topicId]) + sessionCard() : ""}
     <div class="row between" style="margin-bottom:12px">
@@ -572,6 +584,7 @@ function handleAction(el) {
     const count = data.items.filter(i => i.topicId === id).length;
     confirmModal("Delete topic?", `"${topic?.name || "This topic"}" and its ${count} point${count === 1 ? "" : "s"} will be removed. This cannot be undone.`, "Delete topic", () => {
       deleteTopic(data, id);
+      if (view.name === "topic" && view.topicId === id) view = { name: "home" };
       save("Topic deleted"); render();
     });
   }

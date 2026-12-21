@@ -24,3 +24,9 @@ In the repo, enable Settings → Pages → Source: GitHub Actions.
 ## Data
 Points are saved in the app on the device (browser local storage). Use Summary → Backup data regularly.
 Content updates need no code push: add points manually inside the app.
+
+## Version 20261222-2
+
+- Manage topics: edit name/icon/status and delete any topic.
+- Topic status is editable in the app, not hard-coded.
+- Learn list groups points by class day (Day 1, Day 2, Day 3) with dropdown sections.

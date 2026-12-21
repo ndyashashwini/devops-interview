@@ -1,5 +1,5 @@
-export const APP_VERSION = "20261222-1";
-export const DATA_VERSION = 1;
+export const APP_VERSION = "20261222-2";
+export const DATA_VERSION = 2;
 
 export const DEFAULT_TOPICS = [
   { id: "linux", name: "Linux", icon: "🐧", status: "completed" },
@@ -23,11 +23,17 @@ export function createEmptyData() {
 export function normaliseData(raw) {
   const base = createEmptyData();
   if (!raw || typeof raw !== "object") return base;
-  const topics = Array.isArray(raw.topics) && raw.topics.length ? raw.topics : base.topics;
+  const topics = Array.isArray(raw.topics) ? raw.topics.filter(t => t && t.id).map(t => ({
+    id: String(t.id),
+    name: String(t.name || "Untitled topic"),
+    icon: String(t.icon || "⭐"),
+    status: ["completed", "learning", "custom", "none"].includes(t.status) ? t.status : "none"
+  })) : base.topics;
   const topicIds = new Set(topics.map(t => t.id));
   const items = Array.isArray(raw.items) ? raw.items.filter(i => i && topicIds.has(i.topicId)).map(i => ({
     id: String(i.id || cryptoRandomId()),
     topicId: i.topicId,
+    classDay: String(i.classDay || "").trim(),
     name: String(i.name || "Untitled"),
     meaning: String(i.meaning || ""),
     question: String(i.question || ""),
@@ -54,8 +60,8 @@ export function normaliseData(raw) {
     topics,
     items,
     qa: {
-      topicIds: qaTopicIds.length ? qaTopicIds : [topics[0].id],
-      mainTopicId: topicIds.has(raw.qa?.mainTopicId) ? raw.qa.mainTopicId : (qaTopicIds[0] || topics[0].id),
+      topicIds: qaTopicIds,
+      mainTopicId: topicIds.has(raw.qa?.mainTopicId) ? raw.qa.mainTopicId : (qaTopicIds[0] || ""),
       date: String(raw.qa?.date || "")
     },
     practiceHistory: Array.isArray(raw.practiceHistory) ? raw.practiceHistory : []
@@ -142,4 +148,41 @@ export function practiceStreak(history, today = new Date()) {
     cursor.setDate(cursor.getDate() - 1);
   }
   return streak;
+}
+
+export function deleteTopic(data, topicId) {
+  const before = data.topics.length;
+  data.topics = data.topics.filter(t => t.id !== topicId);
+  data.items = data.items.filter(i => i.topicId !== topicId);
+  data.qa.topicIds = data.qa.topicIds.filter(id => id !== topicId);
+  if (!data.qa.topicIds.includes(data.qa.mainTopicId)) data.qa.mainTopicId = data.qa.topicIds[0] || "";
+  return data.topics.length !== before;
+}
+
+export function groupItemsByDay(items) {
+  const groups = new Map();
+  for (const item of items) {
+    const label = String(item.classDay || "").trim() || "General / No day";
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(item);
+  }
+  const dayNumber = label => {
+    const match = label.match(/^day\s*(\d+)$/i);
+    return match ? Number(match[1]) : null;
+  };
+  return [...groups.entries()]
+    .map(([label, groupItems]) => ({
+      label,
+      items: groupItems,
+      learnt: groupItems.filter(i => i.learnt).length
+    }))
+    .sort((a, b) => {
+      if (a.label === "General / No day") return 1;
+      if (b.label === "General / No day") return -1;
+      const ad = dayNumber(a.label), bd = dayNumber(b.label);
+      if (ad !== null && bd !== null) return ad - bd;
+      if (ad !== null) return -1;
+      if (bd !== null) return 1;
+      return a.label.localeCompare(b.label, undefined, { numeric: true });
+    });
 }

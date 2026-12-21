@@ -56,3 +56,31 @@ test("practice streak counts consecutive days", () => {
   ];
   assert.equal(practiceStreak(history, new Date("2026-12-22T12:00:00")), 3);
 });
+
+import { deleteTopic, groupItemsByDay } from "../logic.js";
+
+test("topic status and class day survive normalise; deleted topics do not come back", () => {
+  const raw = createEmptyData();
+  raw.topics = [{ id: "aws", name: "AWS", icon: "☁️", status: "completed" }];
+  raw.items = [item({ topicId: "aws", classDay: "Day 2" })];
+  raw.qa = { topicIds: ["aws"], mainTopicId: "aws", date: "" };
+  const data = normaliseData(raw);
+  assert.equal(data.topics[0].status, "completed");
+  assert.equal(data.items[0].classDay, "Day 2");
+  assert.equal(deleteTopic(data, "aws"), true);
+  assert.equal(data.topics.length, 0);
+  assert.equal(data.items.length, 0);
+  assert.deepEqual(normaliseData(data).topics, []);
+});
+
+test("learn items group by day in numeric order with general last", () => {
+  const groups = groupItemsByDay([
+    item({ id: "a", classDay: "Day 10" }),
+    item({ id: "b", classDay: "Day 2", learnt: true }),
+    item({ id: "c", classDay: "" }),
+    item({ id: "d", classDay: "Day 2" })
+  ]);
+  assert.deepEqual(groups.map(g => g.label), ["Day 2", "Day 10", "General / No day"]);
+  assert.equal(groups[0].items.length, 2);
+  assert.equal(groups[0].learnt, 1);
+});

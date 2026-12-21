@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak, deleteTopic, groupItemsByDay } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -10,6 +10,7 @@ let practiceCount = 10;
 let filter = "all";
 let query = "";
 let openItems = new Set();
+let openDays = new Set();
 let session = null;
 let deferredInstall = null;
 
@@ -40,7 +41,16 @@ function esc(value = "") {
 }
 function topicById(id) { return data.topics.find(t => t.id === id); }
 function statusText(topic) {
-  return topic.status === "learning" ? "▶️ Now learning · daily class" : topic.status === "custom" ? "⭐ Added by you" : "✅ Class completed";
+  return {
+    completed: "✅ Class completed",
+    learning: "▶️ Now learning · daily class",
+    custom: "⭐ Added by you",
+    none: "No status"
+  }[topic.status] || "No status";
+}
+function statusOptions(selected) {
+  return [["completed", "✅ Class completed"], ["learning", "▶️ Now learning"], ["custom", "⭐ Added by you"], ["none", "No status"]]
+    .map(([id, label]) => `<option value="${id}" ${selected === id ? "selected" : ""}>${label}</option>`).join("");
 }
 function sourceLabel(mark) {
   return { notes: "📝 Notes", qa: "🎙️ Only Q/A", both: "📝🎙️ Notes + Q/A", reference: "🔗 Reference" }[mark] || "📝 Notes";
@@ -108,8 +118,8 @@ function renderHome() {
       </button>
       <button class="topic-card more" data-action="open-more">
         <div class="topic-icon">➕</div><div class="topic-name">More topics</div>
-        <div class="muted small">Add manually yourself</div>
-        <div class="small" style="margin-top:8px">New card comes here</div>
+        <div class="muted small">Add · Edit · Delete topics</div>
+        <div class="small" style="margin-top:8px">Manage topic status here</div>
       </button>
     </section>
     <p class="footer-note">📚 Learn = add + write &nbsp;·&nbsp; 🏋️ Practice = speak + quick glance<br>Version ${APP_VERSION} · Your points are saved in this app on this device. Use Summary → Backup regularly.</p>
@@ -147,7 +157,7 @@ function itemCard(item, { showTopic = false } = {}) {
       ${topicMode === "practice" && item.learnt ? '<span class="badge">Learnt ✓</span>' : ""}
       <button class="btn" style="margin-left:auto;padding:7px 11px" data-action="toggle-item" data-id="${item.id}">${open ? "⌄" : "›"}</button>
     </div>
-    <div class="item-sub">${showTopic && topic ? `${topic.icon} ${esc(topic.name)} · ` : ""}${esc(item.meaning || item.question || "")}</div>
+    <div class="item-sub">${showTopic && topic ? `${topic.icon} ${esc(topic.name)} · ` : ""}${item.classDay ? `📅 ${esc(item.classDay)} · ` : ""}${esc(item.meaning || item.question || "")}</div>
     ${open ? `<div class="details">
       ${item.question ? `<p><b>🎯 Interview Q:</b> ${esc(item.question)}</p>` : ""}
       ${item.answer ? `<p><b>Answer:</b> ${esc(item.answer)}</p>` : ""}
@@ -225,6 +235,23 @@ function listSection(topicIds, showTopic = false) {
     return `<div class="card empty"><div class="big">🌱</div><b>No points yet.</b><br>Add your first point manually. Reading + writing will help you learn.<br><br><button class="btn primary" data-action="add-item" data-topic="${topicIds[0]}">➕ Add item</button></div>`;
   }
   if (!items.length) return `<div class="card empty"><div class="big">🔎</div>No points match this search/filter.</div>`;
+  if (topicMode === "learn" && topicIds.length === 1 && !showTopic) {
+    const groups = groupItemsByDay(items);
+    const latestLabel = groups.filter(g => g.label !== "General / No day").at(-1)?.label;
+    return groups.map(group => {
+      const key = `${topicIds[0]}::${group.label}`;
+      const topicTouched = [...openDays].some(k => k.startsWith(`${topicIds[0]}::`));
+      const open = query.trim() || filter !== "all" || openDays.has(key) || (!topicTouched && group.label === latestLabel);
+      return `<section class="day-group">
+        <button class="day-head" data-action="toggle-day" data-day="${esc(key)}">
+          <span>${group.label === "General / No day" ? "📌" : "📅"} <b>${esc(group.label)}</b>
+          <span class="muted small"> · ${group.items.length} point${group.items.length === 1 ? "" : "s"} · ${group.learnt} learnt</span></span>
+          <span>${open ? "⌄" : "›"}</span>
+        </button>
+        ${open ? `<div class="day-items">${group.items.map(i => itemCard(i, { showTopic })).join("")}</div>` : ""}
+      </section>`;
+    }).join("");
+  }
   return items.map(i => itemCard(i, { showTopic })).join("");
 }
 
@@ -305,29 +332,68 @@ function renderMore() {
   app.innerHTML = `<main class="wrap">
     <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
     <h1 class="page-title" style="margin-top:18px">➕ More topics</h1>
-    <p class="muted">Add a new topic yourself. Its card will come on the first page.</p>
+    <p class="muted">Add a new topic yourself. Its card will come on the first page. You can also edit or delete any topic here.</p>
     <section class="card">
       <form id="topic-form" class="form">
         <div class="field"><label>Topic name</label><input name="name" required placeholder="Example: Kubernetes"></div>
-        <div class="field"><label>Icon</label>
-          <select name="icon"><option>☸️</option><option>🏗️</option><option>🔧</option><option>☁️</option><option>🐳</option><option>📦</option><option>🛠️</option><option>⭐</option></select>
+        <div class="two">
+          <div class="field"><label>Icon</label>
+            <select name="icon"><option>☸️</option><option>🏗️</option><option>🔧</option><option>☁️</option><option>🐳</option><option>📦</option><option>🛠️</option><option>⭐</option></select>
+          </div>
+          <div class="field"><label>Status</label><select name="status">${statusOptions("custom")}</select></div>
         </div>
         <button class="btn primary" type="submit">Add topic</button>
       </form>
     </section>
-    <div class="section-title"><h2>Your added topics</h2></div>
-    ${data.topics.filter(t => t.status === "custom").map(t => `<div class="card row between" style="margin-bottom:10px"><span>${t.icon} <b>${esc(t.name)}</b></span><button class="btn danger" data-action="delete-topic" data-id="${t.id}">Delete</button></div>`).join("") || '<div class="card empty">No manually added topic yet.</div>'}
+    <div class="section-title"><h2>Manage topics</h2><span class="muted small">Nothing hard-coded</span></div>
+    ${data.topics.map(t => {
+      const s = topicStats(data.items, t.id);
+      return `<div class="card" style="margin-bottom:10px">
+        <div class="row between"><span>${t.icon} <b>${esc(t.name)}</b><span class="muted small"> · ${s.total} points</span></span>
+        <span class="row"><button class="btn" data-action="edit-topic" data-id="${t.id}">✏️ Edit</button>
+        <button class="btn danger" data-action="delete-topic" data-id="${t.id}">Delete</button></span></div>
+        <div class="field" style="margin-top:12px"><label>Status — change anytime</label>
+          <select class="topic-status" data-id="${t.id}">${statusOptions(t.status)}</select></div>
+      </div>`;
+    }).join("") || '<div class="card empty">No topics yet. Add your first topic above.</div>'}
   </main>`;
   bindCommon();
+  document.querySelectorAll(".topic-status").forEach(select => select.addEventListener("change", () => {
+    const topic = topicById(select.dataset.id);
+    if (!topic) return;
+    topic.status = select.value;
+    save("Topic status saved ✓");
+  }));
   document.querySelector("#topic-form").addEventListener("submit", e => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const name = String(fd.get("name")).trim();
     if (!name) return;
     const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36);
-    data.topics.push({ id, name, icon: String(fd.get("icon")), status: "custom" });
+    data.topics.push({ id, name, icon: String(fd.get("icon")), status: String(fd.get("status")) });
     save("Topic added ✓");
     view = { name: "home" }; render();
+  });
+}
+
+function editTopicModal(topic) {
+  openModal(`<h2>✏️ Edit topic</h2>
+    <form id="edit-topic-form" class="form">
+      <div class="field"><label>Topic name</label><input name="name" required value="${esc(topic.name)}"></div>
+      <div class="two">
+        <div class="field"><label>Icon</label><input name="icon" required maxlength="4" value="${esc(topic.icon)}"></div>
+        <div class="field"><label>Status</label><select name="status">${statusOptions(topic.status)}</select></div>
+      </div>
+      <div class="row"><button type="button" class="btn" style="flex:1" data-action="close-modal">Cancel</button>
+      <button class="btn primary" style="flex:1" type="submit">Save topic</button></div>
+    </form>`);
+  modalRoot.querySelector("#edit-topic-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    topic.name = String(fd.get("name")).trim() || topic.name;
+    topic.icon = String(fd.get("icon")).trim() || topic.icon;
+    topic.status = String(fd.get("status"));
+    save("Topic updated ✓"); closeModal(); render();
   });
 }
 
@@ -371,11 +437,12 @@ function editQaModal() {
 
 function itemModal(topicId, item = null) {
   const isEdit = Boolean(item);
-  const v = item || { topicId, name: "", meaning: "", question: "", answer: "", usedFor: "", variations: "", example: "", followUp: "", source: "", sourceMark: "notes", mustKnow: false, askedCount: 0 };
+  const v = item || { topicId, classDay: "", name: "", meaning: "", question: "", answer: "", usedFor: "", variations: "", example: "", followUp: "", source: "", sourceMark: "notes", mustKnow: false, askedCount: 0 };
   openModal(`<h2>${isEdit ? "✏️ Edit item" : "➕ Add item"}</h2>
     <p class="muted">Only name + one-line meaning are compulsory. Fill other boxes slowly.</p>
     <form id="item-form" class="form">
       <div class="field"><label>Topic</label><select name="topicId">${data.topics.map(t => `<option value="${t.id}" ${t.id === v.topicId ? "selected" : ""}>${t.icon} ${esc(t.name)}</option>`).join("")}</select></div>
+      <div class="field"><label>📅 Class day</label><input name="classDay" value="${esc(v.classDay || "")}" placeholder="Day 1 / Day 2 / 22 Dec"></div>
       <div class="two">
         <div class="field"><label>Command / point name *</label><input name="name" required value="${esc(v.name)}" placeholder="chmod"></div>
         <div class="field"><label>One-line meaning *</label><input name="meaning" required value="${esc(v.meaning)}" placeholder="Change file permission"></div>
@@ -410,7 +477,7 @@ function itemModal(topicId, item = null) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const values = {
-      topicId: String(fd.get("topicId")), name: String(fd.get("name")).trim(), meaning: String(fd.get("meaning")).trim(),
+      topicId: String(fd.get("topicId")), classDay: String(fd.get("classDay")).trim(), name: String(fd.get("name")).trim(), meaning: String(fd.get("meaning")).trim(),
       question: String(fd.get("question")).trim(), answer: String(fd.get("answer")).trim(),
       usedFor: String(fd.get("usedFor")).trim(), variations: String(fd.get("variations")).trim(),
       example: String(fd.get("example")).trim(), followUp: String(fd.get("followUp")).trim(),
@@ -419,6 +486,7 @@ function itemModal(topicId, item = null) {
     };
     if (isEdit) Object.assign(item, values);
     else data.items.unshift({ id: cryptoRandomId(), ...values, learnt: false, practisedToday: false, confidence: "", lastPractisedAt: "", createdAt: new Date().toISOString() });
+    if (values.classDay) openDays.add(`${values.topicId}::${values.classDay}`);
     save(isEdit ? "Item updated ✓" : "Item added ✓");
     closeModal();
     view = { name: "topic", topicId: values.topicId };
@@ -498,13 +566,28 @@ function handleAction(el) {
   else if (action === "delete-item" && item) confirmModal("Delete item?", `"${item.name}" will be removed from this app.`, "Delete", () => {
     data.items = data.items.filter(i => i.id !== item.id); save("Item deleted"); render();
   });
-  else if (action === "delete-topic") confirmModal("Delete topic?", "This topic and its points will be removed.", "Delete", () => {
-    data.topics = data.topics.filter(t => t.id !== id);
-    data.items = data.items.filter(i => i.topicId !== id);
-    data.qa.topicIds = data.qa.topicIds.filter(t => t !== id);
-    if (!data.qa.topicIds.length) data.qa.topicIds = [data.topics[0].id];
-    save("Topic deleted"); render();
-  });
+  else if (action === "edit-topic") { const topic = topicById(id); if (topic) editTopicModal(topic); }
+  else if (action === "delete-topic") {
+    const topic = topicById(id);
+    const count = data.items.filter(i => i.topicId === id).length;
+    confirmModal("Delete topic?", `"${topic?.name || "This topic"}" and its ${count} point${count === 1 ? "" : "s"} will be removed. This cannot be undone.`, "Delete topic", () => {
+      deleteTopic(data, id);
+      save("Topic deleted"); render();
+    });
+  }
+  else if (action === "toggle-day") {
+    const key = el.dataset.day;
+    const topicId = key.split("::")[0];
+    if (![...openDays].some(k => k.startsWith(`${topicId}::`))) {
+      // First tap: remember the currently open latest day before toggling.
+      document.querySelectorAll(".day-head").forEach(head => {
+        if (head.textContent.includes("⌄")) openDays.add(head.dataset.day);
+      });
+    }
+    openDays.has(key) ? openDays.delete(key) : openDays.add(key);
+    if (![...openDays].some(k => k.startsWith(`${topicId}::`))) openDays.add(`${topicId}::__none__`);
+    render();
+  }
   else if (action === "tick" && item) {
     if (topicMode === "learn") item.learnt = !item.learnt;
     else { item.practisedToday = !item.practisedToday; if (item.practisedToday) item.lastPractisedAt = new Date().toISOString(); }

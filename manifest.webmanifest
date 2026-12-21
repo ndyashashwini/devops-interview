@@ -1,0 +1,14 @@
+{
+  "name": "DevOps Interview",
+  "short_name": "DevOps Interview",
+  "description": "Everyday learn and practice app for DevOps interview Q/A.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#5b7c99",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

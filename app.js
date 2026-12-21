@@ -1,0 +1,547 @@
+import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak } from "./logic.js";
+
+const STORAGE_KEY = "devops-interview-data-v1";
+const THEME_KEY = "devops-interview-theme";
+let data = loadData();
+let view = { name: "home" };
+let topicMode = "learn";
+let practiceView = "cards";
+let practiceCount = 10;
+let filter = "all";
+let query = "";
+let openItems = new Set();
+let session = null;
+let deferredInstall = null;
+
+const app = document.querySelector("#app");
+const modalRoot = document.querySelector("#modal-root");
+const toastEl = document.querySelector("#toast");
+
+if (localStorage.getItem(THEME_KEY) === "dark") document.body.classList.add("dark");
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; render(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
+function loadData() {
+  try { return normaliseData(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
+  catch { return createEmptyData(); }
+}
+function save(message = "") {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  if (message) toast(message);
+}
+function toast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
+}
+function esc(value = "") {
+  return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function topicById(id) { return data.topics.find(t => t.id === id); }
+function statusText(topic) {
+  return topic.status === "learning" ? "▶️ Now learning · daily class" : topic.status === "custom" ? "⭐ Added by you" : "✅ Class completed";
+}
+function sourceLabel(mark) {
+  return { notes: "📝 Notes", qa: "🎙️ Only Q/A", both: "📝🎙️ Notes + Q/A", reference: "🔗 Reference" }[mark] || "📝 Notes";
+}
+function askedBadge(item) {
+  if (!item.askedCount) return "";
+  return `<span class="badge ${item.askedCount >= 3 ? "hot" : ""}">🎙️ Asked ${item.askedCount}×</span>${item.askedCount >= 3 ? '<span class="badge">🔥 Most asked</span>' : ""}`;
+}
+
+function render() {
+  if (view.name === "home") renderHome();
+  else if (view.name === "topic") renderTopic(view.topicId);
+  else if (view.name === "qa") renderQa();
+  else if (view.name === "summary") renderSummary();
+  else if (view.name === "more") renderMore();
+  window.scrollTo({ top: 0 });
+}
+
+function headerButtons() {
+  return `<div class="row">
+    ${deferredInstall ? '<button class="btn" data-action="install">⬇️ Install app</button>' : ""}
+    <button class="icon-btn" data-action="theme" aria-label="Change light or dark mode">${document.body.classList.contains("dark") ? "☀️" : "🌙"}</button>
+  </div>`;
+}
+
+function renderHome() {
+  const qaTopics = data.qa.topicIds.map(topicById).filter(Boolean);
+  const qaItems = data.items.filter(i => data.qa.topicIds.includes(i.topicId));
+  app.innerHTML = `<main class="wrap">
+    <div class="topbar">
+      <div class="brand"><h1>🎯 DevOps Interview</h1><p>Every day learn · practice · speak with confidence</p></div>
+      ${headerButtons()}
+    </div>
+
+    <section class="qa-card">
+      <div class="qa-head">
+        <div class="qa-title">🎯 Interview Q/A Prep</div>
+        <span class="pill accent">NEXT Q/A${data.qa.date ? " · " + esc(data.qa.date) : ""}</span>
+      </div>
+      <div class="qa-topics">${qaTopics.map(t => `${t.icon} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ") || "No topic selected"}</div>
+      <p class="muted small">⚡ Quick glance · 🔥 Most asked · ⭐ Must know · ❓ My doubts · ${qaItems.length} points ready</p>
+      <div class="row">
+        <button class="btn primary" data-action="open-qa" style="flex:1">🏋️ Start Smart mix practice</button>
+        <button class="btn" data-action="edit-qa">✏️ Edit topics</button>
+      </div>
+    </section>
+
+    <div class="section-title"><h2>My topics</h2><span class="muted small">Tap a card → its own page</span></div>
+    <section class="topic-grid">
+      ${data.topics.map(topic => {
+        const s = topicStats(data.items, topic.id);
+        const pct = s.total ? Math.round(s.learnt / s.total * 100) : 0;
+        return `<button class="topic-card ${topic.status === "learning" ? "learning" : ""}" data-action="open-topic" data-id="${topic.id}">
+          <div class="topic-icon">${topic.icon}</div>
+          <div class="topic-name">${esc(topic.name)}</div>
+          <div class="muted small">${statusText(topic)}</div>
+          <div class="small" style="margin-top:8px">${s.total ? `${s.learnt} / ${s.total} learnt · ${s.practised} practised today` : "0 points · Add manually"}</div>
+          <div class="progress"><div style="width:${pct}%"></div></div>
+        </button>`;
+      }).join("")}
+      <button class="topic-card" data-action="open-summary">
+        <div class="topic-icon">📈</div><div class="topic-name">Summary</div>
+        <div class="muted small">Progress · practice streak</div>
+        <div class="small" style="margin-top:8px">🔥 ${practiceStreak(data.practiceHistory)} day streak</div>
+      </button>
+      <button class="topic-card more" data-action="open-more">
+        <div class="topic-icon">➕</div><div class="topic-name">More topics</div>
+        <div class="muted small">Add manually yourself</div>
+        <div class="small" style="margin-top:8px">New card comes here</div>
+      </button>
+    </section>
+    <p class="footer-note">📚 Learn = add + write &nbsp;·&nbsp; 🏋️ Practice = speak + quick glance<br>Version ${APP_VERSION} · Your points are saved in this app on this device. Use Summary → Backup regularly.</p>
+  </main>`;
+  bindCommon();
+}
+
+function modeSwitch() {
+  return `<div class="switch" role="tablist">
+    <button class="${topicMode === "learn" ? "active" : ""}" data-action="mode" data-mode="learn">📚 Learn</button>
+    <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">🏋️ Practice</button>
+  </div>`;
+}
+function filterChips() {
+  const chips = [
+    ["all", "⚡ All"], ["most", "🔥 Most asked"], ["must", "⭐ Must know"],
+    ["doubts", "❓ My doubts"], ["remaining", topicMode === "learn" ? "☐ Not learnt" : "☐ Not practised today"],
+    ["reference", "🔗 Reference"]
+  ];
+  return `<div class="chips">${chips.map(([id, label]) =>
+    `<button class="chip ${filter === id ? "active" : ""}" data-action="filter" data-filter="${id}">${label}</button>`).join("")}</div>`;
+}
+
+function itemCard(item, { showTopic = false } = {}) {
+  const done = topicMode === "learn" ? item.learnt : item.practisedToday;
+  const open = openItems.has(item.id);
+  const topic = topicById(item.topicId);
+  return `<article class="card item">
+    <div class="item-head">
+      <button class="tick ${done ? "done" : ""}" data-action="tick" data-id="${item.id}" aria-label="Tick ${esc(item.name)}">${done ? "✓" : ""}</button>
+      <span class="item-name">${esc(item.name)}</span>
+      ${item.mustKnow ? '<span class="badge">⭐ Must know</span>' : ""}
+      ${askedBadge(item)}
+      ${item.confidence === "doubt" ? '<span class="badge">❓ Doubt</span>' : ""}
+      ${topicMode === "practice" && item.learnt ? '<span class="badge">Learnt ✓</span>' : ""}
+      <button class="btn" style="margin-left:auto;padding:7px 11px" data-action="toggle-item" data-id="${item.id}">${open ? "⌄" : "›"}</button>
+    </div>
+    <div class="item-sub">${showTopic && topic ? `${topic.icon} ${esc(topic.name)} · ` : ""}${esc(item.meaning || item.question || "")}</div>
+    ${open ? `<div class="details">
+      ${item.question ? `<p><b>🎯 Interview Q:</b> ${esc(item.question)}</p>` : ""}
+      ${item.answer ? `<p><b>Answer:</b> ${esc(item.answer)}</p>` : ""}
+      ${item.usedFor ? `<p><b>Used for:</b> ${esc(item.usedFor)}</p>` : ""}
+      ${item.variations ? `<p><b>Variations:</b> ${esc(item.variations)}</p>` : ""}
+      ${item.example ? `<p><b>Example:</b> <code>${esc(item.example)}</code></p>` : ""}
+      ${item.followUp ? `<p><b>Follow-up:</b> ${esc(item.followUp)}</p>` : ""}
+      <p class="muted small">${sourceLabel(item.sourceMark)}${item.source ? " · 📍 " + esc(item.source) : ""}</p>
+      <div class="row" style="margin-top:11px">
+        <button class="btn" data-action="asked-plus" data-id="${item.id}">+1 Asked today</button>
+        <button class="btn" data-action="edit-item" data-id="${item.id}">✏️ Edit</button>
+        <button class="btn danger" data-action="delete-item" data-id="${item.id}">Delete</button>
+      </div>
+    </div>` : ""}
+  </article>`;
+}
+
+function practiceControls(topicIds, mainTopicId = "") {
+  const pool = data.items.filter(i => topicIds.includes(i.topicId));
+  const doubts = pool.filter(i => i.confidence === "doubt").length;
+  return `<div class="card" style="margin-bottom:13px">
+    <div class="row between"><b>🧠 Smart mix practice</b><span class="muted small">Different mix · shuffle order</span></div>
+    <div class="switch" style="margin:13px 0">
+      <button class="${practiceView === "cards" ? "active" : ""}" data-action="practice-view" data-view="cards">🃏 Cards · speak</button>
+      <button class="${practiceView === "list" ? "active" : ""}" data-action="practice-view" data-view="list">☰ List · quick glance</button>
+    </div>
+    <div class="row between">
+      <div class="count-row">
+        ${[10, 20, "all", "doubts"].map(c => `<button class="chip ${String(practiceCount) === String(c) ? "active" : ""}" data-action="practice-count" data-count="${c}">${c === "all" ? "All" : c === "doubts" ? `❓ Doubts only (${doubts})` : c}</button>`).join("")}
+      </div>
+      <button class="btn" data-action="reset-practice" data-topics="${topicIds.join(",")}">🔄 Reset practice</button>
+    </div>
+    ${practiceView === "cards" ? `<button class="btn primary block" style="margin-top:13px" data-action="start-session" data-topics="${topicIds.join(",")}" data-main="${mainTopicId}" ${pool.length ? "" : "disabled"}>▶️ Start practice cards</button>` : ""}
+  </div>`;
+}
+
+function sessionCard() {
+  if (!session) return "";
+  if (session.index >= session.items.length) {
+    return `<section class="practice-card" style="margin-bottom:13px;text-align:center">
+      <div style="font-size:40px">🎉</div><h2>Practice complete</h2>
+      <p class="muted">✓ ${session.confident} confident · ❓ ${session.doubts} still doubt</p>
+      <button class="btn primary" data-action="close-session">Done</button>
+    </section>`;
+  }
+  const item = session.items[session.index];
+  const topic = topicById(item.topicId);
+  return `<section class="practice-card" style="margin-bottom:13px">
+    <div class="row between small muted">
+      <span>Question ${session.index + 1} / ${session.items.length} · ${topic ? topic.icon + " " + esc(topic.name) : ""}</span>
+      <span>${item.learnt ? "Learnt ✓" : ""}</span>
+    </div>
+    <div class="row" style="margin-top:10px">${item.mustKnow ? '<span class="badge">⭐ Must know</span>' : ""}${askedBadge(item)}</div>
+    <div class="practice-q">${esc(item.question || `What is ${item.name} used for?`)}</div>
+    <p class="muted">🗣️ First speak your answer out loud, like in interview. Answer is hidden.</p>
+    ${session.revealed ? `<div class="answer-box">
+      <p><b>${esc(item.name)}</b> — ${esc(item.meaning)}</p>
+      ${item.answer ? `<p><b>Answer:</b> ${esc(item.answer)}</p>` : ""}
+      ${item.example ? `<p><b>Example:</b> <code>${esc(item.example)}</code></p>` : ""}
+      ${item.variations ? `<p><b>Variations:</b> ${esc(item.variations)}</p>` : ""}
+      ${item.followUp ? `<p><b>Follow-up:</b> ${esc(item.followUp)}</p>` : ""}
+      ${item.source ? `<p class="muted small">📍 ${esc(item.source)}</p>` : ""}
+      <div class="row" style="margin-top:13px">
+        <button class="btn primary" style="flex:1" data-action="session-answer" data-result="confident">✓ Confident · Next →</button>
+        <button class="btn" style="flex:1" data-action="session-answer" data-result="doubt">❓ Still doubt · Next →</button>
+      </div>
+    </div>` : `<button class="btn primary block" data-action="reveal">👀 Show answer</button>`}
+    <button class="btn block" style="margin-top:10px" data-action="close-session">Stop practice</button>
+  </section>`;
+}
+
+function listSection(topicIds, showTopic = false) {
+  const items = filterItems(data.items, { topicIds, query, filter, mode: topicMode });
+  if (!data.items.some(i => topicIds.includes(i.topicId))) {
+    return `<div class="card empty"><div class="big">🌱</div><b>No points yet.</b><br>Add your first point manually. Reading + writing will help you learn.<br><br><button class="btn primary" data-action="add-item" data-topic="${topicIds[0]}">➕ Add item</button></div>`;
+  }
+  if (!items.length) return `<div class="card empty"><div class="big">🔎</div>No points match this search/filter.</div>`;
+  return items.map(i => itemCard(i, { showTopic })).join("");
+}
+
+function renderTopic(topicId) {
+  const topic = topicById(topicId);
+  if (!topic) { view = { name: "home" }; return renderHome(); }
+  const s = topicStats(data.items, topicId);
+  app.innerHTML = `<main class="wrap">
+    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
+    <div style="margin-top:18px"><h1 class="page-title">${topic.icon} ${esc(topic.name)}</h1>
+    <p class="muted">${statusText(topic)} · ${s.learnt} / ${s.total} learnt · ${s.practised} practised today · ❓ ${s.doubts} doubts</p></div>
+    ${modeSwitch()}
+    ${topicMode === "practice" ? practiceControls([topicId]) + sessionCard() : ""}
+    <div class="row between" style="margin-bottom:12px">
+      <b>${topicMode === "learn" ? "📚 Learn list" : "☰ Quick glance list"}</b>
+      <button class="btn primary" data-action="add-item" data-topic="${topicId}">➕ Add item</button>
+    </div>
+    <input class="search" id="search" placeholder="🔎 Search command or question…" value="${esc(query)}">
+    ${filterChips()}
+    ${listSection([topicId])}
+  </main>`;
+  bindCommon();
+}
+
+function renderQa() {
+  const topics = data.qa.topicIds.map(topicById).filter(Boolean);
+  const pool = data.items.filter(i => data.qa.topicIds.includes(i.topicId));
+  app.innerHTML = `<main class="wrap">
+    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
+    <div style="margin-top:18px"><h1 class="page-title">🎯 Interview Q/A Prep</h1>
+    <p class="muted">${topics.map(t => `${t.icon} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ")}${data.qa.date ? " · " + esc(data.qa.date) : ""} · ${pool.length} points</p></div>
+    <div class="row"><button class="btn" data-action="edit-qa">✏️ Edit topics</button></div>
+    ${modeSwitch()}
+    ${topicMode === "practice" ? practiceControls(data.qa.topicIds, data.qa.mainTopicId) + sessionCard() : ""}
+    <input class="search" id="search" placeholder="🔎 Search in Q/A topics…" value="${esc(query)}">
+    ${filterChips()}
+    ${listSection(data.qa.topicIds, true)}
+  </main>`;
+  bindCommon();
+}
+
+function renderSummary() {
+  const total = data.items.length;
+  const learnt = data.items.filter(i => i.learnt).length;
+  const practised = data.items.filter(i => i.practisedToday).length;
+  const doubts = data.items.filter(i => i.confidence === "doubt").length;
+  app.innerHTML = `<main class="wrap">
+    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
+    <h1 class="page-title" style="margin-top:18px">📈 Summary</h1>
+    <p class="muted">Your progress across all topics.</p>
+    <section class="summary-grid">
+      <div class="stat"><b>${total}</b><span class="muted">Total points</span></div>
+      <div class="stat"><b>${learnt}</b><span class="muted">Learnt</span></div>
+      <div class="stat"><b>${practised}</b><span class="muted">Practised today</span></div>
+      <div class="stat"><b>🔥 ${practiceStreak(data.practiceHistory)}</b><span class="muted">Day streak · ❓ ${doubts} doubts</span></div>
+    </section>
+    <div class="section-title"><h2>Topics</h2></div>
+    <section class="card">${data.topics.map(t => {
+      const s = topicStats(data.items, t.id);
+      return `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--border)"><span>${t.icon} <b>${esc(t.name)}</b></span><span class="muted small">${s.learnt}/${s.total} learnt · 🔥 ${s.mostAsked} most asked</span></div>`;
+    }).join("")}</section>
+    <div class="section-title"><h2>💾 Data & Backup</h2></div>
+    <section class="card">
+      <p class="muted" style="line-height:1.6">Your points are saved in this app on this device. Clearing browser/site data can remove them, so download a backup regularly. Restore brings the same data back.</p>
+      <div class="row">
+        <button class="btn primary" data-action="backup">⬇️ Backup data</button>
+        <label class="btn" for="restore-file">⬆️ Restore data</label>
+        <input id="restore-file" type="file" accept="application/json,.json" class="hidden">
+      </div>
+      <p class="muted small">Version ${APP_VERSION}</p>
+    </section>
+  </main>`;
+  bindCommon();
+  document.querySelector("#restore-file")?.addEventListener("change", restoreBackup);
+}
+
+function renderMore() {
+  app.innerHTML = `<main class="wrap">
+    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
+    <h1 class="page-title" style="margin-top:18px">➕ More topics</h1>
+    <p class="muted">Add a new topic yourself. Its card will come on the first page.</p>
+    <section class="card">
+      <form id="topic-form" class="form">
+        <div class="field"><label>Topic name</label><input name="name" required placeholder="Example: Kubernetes"></div>
+        <div class="field"><label>Icon</label>
+          <select name="icon"><option>☸️</option><option>🏗️</option><option>🔧</option><option>☁️</option><option>🐳</option><option>📦</option><option>🛠️</option><option>⭐</option></select>
+        </div>
+        <button class="btn primary" type="submit">Add topic</button>
+      </form>
+    </section>
+    <div class="section-title"><h2>Your added topics</h2></div>
+    ${data.topics.filter(t => t.status === "custom").map(t => `<div class="card row between" style="margin-bottom:10px"><span>${t.icon} <b>${esc(t.name)}</b></span><button class="btn danger" data-action="delete-topic" data-id="${t.id}">Delete</button></div>`).join("") || '<div class="card empty">No manually added topic yet.</div>'}
+  </main>`;
+  bindCommon();
+  document.querySelector("#topic-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const name = String(fd.get("name")).trim();
+    if (!name) return;
+    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36);
+    data.topics.push({ id, name, icon: String(fd.get("icon")), status: "custom" });
+    save("Topic added ✓");
+    view = { name: "home" }; render();
+  });
+}
+
+function openModal(html) {
+  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+  modalRoot.querySelector(".modal").addEventListener("click", e => e.stopPropagation());
+  bindCommon(modalRoot);
+}
+function closeModal() { modalRoot.innerHTML = ""; }
+
+function editQaModal() {
+  let selected = new Set(data.qa.topicIds);
+  let main = data.qa.mainTopicId;
+  openModal(`<h2>Set next Q/A</h2><p class="muted">Tap topics to select / unselect. No hard code, no push.</p>
+    <div class="form">
+      <div class="topic-select" id="qa-topics">
+        ${data.topics.map(t => `<button type="button" data-topic="${t.id}" class="${selected.has(t.id) ? "selected" : ""}">${selected.has(t.id) ? "✓ " : ""}${t.icon} ${esc(t.name)}</button>`).join("")}
+      </div>
+      <div class="field"><label>⭐ Main topic (more questions from it)</label>
+        <select id="qa-main">${data.topics.map(t => `<option value="${t.id}" ${t.id === main ? "selected" : ""}>${t.icon} ${esc(t.name)}</option>`).join("")}</select>
+      </div>
+      <div class="field"><label>📅 Q/A date (optional)</label><input id="qa-date" type="date" value="${esc(data.qa.date)}"></div>
+      <div class="row"><button class="btn" style="flex:1" data-action="close-modal">Cancel</button>
+      <button class="btn primary" style="flex:1" id="qa-save">Save</button></div>
+    </div>`);
+  modalRoot.querySelectorAll("#qa-topics button").forEach(btn => btn.addEventListener("click", () => {
+    const id = btn.dataset.topic;
+    selected.has(id) ? selected.delete(id) : selected.add(id);
+    const t = topicById(id);
+    btn.classList.toggle("selected", selected.has(id));
+    btn.textContent = `${selected.has(id) ? "✓ " : ""}${t.icon} ${t.name}`;
+  }));
+  modalRoot.querySelector("#qa-save").addEventListener("click", () => {
+    if (!selected.size) return toast("Select at least one topic");
+    main = modalRoot.querySelector("#qa-main").value;
+    if (!selected.has(main)) selected.add(main);
+    data.qa = { topicIds: [...selected], mainTopicId: main, date: modalRoot.querySelector("#qa-date").value };
+    save("Q/A topics saved ✓"); closeModal(); render();
+  });
+}
+
+function itemModal(topicId, item = null) {
+  const isEdit = Boolean(item);
+  const v = item || { topicId, name: "", meaning: "", question: "", answer: "", usedFor: "", variations: "", example: "", followUp: "", source: "", sourceMark: "notes", mustKnow: false, askedCount: 0 };
+  openModal(`<h2>${isEdit ? "✏️ Edit item" : "➕ Add item"}</h2>
+    <p class="muted">Only name + one-line meaning are compulsory. Fill other boxes slowly.</p>
+    <form id="item-form" class="form">
+      <div class="field"><label>Topic</label><select name="topicId">${data.topics.map(t => `<option value="${t.id}" ${t.id === v.topicId ? "selected" : ""}>${t.icon} ${esc(t.name)}</option>`).join("")}</select></div>
+      <div class="two">
+        <div class="field"><label>Command / point name *</label><input name="name" required value="${esc(v.name)}" placeholder="chmod"></div>
+        <div class="field"><label>One-line meaning *</label><input name="meaning" required value="${esc(v.meaning)}" placeholder="Change file permission"></div>
+      </div>
+      <div class="field"><label>🎯 Interview question</label><textarea name="question" placeholder="How will you give execute permission to a script?">${esc(v.question)}</textarea></div>
+      <div class="field"><label>Short answer you can speak</label><textarea name="answer" placeholder="I will use chmod +x script.sh. It adds execute permission.">${esc(v.answer)}</textarea></div>
+      <div class="two">
+        <div class="field"><label>Used for</label><textarea name="usedFor">${esc(v.usedFor)}</textarea></div>
+        <div class="field"><label>Variations</label><textarea name="variations" placeholder="chmod 755 file · chmod -R ...">${esc(v.variations)}</textarea></div>
+      </div>
+      <div class="field"><label>Example — as in your notes</label><input name="example" value="${esc(v.example)}" placeholder="chmod +x script.sh"></div>
+      <div class="field"><label>Possible follow-up question</label><input name="followUp" value="${esc(v.followUp)}" placeholder="What does 755 mean?"></div>
+      <div class="two">
+        <div class="field"><label>Source mark</label><select name="sourceMark">
+          ${[["notes","📝 From notes"],["qa","🎙️ Only in Q/A"],["both","📝🎙️ Notes + Q/A"],["reference","🔗 Reference · Buddy suggested"]].map(([id,label]) => `<option value="${id}" ${v.sourceMark === id ? "selected" : ""}>${label}</option>`).join("")}
+        </select></div>
+        <div class="field"><label>📍 Source pointer</label><input name="source" value="${esc(v.source)}" placeholder="Linux notes · 18 Dec · page 4 · Recording 01:23:40"></div>
+      </div>
+      <div class="row between card" style="box-shadow:none">
+        <div><b>🎙️ Asked count</b><div class="muted small">How many times asked in Q/A</div></div>
+        <div class="stepper"><button type="button" id="asked-minus">−</button><output id="asked-out">${v.askedCount}</output><button type="button" id="asked-plus">+</button></div>
+      </div>
+      <label class="checkline"><input type="checkbox" name="mustKnow" ${v.mustKnow ? "checked" : ""}> ⭐ Must know</label>
+      <div class="row"><button type="button" class="btn" style="flex:1" data-action="close-modal">Cancel</button>
+      <button class="btn primary" style="flex:1" type="submit">${isEdit ? "Save changes" : "Save item"}</button></div>
+    </form>`);
+  let asked = v.askedCount;
+  const out = modalRoot.querySelector("#asked-out");
+  modalRoot.querySelector("#asked-minus").onclick = () => { asked = Math.max(0, asked - 1); out.textContent = asked; };
+  modalRoot.querySelector("#asked-plus").onclick = () => { asked++; out.textContent = asked; };
+  modalRoot.querySelector("#item-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const values = {
+      topicId: String(fd.get("topicId")), name: String(fd.get("name")).trim(), meaning: String(fd.get("meaning")).trim(),
+      question: String(fd.get("question")).trim(), answer: String(fd.get("answer")).trim(),
+      usedFor: String(fd.get("usedFor")).trim(), variations: String(fd.get("variations")).trim(),
+      example: String(fd.get("example")).trim(), followUp: String(fd.get("followUp")).trim(),
+      source: String(fd.get("source")).trim(), sourceMark: String(fd.get("sourceMark")),
+      mustKnow: fd.get("mustKnow") === "on", askedCount: asked
+    };
+    if (isEdit) Object.assign(item, values);
+    else data.items.unshift({ id: cryptoRandomId(), ...values, learnt: false, practisedToday: false, confidence: "", lastPractisedAt: "", createdAt: new Date().toISOString() });
+    save(isEdit ? "Item updated ✓" : "Item added ✓");
+    closeModal();
+    view = { name: "topic", topicId: values.topicId };
+    render();
+  });
+}
+
+function confirmModal(title, message, confirmLabel, onConfirm) {
+  openModal(`<h2>${esc(title)}</h2><p class="muted" style="line-height:1.6">${esc(message)}</p>
+    <div class="row" style="margin-top:18px"><button class="btn" style="flex:1" data-action="close-modal">Cancel</button>
+    <button class="btn primary" style="flex:1" id="confirm-yes">${esc(confirmLabel)}</button></div>`);
+  modalRoot.querySelector("#confirm-yes").onclick = () => { closeModal(); onConfirm(); };
+}
+
+function backup() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `devops-interview-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Backup downloaded ✓");
+}
+async function restoreBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const restored = normaliseData(JSON.parse(await file.text()));
+    confirmModal("Restore data?", "Your current app data will be replaced by this backup file.", "Yes, restore", () => {
+      data = restored; save("Data restored ✓"); render();
+    });
+  } catch { toast("This backup file could not be read"); }
+}
+
+function bindCommon(root = document) {
+  root.querySelectorAll("[data-action]").forEach(el => {
+    if (el.dataset.bound) return;
+    el.dataset.bound = "1";
+    el.addEventListener("click", () => handleAction(el));
+  });
+  const search = root.querySelector?.("#search");
+  if (search && !search.dataset.bound) {
+    search.dataset.bound = "1";
+    search.addEventListener("input", () => {
+      query = search.value;
+      const pos = search.selectionStart;
+      render();
+      const next = document.querySelector("#search");
+      next?.focus(); next?.setSelectionRange(pos, pos);
+    });
+  }
+}
+
+function handleAction(el) {
+  const action = el.dataset.action;
+  const id = el.dataset.id;
+  const item = id ? data.items.find(i => i.id === id) : null;
+  if (action === "theme") {
+    document.body.classList.toggle("dark");
+    localStorage.setItem(THEME_KEY, document.body.classList.contains("dark") ? "dark" : "light");
+    render();
+  } else if (action === "install" && deferredInstall) {
+    deferredInstall.prompt();
+  } else if (action === "home") { view = { name: "home" }; query = ""; filter = "all"; session = null; render(); }
+  else if (action === "open-topic") { view = { name: "topic", topicId: id }; query = ""; filter = "all"; session = null; render(); }
+  else if (action === "open-qa") { view = { name: "qa" }; topicMode = "practice"; query = ""; filter = "all"; render(); }
+  else if (action === "open-summary") { view = { name: "summary" }; render(); }
+  else if (action === "open-more") { view = { name: "more" }; render(); }
+  else if (action === "edit-qa") editQaModal();
+  else if (action === "close-modal") closeModal();
+  else if (action === "mode") { topicMode = el.dataset.mode; session = null; render(); }
+  else if (action === "filter") { filter = el.dataset.filter; render(); }
+  else if (action === "practice-view") { practiceView = el.dataset.view; session = null; render(); }
+  else if (action === "practice-count") { practiceCount = el.dataset.count === "all" || el.dataset.count === "doubts" ? el.dataset.count : Number(el.dataset.count); render(); }
+  else if (action === "add-item") itemModal(el.dataset.topic);
+  else if (action === "edit-item" && item) itemModal(item.topicId, item);
+  else if (action === "delete-item" && item) confirmModal("Delete item?", `"${item.name}" will be removed from this app.`, "Delete", () => {
+    data.items = data.items.filter(i => i.id !== item.id); save("Item deleted"); render();
+  });
+  else if (action === "delete-topic") confirmModal("Delete topic?", "This topic and its points will be removed.", "Delete", () => {
+    data.topics = data.topics.filter(t => t.id !== id);
+    data.items = data.items.filter(i => i.topicId !== id);
+    data.qa.topicIds = data.qa.topicIds.filter(t => t !== id);
+    if (!data.qa.topicIds.length) data.qa.topicIds = [data.topics[0].id];
+    save("Topic deleted"); render();
+  });
+  else if (action === "tick" && item) {
+    if (topicMode === "learn") item.learnt = !item.learnt;
+    else { item.practisedToday = !item.practisedToday; if (item.practisedToday) item.lastPractisedAt = new Date().toISOString(); }
+    save(); render();
+  }
+  else if (action === "toggle-item") { openItems.has(id) ? openItems.delete(id) : openItems.add(id); render(); }
+  else if (action === "asked-plus" && item) { item.askedCount++; save(`Asked count: ${item.askedCount}×`); render(); }
+  else if (action === "reset-practice") {
+    const topicIds = el.dataset.topics.split(",");
+    confirmModal("🔄 Reset practice?", "Today's practice ticks will clear, so you can practice again. Your Learnt ticks will not be removed.", "Yes, reset practice", () => {
+      resetPractice(data, topicIds); session = null; save("Practice reset ✓"); render();
+    });
+  }
+  else if (action === "start-session") {
+    const topicIds = el.dataset.topics.split(",");
+    const pool = data.items.filter(i => topicIds.includes(i.topicId));
+    const items = smartMix(pool, {
+      count: practiceCount === "doubts" ? "all" : practiceCount,
+      doubtsOnly: practiceCount === "doubts",
+      mainTopicId: el.dataset.main || ""
+    });
+    if (!items.length) return toast(practiceCount === "doubts" ? "No doubts yet 🎉" : "Add points first");
+    session = { items, index: 0, revealed: false, confident: 0, doubts: 0 };
+    render();
+  }
+  else if (action === "reveal" && session) { session.revealed = true; render(); }
+  else if (action === "session-answer" && session) {
+    const current = session.items[session.index];
+    current.confidence = el.dataset.result;
+    current.practisedToday = true;
+    current.lastPractisedAt = new Date().toISOString();
+    if (el.dataset.result === "confident") session.confident++; else session.doubts++;
+    session.index++; session.revealed = false;
+    save(); render();
+  }
+  else if (action === "close-session") { session = null; render(); }
+  else if (action === "backup") backup();
+}
+
+render();

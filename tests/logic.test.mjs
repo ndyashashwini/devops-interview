@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak } from "../logic.js";
+
+const item = (over = {}) => ({
+  id: Math.random().toString(), topicId: "linux", name: "chmod", meaning: "Change permission",
+  question: "", answer: "", usedFor: "", variations: "", example: "", followUp: "", source: "",
+  sourceMark: "notes", mustKnow: false, askedCount: 0, learnt: false, practisedToday: false,
+  confidence: "", lastPractisedAt: "", createdAt: "", ...over
+});
+
+test("empty data has completed topics, AWS learning and editable Q/A defaults", () => {
+  const data = createEmptyData();
+  assert.equal(data.topics.length, 6);
+  assert.equal(data.topics.find(t => t.id === "aws").status, "learning");
+  assert.deepEqual(data.qa.topicIds, ["linux", "docker", "aws"]);
+  assert.equal(data.qa.mainTopicId, "linux");
+});
+
+test("normalise keeps valid user data and repairs bad Q/A selection", () => {
+  const raw = createEmptyData();
+  raw.items = [item({ askedCount: 5, learnt: true }), item({ topicId: "missing" })];
+  raw.qa = { topicIds: ["docker", "aws"], mainTopicId: "aws", date: "2026-12-23" };
+  const data = normaliseData(raw);
+  assert.equal(data.items.length, 1);
+  assert.equal(data.items[0].askedCount, 5);
+  assert.deepEqual(data.qa.topicIds, ["docker", "aws"]);
+});
+
+test("topic stats and most-asked filter", () => {
+  const items = [item({ askedCount: 2, learnt: true }), item({ askedCount: 5, confidence: "doubt" }), item({ topicId: "aws", askedCount: 9 })];
+  assert.deepEqual(topicStats(items, "linux"), { total: 2, learnt: 1, practised: 0, doubts: 1, mostAsked: 1 });
+  assert.equal(filterItems(items, { topicIds: ["linux"], filter: "most" })[0].askedCount, 5);
+});
+
+test("smart mix respects count, doubts only and main topic pool", () => {
+  const items = Array.from({ length: 20 }, (_, i) => item({ id: String(i), confidence: i < 3 ? "doubt" : "", askedCount: i }));
+  assert.equal(smartMix(items, { count: 10, random: () => 0.5 }).length, 10);
+  assert.equal(smartMix(items, { count: "all", doubtsOnly: true, random: () => 0.5 }).length, 3);
+  assert.equal(smartMix(items, { count: "all", random: () => 0.5 }).length, 20);
+});
+
+test("reset practice saves history and keeps learnt ticks", () => {
+  const data = createEmptyData();
+  data.items = [item({ learnt: true, practisedToday: true }), item({ topicId: "aws", practisedToday: true })];
+  assert.equal(resetPractice(data, ["linux"], "2026-12-22"), 1);
+  assert.equal(data.items[0].learnt, true);
+  assert.equal(data.items[0].practisedToday, false);
+  assert.equal(data.items[1].practisedToday, true);
+  assert.equal(data.practiceHistory[0].practised, 1);
+});
+
+test("practice streak counts consecutive days", () => {
+  const history = [
+    { date: "2026-12-20", practised: 5 }, { date: "2026-12-21", practised: 4 }, { date: "2026-12-22", practised: 3 }
+  ];
+  assert.equal(practiceStreak(history, new Date("2026-12-22T12:00:00")), 3);
+});

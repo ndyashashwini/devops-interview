@@ -42,14 +42,13 @@ function esc(value = "") {
 function topicById(id) { return data.topics.find(t => t.id === id); }
 function statusText(topic) {
   return {
-    completed: "✅ Class completed",
-    learning: "▶️ Now learning · daily class",
-    custom: "⭐ Added by you",
-    none: "No status"
-  }[topic.status] || "No status";
+    "yet-to-start": "⏳ Yet to start",
+    "in-progress": "🔄 In progress",
+    completed: "✅ Completed"
+  }[topic.status] || "⏳ Yet to start";
 }
 function statusOptions(selected) {
-  return [["completed", "✅ Class completed"], ["learning", "▶️ Now learning"], ["custom", "⭐ Added by you"], ["none", "No status"]]
+  return [["yet-to-start", "⏳ Yet to start"], ["in-progress", "🔄 In progress"], ["completed", "✅ Completed"]]
     .map(([id, label]) => `<option value="${id}" ${selected === id ? "selected" : ""}>${label}</option>`).join("");
 }
 function sourceLabel(mark) {
@@ -104,7 +103,7 @@ function renderHome() {
         const s = topicStats(data.items, topic.id);
         const pct = s.total ? Math.round(s.learnt / s.total * 100) : 0;
         return `<article class="topic-card-wrap">
-          <button class="topic-card ${topic.status === "learning" ? "learning" : ""}" data-action="open-topic" data-id="${topic.id}">
+          <button class="topic-card ${topic.status === "in-progress" ? "learning" : ""}" data-action="open-topic" data-id="${topic.id}">
             <div class="topic-icon">${topic.icon}</div>
             <div class="topic-name">${esc(topic.name)}</div>
             <div class="muted small">${statusText(topic)}</div>
@@ -352,7 +351,7 @@ function renderMore() {
           <div class="field"><label>Icon</label>
             <select name="icon"><option>☸️</option><option>🏗️</option><option>🔧</option><option>☁️</option><option>🐳</option><option>📦</option><option>🛠️</option><option>⭐</option></select>
           </div>
-          <div class="field"><label>Status</label><select name="status">${statusOptions("custom")}</select></div>
+          <div class="field"><label>Status</label><select name="status">${statusOptions("yet-to-start")}</select></div>
         </div>
         <button class="btn primary" type="submit">Add topic</button>
       </form>

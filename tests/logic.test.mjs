@@ -9,10 +9,10 @@ const item = (over = {}) => ({
   confidence: "", lastPractisedAt: "", createdAt: "", ...over
 });
 
-test("empty data has completed topics, AWS learning and editable Q/A defaults", () => {
+test("empty data has completed topics, AWS in progress and editable Q/A defaults", () => {
   const data = createEmptyData();
   assert.equal(data.topics.length, 6);
-  assert.equal(data.topics.find(t => t.id === "aws").status, "learning");
+  assert.equal(data.topics.find(t => t.id === "aws").status, "in-progress");
   assert.deepEqual(data.qa.topicIds, ["linux", "docker", "aws"]);
   assert.equal(data.qa.mainTopicId, "linux");
 });
@@ -83,4 +83,18 @@ test("learn items group by day in numeric order with general last", () => {
   assert.deepEqual(groups.map(g => g.label), ["Day 2", "Day 10", "General / No day"]);
   assert.equal(groups[0].items.length, 2);
   assert.equal(groups[0].learnt, 1);
+});
+
+test("old statuses migrate to yet to start, in progress, completed only", () => {
+  const raw = createEmptyData();
+  raw.topics = [
+    { id: "a", name: "A", icon: "⭐", status: "custom" },
+    { id: "b", name: "B", icon: "⭐", status: "learning" },
+    { id: "c", name: "C", icon: "⭐", status: "completed" },
+    { id: "d", name: "D", icon: "⭐", status: "none" }
+  ];
+  raw.items = [];
+  raw.qa = { topicIds: ["a"], mainTopicId: "a", date: "" };
+  assert.deepEqual(normaliseData(raw).topics.map(t => t.status),
+    ["yet-to-start", "in-progress", "completed", "yet-to-start"]);
 });

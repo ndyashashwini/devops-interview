@@ -35,3 +35,7 @@ Content updates need no code push: add points manually inside the app.
 
 - Every topic card has ✏️ edit and 🗑️ delete symbols at the top right.
 - The same symbols are on the topic page, so status can be changed directly there.
+
+## Version 20261222-4
+
+- Topic status has only three choices: Yet to start, In progress, Completed.

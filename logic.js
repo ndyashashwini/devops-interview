@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261222-3";
+export const APP_VERSION = "20261222-4";
 export const DATA_VERSION = 2;
 
 export const DEFAULT_TOPICS = [
@@ -7,7 +7,7 @@ export const DEFAULT_TOPICS = [
   { id: "docker", name: "Docker", icon: "🐳", status: "completed" },
   { id: "git", name: "Git", icon: "🌿", status: "completed" },
   { id: "jenkins", name: "Jenkins", icon: "🔧", status: "completed" },
-  { id: "aws", name: "AWS", icon: "☁️", status: "learning" }
+  { id: "aws", name: "AWS", icon: "☁️", status: "in-progress" }
 ];
 
 export function createEmptyData() {
@@ -27,7 +27,9 @@ export function normaliseData(raw) {
     id: String(t.id),
     name: String(t.name || "Untitled topic"),
     icon: String(t.icon || "⭐"),
-    status: ["completed", "learning", "custom", "none"].includes(t.status) ? t.status : "none"
+    status: t.status === "completed" ? "completed"
+      : (t.status === "in-progress" || t.status === "learning") ? "in-progress"
+      : "yet-to-start"
   })) : base.topics;
   const topicIds = new Set(topics.map(t => t.id));
   const items = Array.isArray(raw.items) ? raw.items.filter(i => i && topicIds.has(i.topicId)).map(i => ({

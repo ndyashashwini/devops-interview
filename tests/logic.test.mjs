@@ -195,8 +195,9 @@ test("DevOps icon list and suggestion", () => {
   assert.equal(data.topics[1].icon, "⭐"); // her other saved icons untouched
 });
 
-test("Extra notes and Q/A closed by default, latest day open", () => {
-  assert.equal(defaultOpenDayLabel([{label:"Day 1"},{label:"Day 7"},{label:"Q/A questions"},{label:"Extra notes"}]), "Day 7");
-  assert.equal(defaultOpenDayLabel([{label:"Extra notes"}]), "Extra notes");
-  assert.equal(defaultOpenDayLabel([{label:"Q/A questions"},{label:"Extra notes"}]), "");
+test("all day sections closed by default", () => {
+  assert.equal(defaultOpenDayLabel([{label:"Day 1"},{label:"Day 7"},{label:"Q/A questions"},{label:"Extra notes"},{label:"General / No day"}]), "");
+  assert.equal(defaultOpenDayLabel([{label:"Extra notes"}]), "");
+  assert.equal(defaultOpenDayLabel([{label:"Day 1"}]), "");
+  assert.equal(defaultOpenDayLabel([]), "");
 });

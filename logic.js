@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261222-7";
+export const APP_VERSION = "20261222-8";
 export const DATA_VERSION = 2;
 
 export const DEFAULT_TOPICS = [
@@ -25,10 +25,7 @@ export function suggestedIconForTopic(name){
 }
 
 export function defaultOpenDayLabel(groups){
-  const labels=(groups||[]).map(g=>typeof g==="string"?g:g.label);
-  const days=labels.filter(l=>/^Day \d+$/.test(l));
-  if(days.length) return days.at(-1);
-  return labels.length===1?labels[0]:"";
+  return ""; // all sections closed by default; user tap opens
 }
 
 export function createEmptyData() {

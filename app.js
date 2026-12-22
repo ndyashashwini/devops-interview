@@ -115,7 +115,7 @@ function renderHome() {
       <div class="qa-topics">${qaTopics.map(t => `${t.icon} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ") || "No topic selected"}</div>
       <p class="muted small">⚡ Quick glance · 🔥 Most asked · ⭐ Must know · ❓ My doubts · ${qaItems.length} points ready</p>
       <div class="row">
-        <button class="btn primary" data-action="open-qa" style="flex:1">🏋️ Start Smart mix practice</button>
+        <button class="btn primary" data-action="open-qa" style="flex:1">🧠 Start Smart mix practice</button>
         <button class="btn" data-action="edit-qa">✏️ Edit topics</button>
       </div>
     </section>
@@ -145,7 +145,7 @@ function renderHome() {
         <div class="small" style="margin-top:8px">🔥 ${practiceStreak(data.practiceHistory)} day streak</div>
       </button>
     </section>
-    <p class="footer-note">📚 Learn = read notes &nbsp;·&nbsp; 🏋️ Practice = speak + quick glance<br>Topics, days and points come from notes in GitHub. Tap 🔄 Refresh app after a push.<br>Version ${APP_VERSION} · Your ticks are saved in this app on this device. Use Summary → Backup regularly.</p>
+    <p class="footer-note">📚 Learn = read notes &nbsp;·&nbsp; 🧠 Practice = speak + quick glance<br>Topics, days and points come from notes in GitHub. Tap 🔄 Refresh app after a push.<br>Version ${APP_VERSION} · Your ticks are saved in this app on this device. Use Summary → Backup regularly.</p>
   </main>`;
   bindCommon();
 }
@@ -153,7 +153,7 @@ function renderHome() {
 function modeSwitch() {
   return `<div class="switch" role="tablist">
     <button class="${topicMode === "learn" ? "active" : ""}" data-action="mode" data-mode="learn">📚 Learn</button>
-    <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">🏋️ Practice</button>
+    <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">🧠 Practice</button>
   </div>`;
 }
 function filterChips() {

@@ -39,3 +39,38 @@ Content updates need no code push: add points manually inside the app.
 ## Version 20261222-4
 
 - Topic status has only three choices: Yet to start, In progress, Completed.
+
+## Version 20261222-5
+- Day notes in app: 📝 icon near each day dropdown opens that day's notes from `notes/` in Git. Extra notes last.
+
+## Version 20261222-6 — notes auto-update the app
+Push a notes file, pipeline rebuilds, app updates automatically. No code change for new days/topics.
+
+### Where notes go
+- `notes/<topic>/day1.md`, `day2.md`, … → Day 1, Day 2 sections (topic folder = topic name in small letters with `-`, e.g. `linux`, `docker`, `aws`, `shell-script`)
+- `notes/<topic>/qa.md` → 🎙️ Q/A questions section (trainer-asked questions)
+- `notes/<topic>/notes-extra.md` → 📝 Extra notes section, always last
+
+### Notes format (keep same every time)
+```md
+# AWS Day 1 — Learning List
+
+## 1. EC2
+- One-line: Virtual server in AWS.
+- Interview Q: What is EC2?
+- Speak answer: EC2 gives a virtual server online; we launch, connect and run applications on it.
+- Used for: Running applications/servers.
+- Variations: Instance types, AMIs.
+- Example (class): Launched Ubuntu instance.
+- Follow-up: What is an AMI?
+- Must know: Yes · Asked: 0 · 📍 Recording 10:00
+```
+Point name can be a command, theory topic or scenario question — command is not required.
+An unnumbered `## Edit old item …` section at the end is read as reference only, not as points.
+
+### Daily flow
+1. Buddy prepares the notes file in this format.
+2. Put it in `notes/<topic>/` and push to GitHub `main`.
+3. Pipeline (tests + build) reads the notes folder, creates day sections + points, deploys.
+4. App shows points in Learn + Practice Smart mix; 📝 icon opens full notes.
+Your learnt/practised ticks, doubts and asked counts are saved on your device against each point and stay safe across notes updates. Manual Add item still works.

@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261222-5";
+export const APP_VERSION = "20261222-6";
 export const DATA_VERSION = 2;
 
 export const DEFAULT_TOPICS = [
@@ -16,7 +16,8 @@ export function createEmptyData() {
     topics: structuredClone(DEFAULT_TOPICS),
     items: [],
     qa: { topicIds: ["linux", "docker", "aws"], mainTopicId: "linux", date: "" },
-    practiceHistory: []
+    practiceHistory: [],
+    seededState: {}
   };
 }
 
@@ -66,7 +67,8 @@ export function normaliseData(raw) {
       mainTopicId: topicIds.has(raw.qa?.mainTopicId) ? raw.qa.mainTopicId : (qaTopicIds[0] || ""),
       date: String(raw.qa?.date || "")
     },
-    practiceHistory: Array.isArray(raw.practiceHistory) ? raw.practiceHistory : []
+    practiceHistory: Array.isArray(raw.practiceHistory) ? raw.practiceHistory : [],
+    seededState: (raw.seededState && typeof raw.seededState === "object" && !Array.isArray(raw.seededState)) ? raw.seededState : {}
   };
 }
 
@@ -128,14 +130,17 @@ export function smartMix(items, { count = 10, mainTopicId = "", doubtsOnly = fal
   return picked;
 }
 
-export function resetPractice(data, topicIds = null, today = new Date().toISOString().slice(0, 10)) {
-  const scoped = data.items.filter(i => !topicIds || topicIds.includes(i.topicId));
+export function resetPractice(data, topicIds = null, today = new Date().toISOString().slice(0, 10), mergedItems = null) {
+  const scoped = (mergedItems || data.items).filter(i => !topicIds || topicIds.includes(i.topicId));
   const practised = scoped.filter(i => i.practisedToday).length;
   if (practised > 0) {
     data.practiceHistory = data.practiceHistory.filter(h => h.date !== today || h.scope !== (topicIds ? topicIds.join(",") : "all"));
     data.practiceHistory.push({ date: today, scope: topicIds ? topicIds.join(",") : "all", practised, total: scoped.length });
   }
-  scoped.forEach(i => { i.practisedToday = false; });
+  data.items.filter(i => !topicIds || topicIds.includes(i.topicId)).forEach(i => { i.practisedToday = false; });
+  for (const state of Object.values(data.seededState || {})) {
+    if (state && (!topicIds || topicIds.includes(state.topicId))) state.practisedToday = false;
+  }
   return practised;
 }
 
@@ -156,38 +161,129 @@ export function deleteTopic(data, topicId) {
   const before = data.topics.length;
   data.topics = data.topics.filter(t => t.id !== topicId);
   data.items = data.items.filter(i => i.topicId !== topicId);
+  if (data.seededState) for (const [id, st] of Object.entries(data.seededState)) if (st?.topicId === topicId) delete data.seededState[id];
   data.qa.topicIds = data.qa.topicIds.filter(id => id !== topicId);
   if (!data.qa.topicIds.includes(data.qa.mainTopicId)) data.qa.mainTopicId = data.qa.topicIds[0] || "";
   return data.topics.length !== before;
-}
-
-export const NOTES_INDEX = {
-  linux: [
-    ...[1, 2, 3, 4, 5, 6, 7].map(n => ({ label: `Day ${n}`, path: `notes/linux/day${n}.md` })),
-    { label: "Extra notes", path: "notes/linux/notes-extra.md" }
-  ],
-  docker: [
-    ...[1, 2, 3, 4, 5].map(n => ({ label: `Day ${n}`, path: `notes/docker/day${n}.md` })),
-    { label: "Extra notes", path: "notes/docker/notes-extra.md" }
-  ]
-};
-
-export function notesForTopic(topicName) {
-  return NOTES_INDEX[String(topicName || "").trim().toLowerCase()] || [];
 }
 
 export function normaliseDayLabel(label) {
   const text = String(label || "").trim();
   if (!text) return "General / No day";
   if (/^(notes\s*extra|extra\s*notes)$/i.test(text)) return "Extra notes";
+  if (/^(q\/?a(\s*questions)?|qa)$/i.test(text)) return "Q/A questions";
   const day = text.match(/^day\s*(\d+)$/i);
   if (day) return `Day ${Number(day[1])}`;
   return text;
 }
 
-export function notesPathFor(topicName, label) {
+export function slugify(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+export function sectionLabelForFile(fileName) {
+  const base = String(fileName || "").replace(/\.md$/i, "").toLowerCase();
+  const day = base.match(/^day[-_ ]?(\d+)$/);
+  if (day) return `Day ${Number(day[1])}`;
+  if (base === "qa" || base === "q-a" || base === "qa-questions") return "Q/A questions";
+  if (base === "notes-extra" || base === "extra-notes") return "Extra notes";
+  return base.replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+
+export function seededPointId(topicFolder, classDay, name) {
+  return `seed:${slugify(topicFolder)}/${slugify(classDay)}/${slugify(name)}`;
+}
+
+const FIELD_MAP = [
+  [/^one-line$/i, "meaning"], [/^interview q(uestion)?$/i, "question"],
+  [/^(speak )?answer$/i, "answer"], [/^used for$/i, "usedFor"],
+  [/^variations?$/i, "variations"], [/^example(\s*\(.*\))?$/i, "example"],
+  [/^follow-up$/i, "followUp"]
+];
+
+export function parseNotesMarkdown(md, { topicFolder = "", classDay = "" } = {}) {
+  const points = [];
+  let current = null;
+  for (const rawLine of String(md).split(/\r?\n/)) {
+    const heading = rawLine.match(/^##\s+(\d+)\.\s+(.+?)\s*$/);
+    if (heading) {
+      current = { name: heading[2].trim(), meaning: "", question: "", answer: "", usedFor: "",
+        variations: "", example: "", followUp: "", source: "", mustKnow: false, askedCount: 0 };
+      points.push(current);
+      continue;
+    }
+    if (/^##\s+/.test(rawLine)) { current = null; continue; } // e.g. Edit old item section
+    if (!current) continue;
+    const bullet = rawLine.match(/^\s*-\s+([^:]{1,40}):\s*(.*)$/);
+    if (!bullet) continue;
+    const label = bullet[1].trim(), value = bullet[2].trim();
+    if (/^must know$/i.test(label)) {
+      current.mustKnow = /^yes/i.test(value);
+      const asked = value.match(/Asked:\s*(\d+)/i);
+      if (asked) current.askedCount = Number(asked[1]);
+      const src = value.split("📍")[1];
+      if (src) current.source = src.trim();
+      continue;
+    }
+    for (const [re, key] of FIELD_MAP) if (re.test(label)) { current[key] = value; break; }
+  }
+  return points.filter(pt => pt.name).map(pt => ({
+    ...pt,
+    id: seededPointId(topicFolder, classDay, pt.name),
+    classDay,
+    sourceMark: classDay === "Q/A questions" ? "qa" : "notes",
+    seeded: true
+  }));
+}
+
+export function notesSectionsForTopic(sections, topicName) {
+  const folder = slugify(topicName);
+  return (sections || []).filter(sec => slugify(sec.topicFolder) === folder);
+}
+
+export function notesPathFor(sections, topicName, label) {
   const wanted = normaliseDayLabel(label);
-  return notesForTopic(topicName).find(n => n.label === wanted)?.path || "";
+  return notesSectionsForTopic(sections, topicName).find(sec => normaliseDayLabel(sec.label) === wanted)?.path || "";
+}
+
+// Merge seeded notes points with her manual items. Her per-point state for
+// seeded points lives in data.seededState keyed by stable seeded id.
+export function mergeSeededItems(data, sections) {
+  const state = data.seededState || {};
+  const manualByKey = new Map();
+  for (const item of data.items) {
+    manualByKey.set(`${item.topicId}|${normaliseDayLabel(item.classDay)}|${slugify(item.name)}`, item);
+  }
+  const seeded = [];
+  const hiddenManualIds = new Set();
+  for (const sec of sections || []) {
+    const topic = data.topics.find(t => slugify(t.name) === slugify(sec.topicFolder));
+    if (!topic) continue;
+    for (const point of sec.points || []) {
+      const dup = manualByKey.get(`${topic.id}|${normaliseDayLabel(point.classDay)}|${slugify(point.name)}`);
+      if (dup) hiddenManualIds.add(dup.id);
+      const st = state[point.id] || {};
+      const fallback = dup || {};
+      seeded.push({
+        ...point,
+        topicId: topic.id,
+        learnt: st.learnt ?? Boolean(fallback.learnt),
+        practisedToday: st.practisedToday ?? Boolean(fallback.practisedToday),
+        confidence: st.confidence ?? fallback.confidence ?? "",
+        lastPractisedAt: st.lastPractisedAt ?? fallback.lastPractisedAt ?? "",
+        askedCount: st.askedCount ?? Math.max(point.askedCount || 0, fallback.askedCount || 0),
+        mustKnow: st.mustKnow ?? (point.mustKnow || Boolean(fallback.mustKnow)),
+        createdAt: ""
+      });
+    }
+  }
+  const manual = data.items.filter(i => !hiddenManualIds.has(i.id));
+  return [...seeded, ...manual];
+}
+
+export function setSeededState(data, item, patch) {
+  if (!data.seededState) data.seededState = {};
+  data.seededState[item.id] = { ...(data.seededState[item.id] || {}), topicId: item.topicId, ...patch };
 }
 
 export function groupItemsByDay(items, notesDays = []) {
@@ -202,7 +298,7 @@ export function groupItemsByDay(items, notesDays = []) {
     const match = label.match(/^Day (\d+)$/);
     return match ? Number(match[1]) : null;
   };
-  const rank = label => label === "General / No day" ? 3 : label === "Extra notes" ? 2 : dayNumber(label) !== null ? 0 : 1;
+  const rank = label => label === "General / No day" ? 4 : label === "Extra notes" ? 3 : label === "Q/A questions" ? 2 : dayNumber(label) !== null ? 0 : 1;
   return [...groups.entries()]
     .map(([label, groupItems]) => ({
       label,

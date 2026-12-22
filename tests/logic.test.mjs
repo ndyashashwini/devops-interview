@@ -99,7 +99,8 @@ test("old statuses migrate to yet to start, in progress, completed only", () => 
     ["yet-to-start", "in-progress", "completed", "yet-to-start"]);
 });
 
-import { groupItemsByDay as groupDays, notesForTopic, notesPathFor, normaliseDayLabel } from "../logic.js";
+import { groupItemsByDay as groupDays, notesSectionsForTopic, notesPathFor, normaliseDayLabel, parseNotesMarkdown, sectionLabelForFile, seededPointId, mergeSeededItems, setSeededState } from "../logic.js";
+import { readFileSync } from "node:fs";
 
 test("extra notes group is last after days, before general, and merges label variants", () => {
   const groups = groupDays([
@@ -114,20 +115,69 @@ test("extra notes group is last after days, before general, and merges label var
   assert.equal(normaliseDayLabel("Notes extra"), "Extra notes");
 });
 
-test("notes index maps Linux and Docker days, extra last, other topics none", () => {
-  assert.deepEqual(notesForTopic("linux").map(n => n.label),
-    ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7", "Extra notes"]);
-  assert.deepEqual(notesForTopic("Docker").map(n => n.path),
-    ["notes/docker/day1.md", "notes/docker/day2.md", "notes/docker/day3.md", "notes/docker/day4.md", "notes/docker/day5.md", "notes/docker/notes-extra.md"]);
-  assert.equal(notesPathFor("LINUX", "Notes extra"), "notes/linux/notes-extra.md");
-  assert.equal(notesPathFor("AWS", "Day 1"), "");
-  assert.deepEqual(notesForTopic("Shell Script"), []);
+const SECTIONS = [
+  { topicFolder: "linux", label: "Day 1", path: "notes/linux/day1.md", points: parseNotesMarkdown(readFileSync(new URL("../notes/linux/day1.md", import.meta.url), "utf8"), { topicFolder: "linux", classDay: "Day 1" }) },
+  { topicFolder: "linux", label: "Extra notes", path: "notes/linux/notes-extra.md", points: parseNotesMarkdown(readFileSync(new URL("../notes/linux/notes-extra.md", import.meta.url), "utf8"), { topicFolder: "linux", classDay: "Extra notes" }) },
+  { topicFolder: "shell-script", label: "Day 1", path: "notes/shell-script/day1.md", points: [] }
+];
+
+test("parser reads real Linux Day 1 and notes-extra, excluding edit-old-item section", () => {
+  assert.equal(SECTIONS[0].points.length, 20);
+  assert.equal(SECTIONS[1].points.length, 30);
+  const server = SECTIONS[0].points[0];
+  assert.equal(server.name, "Server");
+  assert.match(server.meaning, /computer/);
+  assert.equal(server.mustKnow, true);
+  assert.equal(server.askedCount, 0);
+  assert.match(server.source, /Recording/);
+  assert.ok(SECTIONS[0].points.some(pt => pt.example));
+  assert.ok(!SECTIONS[1].points.some(pt => /edit old/i.test(pt.name)));
 });
 
-test("notes day sections exist with zero items and extra notes items join smart mix", () => {
-  const groups = groupDays([], notesForTopic("Docker"));
-  assert.deepEqual(groups.map(g => g.label), ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Extra notes"]);
-  assert.ok(groups.every(g => g.items.length === 0));
-  const pool = [item({ id: "x", classDay: "Extra notes" }), item({ id: "y", classDay: "Day 1" })];
-  assert.equal(smartMix(pool, { count: "all", random: () => 0.5 }).length, 2);
+test("file names map to sections; Q/A before Extra notes, extra last", () => {
+  assert.equal(sectionLabelForFile("day3.md"), "Day 3");
+  assert.equal(sectionLabelForFile("qa.md"), "Q/A questions");
+  assert.equal(sectionLabelForFile("notes-extra.md"), "Extra notes");
+  const groups = groupDays([
+    item({ id: "a", classDay: "Extra notes" }), item({ id: "b", classDay: "Q/A questions" }),
+    item({ id: "c", classDay: "Day 2" }), item({ id: "d", classDay: "" }), item({ id: "e", classDay: "Day 1" })
+  ]);
+  assert.deepEqual(groups.map(g => g.label), ["Day 1", "Day 2", "Q/A questions", "Extra notes", "General / No day"]);
+  assert.equal(normaliseDayLabel("qa"), "Q/A questions");
+});
+
+test("notes sections are data-driven and match topic names incl. Shell Script", () => {
+  assert.deepEqual(notesSectionsForTopic(SECTIONS, "Linux").map(x => x.label), ["Day 1", "Extra notes"]);
+  assert.equal(notesSectionsForTopic(SECTIONS, "Shell Script").length, 1);
+  assert.equal(notesPathFor(SECTIONS, "LINUX", "Notes extra"), "notes/linux/notes-extra.md");
+  assert.equal(notesPathFor(SECTIONS, "AWS", "Day 1"), "");
+});
+
+test("seeded merge: stable id, dedupe manual chmod, state + asked override survive", () => {
+  const data = createEmptyData();
+  data.items = [item({ id: "manual1", name: "chmod", classDay: "Day 1", learnt: true, askedCount: 2 }),
+                item({ id: "manual2", name: "my point", classDay: "Day 1" })];
+  const chmodSeed = { ...parseNotesMarkdown("## 1. chmod\n- One-line: Change permission\n- Interview Q: How?\n- Must know: Yes · Asked: 0 · 📍 Recording 01:00", { topicFolder: "linux", classDay: "Day 1" })[0] };
+  assert.equal(chmodSeed.id, seededPointId("linux", "Day 1", "chmod"));
+  const sections = [{ topicFolder: "linux", label: "Day 1", path: "notes/linux/day1.md", points: [chmodSeed] }];
+  let merged = mergeSeededItems(data, sections);
+  assert.equal(merged.filter(i => i.name === "chmod").length, 1);
+  assert.equal(merged.find(i => i.name === "chmod").learnt, true);
+  assert.equal(merged.find(i => i.name === "chmod").askedCount, 2);
+  assert.ok(merged.some(i => i.name === "my point"));
+  assert.equal(data.items.length, 2); // manual data not deleted
+  setSeededState(data, merged.find(i => i.seeded), { askedCount: 5, practisedToday: true, topicId: "linux" });
+  merged = mergeSeededItems(normaliseData(JSON.parse(JSON.stringify(data))), sections);
+  assert.equal(merged.find(i => i.seeded).askedCount, 5);
+  assert.equal(smartMix(merged, { count: "all", random: () => 0.5 }).length, 2);
+});
+
+test("reset practice clears seeded practised ticks, keeps learnt", () => {
+  const data = createEmptyData();
+  const sections = [{ topicFolder: "linux", label: "Day 1", path: "x", points: parseNotesMarkdown("## 1. ls\n- One-line: List files", { topicFolder: "linux", classDay: "Day 1" }) }];
+  setSeededState(data, { id: sections[0].points[0].id, topicId: "linux" }, { practisedToday: true, learnt: true });
+  assert.equal(resetPractice(data, ["linux"], "2026-12-22", mergeSeededItems(data, sections)), 1);
+  const after = mergeSeededItems(data, sections)[0];
+  assert.equal(after.practisedToday, false);
+  assert.equal(after.learnt, true);
 });

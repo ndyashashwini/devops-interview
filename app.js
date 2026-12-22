@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak, deleteTopic, groupItemsByDay, notesForTopic, notesPathFor } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak, deleteTopic, groupItemsByDay, notesSectionsForTopic, notesPathFor, mergeSeededItems, setSeededState } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -12,6 +12,7 @@ let query = "";
 let openItems = new Set();
 let openDays = new Set();
 let session = null;
+let notesSections = [];
 let deferredInstall = null;
 
 const app = document.querySelector("#app");
@@ -40,6 +41,13 @@ function esc(value = "") {
   return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 function topicById(id) { return data.topics.find(t => t.id === id); }
+function allItems() { return mergeSeededItems(data, notesSections); }
+function findItem(id) { return allItems().find(i => i.id === id); }
+function updateItem(item, patch) {
+  if (item.seeded) setSeededState(data, item, patch);
+  else Object.assign(data.items.find(i => i.id === item.id) || {}, patch);
+  Object.assign(item, patch);
+}
 function statusText(topic) {
   return {
     "yet-to-start": "⏳ Yet to start",
@@ -77,7 +85,7 @@ function headerButtons() {
 
 function renderHome() {
   const qaTopics = data.qa.topicIds.map(topicById).filter(Boolean);
-  const qaItems = data.items.filter(i => data.qa.topicIds.includes(i.topicId));
+  const qaItems = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
   app.innerHTML = `<main class="wrap">
     <div class="topbar">
       <div class="brand"><h1>🎯 DevOps Interview</h1><p>Every day learn · practice · speak with confidence</p></div>
@@ -100,7 +108,7 @@ function renderHome() {
     <div class="section-title"><h2>My topics</h2><span class="muted small">Tap a card → its own page</span></div>
     <section class="topic-grid">
       ${data.topics.map(topic => {
-        const s = topicStats(data.items, topic.id);
+        const s = topicStats(allItems(), topic.id);
         const pct = s.total ? Math.round(s.learnt / s.total * 100) : 0;
         return `<article class="topic-card-wrap">
           <button class="topic-card ${topic.status === "in-progress" ? "learning" : ""}" data-action="open-topic" data-id="${topic.id}">
@@ -174,14 +182,14 @@ function itemCard(item, { showTopic = false } = {}) {
       <div class="row" style="margin-top:11px">
         <button class="btn" data-action="asked-plus" data-id="${item.id}">+1 Asked today</button>
         <button class="btn" data-action="edit-item" data-id="${item.id}">✏️ Edit</button>
-        <button class="btn danger" data-action="delete-item" data-id="${item.id}">Delete</button>
+        ${item.seeded ? '<span class="muted small">📝 From notes file in Git</span>' : `<button class="btn danger" data-action="delete-item" data-id="${item.id}">Delete</button>`}
       </div>
     </div>` : ""}
   </article>`;
 }
 
 function practiceControls(topicIds, mainTopicId = "") {
-  const pool = data.items.filter(i => topicIds.includes(i.topicId));
+  const pool = allItems().filter(i => topicIds.includes(i.topicId));
   const doubts = pool.filter(i => i.confidence === "doubt").length;
   return `<div class="card" style="margin-bottom:13px">
     <div class="row between"><b>🧠 Smart mix practice</b><span class="muted small">Different mix · shuffle order</span></div>
@@ -235,11 +243,11 @@ function sessionCard() {
 }
 
 function listSection(topicIds, showTopic = false) {
-  const items = filterItems(data.items, { topicIds, query, filter, mode: topicMode });
+  const items = filterItems(allItems(), { topicIds, query, filter, mode: topicMode });
   const topic = topicIds.length === 1 ? topicById(topicIds[0]) : null;
-  const notesDays = topicMode === "learn" && topic && !showTopic ? notesForTopic(topic.name) : [];
+  const notesDays = topicMode === "learn" && topic && !showTopic ? notesSectionsForTopic(notesSections, topic.name) : [];
   const showNotesDays = notesDays.length && !query.trim() && filter === "all";
-  if (!data.items.some(i => topicIds.includes(i.topicId)) && !showNotesDays) {
+  if (!allItems().some(i => topicIds.includes(i.topicId)) && !showNotesDays) {
     return `<div class="card empty"><div class="big">🌱</div><b>No points yet.</b><br>Add your first point manually. Reading + writing will help you learn.<br><br><button class="btn primary" data-action="add-item" data-topic="${topicIds[0]}">➕ Add item</button></div>`;
   }
   if (!items.length && !showNotesDays) return `<div class="card empty"><div class="big">🔎</div>No points match this search/filter.</div>`;
@@ -251,18 +259,18 @@ function listSection(topicIds, showTopic = false) {
       const key = `${topicIds[0]}::${group.label}`;
       const topicTouched = [...openDays].some(k => k.startsWith(`${topicIds[0]}::`));
       const open = query.trim() || filter !== "all" || openDays.has(key) || (!topicTouched && group.label === latestLabel);
-      const notesPath = topic ? notesPathFor(topic.name, group.label) : "";
+      const notesPath = topic ? notesPathFor(notesSections, topic.name, group.label) : "";
       const isExtra = group.label === "Extra notes";
       return `<section class="day-group">
         <div class="day-head">
           <button class="day-toggle" data-action="toggle-day" data-day="${esc(key)}" aria-expanded="${open}">
-            <span>${group.label === "General / No day" ? "📌" : isExtra ? "📝" : "📅"} <b>${esc(group.label)}</b>${isExtra ? '<span class="muted small"> · teacher notes, not in recording</span>' : ""}
+            <span>${group.label === "General / No day" ? "📌" : isExtra ? "📝" : group.label === "Q/A questions" ? "🎙️" : "📅"} <b>${esc(group.label)}</b>${isExtra ? '<span class="muted small"> · teacher notes, not in recording</span>' : group.label === "Q/A questions" ? '<span class="muted small"> · trainer asked</span>' : ""}
             <span class="muted small"> · ${group.items.length} point${group.items.length === 1 ? "" : "s"} · ${group.learnt} learnt</span></span>
           </button>
           ${notesPath ? `<button class="notes-icon-btn" data-action="open-notes" data-path="${esc(notesPath)}" data-title="${esc(topic.name)} · ${esc(group.label)} notes" aria-label="Read ${esc(group.label)} notes" title="Read notes">📝</button>` : ""}
           <button class="day-arrow" data-action="toggle-day" data-day="${esc(key)}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)}">${open ? "⌄" : "›"}</button>
         </div>
-        ${open ? `<div class="day-items">${group.items.length ? group.items.map(i => itemCard(i, { showTopic })).join("") : `<div class="card empty small">No points added yet for ${esc(group.label)}. Tap 📝 to read notes, then ➕ Add item to add points yourself.</div>`}</div>` : ""}
+        ${open ? `<div class="day-items">${group.items.length ? group.items.map(i => itemCard(i, { showTopic })).join("") : `<div class="card empty small">No points yet for ${esc(group.label)}. Tap 📝 to read notes.</div>`}</div>` : ""}
       </section>`;
     }).join("");
   }
@@ -315,7 +323,7 @@ async function openNotesModal(path, title) {
 function renderTopic(topicId) {
   const topic = topicById(topicId);
   if (!topic) { view = { name: "home" }; return renderHome(); }
-  const s = topicStats(data.items, topicId);
+  const s = topicStats(allItems(), topicId);
   app.innerHTML = `<main class="wrap">
     <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
     <div class="row between" style="margin-top:18px;align-items:flex-start">
@@ -341,7 +349,7 @@ function renderTopic(topicId) {
 
 function renderQa() {
   const topics = data.qa.topicIds.map(topicById).filter(Boolean);
-  const pool = data.items.filter(i => data.qa.topicIds.includes(i.topicId));
+  const pool = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
   app.innerHTML = `<main class="wrap">
     <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
     <div style="margin-top:18px"><h1 class="page-title">🎯 Interview Q/A Prep</h1>
@@ -357,10 +365,10 @@ function renderQa() {
 }
 
 function renderSummary() {
-  const total = data.items.length;
-  const learnt = data.items.filter(i => i.learnt).length;
-  const practised = data.items.filter(i => i.practisedToday).length;
-  const doubts = data.items.filter(i => i.confidence === "doubt").length;
+  const total = allItems().length;
+  const learnt = allItems().filter(i => i.learnt).length;
+  const practised = allItems().filter(i => i.practisedToday).length;
+  const doubts = allItems().filter(i => i.confidence === "doubt").length;
   app.innerHTML = `<main class="wrap">
     <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
     <h1 class="page-title" style="margin-top:18px">📈 Summary</h1>
@@ -373,7 +381,7 @@ function renderSummary() {
     </section>
     <div class="section-title"><h2>Topics</h2></div>
     <section class="card">${data.topics.map(t => {
-      const s = topicStats(data.items, t.id);
+      const s = topicStats(allItems(), t.id);
       return `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--border)"><span>${t.icon} <b>${esc(t.name)}</b></span><span class="muted small">${s.learnt}/${s.total} learnt · 🔥 ${s.mostAsked} most asked</span></div>`;
     }).join("")}</section>
     <div class="section-title"><h2>💾 Data & Backup</h2></div>
@@ -410,7 +418,7 @@ function renderMore() {
     </section>
     <div class="section-title"><h2>Manage topics</h2><span class="muted small">Nothing hard-coded</span></div>
     ${data.topics.map(t => {
-      const s = topicStats(data.items, t.id);
+      const s = topicStats(allItems(), t.id);
       return `<div class="card" style="margin-bottom:10px">
         <div class="row between"><span>${t.icon} <b>${esc(t.name)}</b><span class="muted small"> · ${s.total} points</span></span>
         <span class="row"><button class="btn" data-action="edit-topic" data-id="${t.id}">✏️ Edit</button>
@@ -547,7 +555,12 @@ function itemModal(topicId, item = null) {
       source: String(fd.get("source")).trim(), sourceMark: String(fd.get("sourceMark")),
       mustKnow: fd.get("mustKnow") === "on", askedCount: asked
     };
-    if (isEdit) Object.assign(item, values);
+    if (isEdit && item.seeded) {
+      updateItem(item, { askedCount: values.askedCount, mustKnow: values.mustKnow });
+      save("Asked count / Must know saved ✓ (notes text updates from Git)");
+      closeModal(); render(); return;
+    }
+    if (isEdit) Object.assign(data.items.find(i => i.id === item.id) || item, values);
     else data.items.unshift({ id: cryptoRandomId(), ...values, learnt: false, practisedToday: false, confidence: "", lastPractisedAt: "", createdAt: new Date().toISOString() });
     if (values.classDay) openDays.add(`${values.topicId}::${values.classDay}`);
     save(isEdit ? "Item updated ✓" : "Item added ✓");
@@ -606,7 +619,7 @@ function bindCommon(root = document) {
 function handleAction(el) {
   const action = el.dataset.action;
   const id = el.dataset.id;
-  const item = id ? data.items.find(i => i.id === id) : null;
+  const item = id ? findItem(id) : null;
   if (action === "theme") {
     document.body.classList.toggle("dark");
     localStorage.setItem(THEME_KEY, document.body.classList.contains("dark") ? "dark" : "light");
@@ -632,7 +645,7 @@ function handleAction(el) {
   else if (action === "edit-topic") { const topic = topicById(id); if (topic) editTopicModal(topic); }
   else if (action === "delete-topic") {
     const topic = topicById(id);
-    const count = data.items.filter(i => i.topicId === id).length;
+    const count = allItems().filter(i => i.topicId === id).length;
     confirmModal("Delete topic?", `"${topic?.name || "This topic"}" and its ${count} point${count === 1 ? "" : "s"} will be removed. This cannot be undone.`, "Delete topic", () => {
       deleteTopic(data, id);
       if (view.name === "topic" && view.topicId === id) view = { name: "home" };
@@ -653,21 +666,21 @@ function handleAction(el) {
     render();
   }
   else if (action === "tick" && item) {
-    if (topicMode === "learn") item.learnt = !item.learnt;
-    else { item.practisedToday = !item.practisedToday; if (item.practisedToday) item.lastPractisedAt = new Date().toISOString(); }
+    if (topicMode === "learn") updateItem(item, { learnt: !item.learnt });
+    else updateItem(item, { practisedToday: !item.practisedToday, ...(item.practisedToday ? {} : { lastPractisedAt: new Date().toISOString() }) });
     save(); render();
   }
   else if (action === "toggle-item") { openItems.has(id) ? openItems.delete(id) : openItems.add(id); render(); }
-  else if (action === "asked-plus" && item) { item.askedCount++; save(`Asked count: ${item.askedCount}×`); render(); }
+  else if (action === "asked-plus" && item) { updateItem(item, { askedCount: item.askedCount + 1 }); save(`Asked count: ${item.askedCount}×`); render(); }
   else if (action === "reset-practice") {
     const topicIds = el.dataset.topics.split(",");
     confirmModal("🔄 Reset practice?", "Today's practice ticks will clear, so you can practice again. Your Learnt ticks will not be removed.", "Yes, reset practice", () => {
-      resetPractice(data, topicIds); session = null; save("Practice reset ✓"); render();
+      resetPractice(data, topicIds, undefined, allItems()); session = null; save("Practice reset ✓"); render();
     });
   }
   else if (action === "start-session") {
     const topicIds = el.dataset.topics.split(",");
-    const pool = data.items.filter(i => topicIds.includes(i.topicId));
+    const pool = allItems().filter(i => topicIds.includes(i.topicId));
     const items = smartMix(pool, {
       count: practiceCount === "doubts" ? "all" : practiceCount,
       doubtsOnly: practiceCount === "doubts",
@@ -680,9 +693,7 @@ function handleAction(el) {
   else if (action === "reveal" && session) { session.revealed = true; render(); }
   else if (action === "session-answer" && session) {
     const current = session.items[session.index];
-    current.confidence = el.dataset.result;
-    current.practisedToday = true;
-    current.lastPractisedAt = new Date().toISOString();
+    updateItem(current, { confidence: el.dataset.result, practisedToday: true, lastPractisedAt: new Date().toISOString() });
     if (el.dataset.result === "confident") session.confident++; else session.doubts++;
     session.index++; session.revealed = false;
     save(); render();
@@ -693,3 +704,7 @@ function handleAction(el) {
 }
 
 render();
+fetch("./notes-data.json", { cache: "no-cache" })
+  .then(r => r.ok ? r.json() : null)
+  .then(json => { if (json?.sections) { notesSections = json.sections; render(); } })
+  .catch(() => {});

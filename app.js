@@ -39,6 +39,40 @@ function toast(message) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
 }
+
+// --- Proper original-style logo icons (inline SVG, offline, no CDN) ---
+const BRAND_SVGS = {
+  linux: `<svg viewBox="0 0 48 48"><ellipse cx="24" cy="26" rx="13" ry="17" fill="#111"/><ellipse cx="24" cy="31" rx="8" ry="11" fill="#fff"/><circle cx="20" cy="17" r="2.4" fill="#fff"/><circle cx="28" cy="17" r="2.4" fill="#fff"/><circle cx="20" cy="17" r="1.1" fill="#111"/><circle cx="28" cy="17" r="1.1" fill="#111"/><path d="M20 21h8l-4 4z" fill="#f5a623"/><ellipse cx="17" cy="44" rx="5" ry="2.4" fill="#f5a623"/><ellipse cx="31" cy="44" rx="5" ry="2.4" fill="#f5a623"/></svg>`,
+  docker: `<svg viewBox="0 0 48 48"><g fill="#2496ed"><rect x="13" y="10" width="7" height="6"/><rect x="21" y="10" width="7" height="6"/><rect x="29" y="10" width="7" height="6"/><rect x="17" y="17" width="7" height="6"/><rect x="25" y="17" width="7" height="6"/></g><path d="M4 27c6 3 12 4 20 4 8 0 14-2 18-6l2 5c-3 7-11 11-21 11C13 41 6 35 4 27z" fill="#2496ed"/><circle cx="38" cy="28" r="1.6" fill="#fff"/><path d="M40 20c3-2 5-1 6 1-2 1-4 1-6 0z" fill="#2496ed"/></svg>`,
+  git: `<svg viewBox="0 0 48 48"><rect x="9" y="9" width="30" height="30" rx="4" transform="rotate(45 24 24)" fill="#f05032"/><path d="M17 17v13a5 5 0 0 0 5 5h9" stroke="#fff" stroke-width="3" fill="none"/><path d="M17 24c6 0 8-3 13-5" stroke="#fff" stroke-width="3" fill="none"/><g fill="#fff"><circle cx="17" cy="16" r="3.4"/><circle cx="32" cy="18" r="3.4"/><circle cx="32" cy="35" r="3.4"/></g></svg>`,
+  jenkins: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#d33833"/><ellipse cx="24" cy="19" rx="10" ry="11" fill="#f6d7b0"/><path d="M14 16c1-7 6-10 11-9-4 2-6 5-7 9z" fill="#8a8d93"/><path d="M18 20q2 2 4 0M27 20q2 2 4 0" stroke="#333" stroke-width="1.6" fill="none"/><path d="M20 26q4 3 9 0" stroke="#333" stroke-width="1.6" fill="none"/><path d="M12 44c1-8 6-12 12-12s11 4 12 12z" fill="#335061"/><path d="M24 35l-6-3v6zM24 35l6-3v6z" fill="#d33833"/><circle cx="24" cy="35" r="1.8" fill="#a11"/></svg>`,
+  aws: `<svg viewBox="0 0 48 48"><text x="24" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="currentColor">aws</text><path d="M9 33c9 6 21 6 29-1" stroke="#f90" stroke-width="3.4" fill="none"/><path d="M34 28l6 3-6 3z" fill="#f90"/></svg>`,
+  kubernetes: `<svg viewBox="0 0 48 48"><polygon points="24,3 40,12 44,29 34,43 14,43 4,29 8,12" fill="#326ce5"/><g stroke="#fff" stroke-width="2.6"><path d="M24 24V10M24 24l12-7M24 24l13 5M24 24l7 12M24 24l-7 12M24 24L11 29M24 24L12 17"/></g><circle cx="24" cy="24" r="4.4" fill="#fff"/></svg>`,
+  shell: `<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" rx="5" fill="#263238"/><rect x="5" y="8" width="38" height="8" rx="4" fill="#37474f"/><circle cx="11" cy="12" r="1.8" fill="#ef5350"/><circle cx="17" cy="12" r="1.8" fill="#ffee58"/><circle cx="23" cy="12" r="1.8" fill="#66bb6a"/><path d="M12 23l7 5-7 5" stroke="#69f0ae" stroke-width="3" fill="none"/><path d="M23 34h11" stroke="#69f0ae" stroke-width="3"/></svg>`,
+  terraform: `<svg viewBox="0 0 48 48"><g fill="#7b42bc"><polygon points="6,14 19,7 19,22 6,29"/><polygon points="21,7 34,14 34,29 21,22"/><polygon points="21,24 34,31 34,44 21,37"/><polygon points="36,14 44,18 44,31 36,27" opacity=".65"/></g></svg>`,
+  github: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#181717"/><path d="M15 17l-2-7 8 4M33 17l2-7-8 4" fill="#fff"/><ellipse cx="24" cy="26" rx="11" ry="10" fill="#fff"/><circle cx="20" cy="25" r="1.7" fill="#181717"/><circle cx="28" cy="25" r="1.7" fill="#181717"/><path d="M20 32q4 3 8 0" stroke="#181717" stroke-width="1.8" fill="none"/></svg>`,
+  azure: `<svg viewBox="0 0 48 48"><path d="M28 5L10 42h9l5-11h13l4 11h7L34 5zM27 25l4-10 3 10z" fill="#0078d4"/></svg>`,
+  python: `<svg viewBox="0 0 48 48"><path d="M14 6h14a8 8 0 0 1 8 8v8H22v6H14a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="#3776ab"/><path d="M34 42H20a8 8 0 0 1-8-8v-8h14v-6h8a8 8 0 0 1 8 8v6a8 8 0 0 1-8 8z" fill="#ffd343"/><circle cx="17" cy="13" r="2.4" fill="#fff"/><circle cx="31" cy="35" r="2.4" fill="#333"/></svg>`,
+  yaml: `<svg viewBox="0 0 48 48"><rect x="3" y="12" width="42" height="24" rx="4" fill="#cb171e"/><text x="24" y="30" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="800" fill="#fff">YAML</text></svg>`,
+  helm: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="9" fill="none" stroke="#0f1689" stroke-width="4"/><g stroke="#0f1689" stroke-width="4"><path d="M24 3v12M24 33v12M3 24h12M33 24h12M9 9l9 9M30 30l9 9M39 9l-9 9M18 30l-9 9"/></g></svg>`,
+  argocd: `<svg viewBox="0 0 48 48"><circle cx="24" cy="20" r="13" fill="#ef7b4d"/><circle cx="19" cy="19" r="2.4" fill="#fff"/><circle cx="29" cy="19" r="2.4" fill="#fff"/><path d="M13 31c-3 6 2 9 6 6M24 33v9M35 31c3 6-2 9-6 6" stroke="#ef7b4d" stroke-width="4" fill="none"/></svg>`,
+  prometheus: `<svg viewBox="0 0 48 48"><path d="M24 4c3 9 13 13 13 24a13 13 0 0 1-26 0c0-7 5-11 8-16 1 4 3 6 5 7-1-6 0-11 0-15z" fill="#e6522c"/></svg>`,
+  grafana: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="#f46800" stroke-width="6" stroke-dasharray="70 38"/><circle cx="24" cy="24" r="6" fill="#f46800"/></svg>`,
+  devops: `<svg viewBox="0 0 48 48"><rect x="2" y="8" width="44" height="32" rx="9" fill="#263238"/><path d="M17 24c-4-6-10-4-10 0s6 6 10 0c3-4 6-7 9-7 4 0 6 3 6 7s-2 7-6 7c-3 0-6-3-9-7z" fill="none" stroke="#4fc3f7" stroke-width="3.6"/></svg>`,
+  summary: `<svg viewBox="0 0 48 48"><path d="M8 40V8M8 40h34" stroke="currentColor" stroke-width="3" fill="none"/><path d="M13 32l8-9 7 5 10-13" stroke="#2e9e5b" stroke-width="3.4" fill="none"/><circle cx="38" cy="15" r="3" fill="#2e9e5b"/></svg>`,
+  target: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#fff" stroke="#d33833" stroke-width="5"/><circle cx="24" cy="24" r="10" fill="none" stroke="#d33833" stroke-width="5"/><circle cx="24" cy="24" r="3.6" fill="#d33833"/></svg>`,
+  learn: `<svg viewBox="0 0 48 48"><path d="M24 13c-4-4-10-5-16-4v29c6-1 12 0 16 4 4-4 10-5 16-4V9c-6-1-12 0-16 4z" fill="#4a7fb5"/><path d="M24 13v29" stroke="#fff" stroke-width="2.6"/></svg>`,
+  brain: `<svg viewBox="0 0 48 48"><path d="M24 8a9 9 0 0 1 9 9 9 9 0 0 1 4 8 9 9 0 0 1-6 9 8 8 0 0 1-7 5zM24 8a9 9 0 0 0-9 9 9 9 0 0 0-4 8 9 9 0 0 0 6 9 8 8 0 0 0 7 5z" fill="#f2a7bb" stroke="#d96c8a" stroke-width="2"/><path d="M24 8v31" stroke="#d96c8a" stroke-width="2"/></svg>`,
+  refresh: `<svg viewBox="0 0 48 48"><path d="M39 24a15 15 0 1 1-4-10" stroke="#2e9e5b" stroke-width="4" fill="none"/><path d="M36 5v11H25" stroke="#2e9e5b" stroke-width="4" fill="none"/></svg>`,
+  notes: `<svg viewBox="0 0 48 48"><path d="M13 5h16l7 8v30H13z" fill="#fff" stroke="#8a8d93" stroke-width="2.4"/><path d="M29 5v8h7" fill="#e8e8e8"/><path d="M18 20h13M18 26h13M18 32h9" stroke="#4a7fb5" stroke-width="2.6"/></svg>`
+};
+function brandIcon(icon, cls = "brand-icon") {
+  const key = String(icon || "").startsWith("brand:") ? String(icon).slice(6) : String(icon || "");
+  if (BRAND_SVGS[key]) return `<span class="${cls}" aria-hidden="true">${BRAND_SVGS[key]}</span>`;
+  return esc(icon || "⭐");
+}
+function topicIcon(topic, cls) { return brandIcon(topic?.icon, cls); }
+
 function esc(value = "") {
   return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -92,7 +126,7 @@ function render(preserveScroll = false) {
 
 function headerButtons() {
   return `<div class="row">
-    <button class="btn refresh-btn" data-action="refresh-app" title="Get latest version and notes from GitHub">🔄 Refresh app</button>
+    <button class="btn refresh-btn" data-action="refresh-app" title="Get latest version and notes from GitHub">${brandIcon("refresh","brand-icon sm")} Refresh app</button>
     ${deferredInstall ? '<button class="btn" data-action="install">⬇️ Install app</button>' : ""}
     <button class="icon-btn" data-action="theme" aria-label="Change light or dark mode">${document.body.classList.contains("dark") ? "☀️" : "🌙"}</button>
   </div>`;
@@ -103,19 +137,19 @@ function renderHome() {
   const qaItems = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
   app.innerHTML = `<main class="wrap">
     <div class="topbar">
-      <div class="brand"><h1>🎯 DevOps Interview</h1><p>Every day learn · practice · speak with confidence</p></div>
+      <div class="brand"><h1>${brandIcon("devops","brand-icon lg")} DevOps Interview</h1><p>Every day learn · practice · speak with confidence</p></div>
       ${headerButtons()}
     </div>
 
     <section class="qa-card">
       <div class="qa-head">
-        <div class="qa-title">🎯 Interview Q/A Prep</div>
+        <div class="qa-title">${brandIcon("devops")} Interview Q/A Prep</div>
         <span class="pill accent">NEXT Q/A${data.qa.date ? " · " + esc(data.qa.date) : ""}</span>
       </div>
-      <div class="qa-topics">${qaTopics.map(t => `${t.icon} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ") || "No topic selected"}</div>
+      <div class="qa-topics">${qaTopics.map(t => `${topicIcon(t,"brand-icon sm")} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ") || "No topic selected"}</div>
       <p class="muted small">⚡ Quick glance · 🔥 Most asked · ⭐ Must know · ❓ My doubts · ${qaItems.length} points ready</p>
       <div class="row">
-        <button class="btn primary" data-action="open-qa" style="flex:1">🧠 Start Smart mix practice</button>
+        <button class="btn primary" data-action="open-qa" style="flex:1">${brandIcon("brain","brand-icon sm")} Start Smart mix practice</button>
         <button class="btn" data-action="edit-qa">✏️ Edit topics</button>
       </div>
     </section>
@@ -128,7 +162,7 @@ function renderHome() {
         const pct = s.total ? Math.round(s.learnt / s.total * 100) : 0;
         return `<article class="topic-card-wrap">
           <button class="topic-card ${topic.status === "in-progress" ? "learning" : ""}" data-action="open-topic" data-id="${topic.id}">
-            <div class="topic-icon">${topic.icon}</div>
+            <div class="topic-icon">${topicIcon(topic,"brand-icon xl")}</div>
             <div class="topic-name">${esc(topic.name)}</div>
             <div class="muted small">${statusText(topic)}</div>
             <div class="small" style="margin-top:8px">${s.total ? `${s.learnt} / ${s.total} learnt · ${s.practised} practised today` : "0 points yet"}</div>
@@ -140,20 +174,20 @@ function renderHome() {
         </article>`;
       }).join("")}
       <button class="topic-card" data-action="open-summary">
-        <div class="topic-icon">📈</div><div class="topic-name">Summary</div>
+        <div class="topic-icon">${brandIcon("summary","brand-icon xl")}</div><div class="topic-name">Summary</div>
         <div class="muted small">Progress · practice streak</div>
         <div class="small" style="margin-top:8px">🔥 ${practiceStreak(data.practiceHistory)} day streak</div>
       </button>
     </section>
-    <p class="footer-note">📚 Learn = read notes &nbsp;·&nbsp; 🧠 Practice = speak + quick glance<br>Topics, days and points come from notes in GitHub. Tap 🔄 Refresh app after a push.<br>Version ${APP_VERSION} · Your ticks are saved in this app on this device. Use Summary → Backup regularly.</p>
+    <p class="footer-note">${brandIcon("learn","brand-icon sm")} Learn = read notes &nbsp;·&nbsp; ${brandIcon("brain","brand-icon sm")} Practice = speak + quick glance<br>Topics, days and points come from notes in GitHub. Tap Refresh app after a push.<br>Version ${APP_VERSION} · Your ticks are saved in this app on this device. Use Summary → Backup regularly.</p>
   </main>`;
   bindCommon();
 }
 
 function modeSwitch() {
   return `<div class="switch" role="tablist">
-    <button class="${topicMode === "learn" ? "active" : ""}" data-action="mode" data-mode="learn">📚 Learn</button>
-    <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">🧠 Practice</button>
+    <button class="${topicMode === "learn" ? "active" : ""}" data-action="mode" data-mode="learn">${brandIcon("learn","brand-icon sm")} Learn</button>
+    <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">${brandIcon("brain","brand-icon sm")} Practice</button>
   </div>`;
 }
 function filterChips() {
@@ -173,7 +207,7 @@ function filterChips() {
 }
 function iconPicker(selected = "") {
   return `<div class="icon-picker" role="listbox" aria-label="Choose topic icon">
-    ${TOPIC_ICONS.map(({icon,label}) => `<button type="button" class="icon-choice ${icon === selected ? "selected" : ""}" data-icon-pick="${icon}" title="${label}" aria-label="${label} icon"><span>${icon}</span><small>${label}</small></button>`).join("")}
+    ${TOPIC_ICONS.map(({icon,label}) => `<button type="button" class="icon-choice ${icon === selected ? "selected" : ""}" data-icon-pick="${icon}" title="${label}" aria-label="${label} icon"><span>${brandIcon(icon,"brand-icon lg")}</span><small>${label}</small></button>`).join("")}
   </div>`;
 }
 function bindIconPicker(root, nameInput = null) {
@@ -208,7 +242,7 @@ function itemCard(item, { showTopic = false } = {}) {
       ${topicMode === "practice" && item.learnt ? '<span class="badge">Learnt ✓</span>' : ""}
       <span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span>
     </div>
-    <div class="item-sub">${showTopic && topic ? `${topic.icon} ${esc(topic.name)} · ` : ""}${item.classDay ? `📅 ${esc(item.classDay)} · ` : ""}${esc(item.meaning || item.question || "")}</div>
+    <div class="item-sub">${showTopic && topic ? `${topicIcon(topic,"brand-icon sm")} ${esc(topic.name)} · ` : ""}${item.classDay ? `📅 ${esc(item.classDay)} · ` : ""}${esc(item.meaning || item.question || "")}</div>
     ${open ? `<div class="details">
       ${item.question ? `<p><b>🎯 Interview Q:</b> ${esc(item.question)}</p>` : ""}
       ${item.answer ? `<p><b>Answer:</b> ${esc(item.answer)}</p>` : ""}
@@ -230,7 +264,7 @@ function practiceControls(topicIds, mainTopicId = "") {
   const pool = allItems().filter(i => topicIds.includes(i.topicId));
   const doubts = pool.filter(i => i.confidence === "doubt").length;
   return `<div class="card" style="margin-bottom:13px">
-    <div class="row between"><b>🧠 Smart mix practice</b><span class="muted small">Different mix · shuffle order</span></div>
+    <div class="row between"><b>${brandIcon("brain","brand-icon sm")} Smart mix practice</b><span class="muted small">Different mix · shuffle order</span></div>
     <div class="switch" style="margin:13px 0">
       <button class="${practiceView === "cards" ? "active" : ""}" data-action="practice-view" data-view="cards">🃏 Cards · speak</button>
       <button class="${practiceView === "list" ? "active" : ""}" data-action="practice-view" data-view="list">☰ List · quick glance</button>
@@ -258,7 +292,7 @@ function sessionCard() {
   const topic = topicById(item.topicId);
   return `<section class="practice-card" style="margin-bottom:13px">
     <div class="row between small muted">
-      <span>Question ${session.index + 1} / ${session.items.length} · ${topic ? topic.icon + " " + esc(topic.name) : ""}</span>
+      <span>Question ${session.index + 1} / ${session.items.length} · ${topic ? topicIcon(topic,"brand-icon sm") + " " + esc(topic.name) : ""}</span>
       <span>${item.learnt ? "Learnt ✓" : ""}</span>
     </div>
     <div class="row" style="margin-top:10px">${item.mustKnow ? '<span class="badge">⭐ Must know</span>' : ""}${askedBadge(item)}</div>
@@ -304,7 +338,7 @@ function listSection(topicIds, showTopic = false) {
             <span>${group.label === "General / No day" ? "📌" : isExtra ? "📝" : group.label === "Q/A questions" ? "🎙️" : "📅"} <b>${esc(group.label)}</b>${isExtra ? '<span class="muted small"> · teacher notes, not in recording</span>' : group.label === "Q/A questions" ? '<span class="muted small"> · trainer asked</span>' : ""}
             <span class="muted small"> · ${group.items.length} point${group.items.length === 1 ? "" : "s"} · ${group.learnt} learnt</span></span>
           </span>
-          <span class="day-head-right">${notesPath ? `<button class="notes-icon-btn" data-action="open-notes" data-path="${esc(notesPath)}" data-title="${esc(topic.name)} · ${esc(group.label)} notes" aria-label="Read ${esc(group.label)} notes" title="Read notes">📝</button>` : ""}<span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
+          <span class="day-head-right">${notesPath ? `<button class="notes-icon-btn" data-action="open-notes" data-path="${esc(notesPath)}" data-title="${esc(topic.name)} · ${esc(group.label)} notes" aria-label="Read ${esc(group.label)} notes" title="Read notes">${brandIcon("notes","brand-icon sm")}</button>` : ""}<span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
         </div>
         ${open ? `<div class="day-items">${group.items.length ? group.items.map(i => itemCard(i, { showTopic })).join("") : `<div class="card empty small">No points yet for ${esc(group.label)}. Tap 📝 to read notes.</div>`}</div>` : ""}
       </section>`;
@@ -341,7 +375,7 @@ function renderMarkdown(md) {
 }
 
 async function openNotesModal(path, title) {
-  openModal(`<div class="row between"><h2>📝 ${esc(title)}</h2><button class="btn" data-action="close-modal">Close</button></div>
+  openModal(`<div class="row between"><h2>${brandIcon("notes")} ${esc(title)}</h2><button class="btn" data-action="close-modal">Close</button></div>
     <p class="muted small">Reference notes from Git. Commands/points are in the list below each day.</p>
     <div class="notes-body"><p class="muted">Loading notes…</p></div>`);
   try {
@@ -363,7 +397,7 @@ function renderTopic(topicId) {
   app.innerHTML = `<main class="wrap">
     <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
     <div class="row between" style="margin-top:18px;align-items:flex-start">
-      <div><h1 class="page-title">${topic.icon} ${esc(topic.name)}</h1>
+      <div><h1 class="page-title">${topicIcon(topic,"brand-icon lg")} ${esc(topic.name)}</h1>
       <p class="muted">${statusText(topic)} · ${s.learnt} / ${s.total} learnt · ${s.practised} practised today · ❓ ${s.doubts} doubts</p></div>
       <div class="row">
         <button class="card-icon-btn" data-action="edit-topic" data-id="${topic.id}" aria-label="Edit ${esc(topic.name)}" title="Edit icon and status">✏️</button>
@@ -371,7 +405,7 @@ function renderTopic(topicId) {
     </div>
     ${modeSwitch()}
     ${topicMode === "practice" ? practiceControls([topicId]) + sessionCard() : ""}
-    <div style="margin-bottom:4px"><b>${topicMode === "learn" ? "📚 Learn list" : "☰ Quick glance list"}</b></div>
+    <div style="margin-bottom:4px"><b>${topicMode === "learn" ? brandIcon("learn","brand-icon sm") + " Learn list" : "☰ Quick glance list"}</b></div>
     ${filterChips()}
     ${listSection([topicId])}
   </main>`;
@@ -383,8 +417,8 @@ function renderQa() {
   const pool = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
   app.innerHTML = `<main class="wrap">
     <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
-    <div style="margin-top:18px"><h1 class="page-title">🎯 Interview Q/A Prep</h1>
-    <p class="muted">${topics.map(t => `${t.icon} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ")}${data.qa.date ? " · " + esc(data.qa.date) : ""} · ${pool.length} points</p></div>
+    <div style="margin-top:18px"><h1 class="page-title">${brandIcon("devops","brand-icon lg")} Interview Q/A Prep</h1>
+    <p class="muted">${topics.map(t => `${topicIcon(t,"brand-icon sm")} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ")}${data.qa.date ? " · " + esc(data.qa.date) : ""} · ${pool.length} points</p></div>
     <div class="row"><button class="btn" data-action="edit-qa">✏️ Edit topics</button></div>
     ${modeSwitch()}
     ${topicMode === "practice" ? practiceControls(data.qa.topicIds, data.qa.mainTopicId) + sessionCard() : ""}
@@ -401,7 +435,7 @@ function renderSummary() {
   const doubts = allItems().filter(i => i.confidence === "doubt").length;
   app.innerHTML = `<main class="wrap">
     <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
-    <h1 class="page-title" style="margin-top:18px">📈 Summary</h1>
+    <h1 class="page-title" style="margin-top:18px">${brandIcon("summary","brand-icon lg")} Summary</h1>
     <p class="muted">Your progress across all topics.</p>
     <section class="summary-grid">
       <div class="stat"><b>${total}</b><span class="muted">Total points</span></div>
@@ -412,7 +446,7 @@ function renderSummary() {
     <div class="section-title"><h2>Topics</h2></div>
     <section class="card">${shownTopics().map(t => {
       const s = topicStats(allItems(), t.id);
-      return `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--border)"><span>${t.icon} <b>${esc(t.name)}</b></span><span class="muted small">${s.learnt}/${s.total} learnt · 🔥 ${s.mostAsked} most asked</span></div>`;
+      return `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--border)"><span>${topicIcon(t,"brand-icon sm")} <b>${esc(t.name)}</b></span><span class="muted small">${s.learnt}/${s.total} learnt · 🔥 ${s.mostAsked} most asked</span></div>`;
     }).join("")}</section>
     <div class="section-title"><h2>💾 Data & Backup</h2></div>
     <section class="card">
@@ -434,7 +468,7 @@ function editTopicModal(topic) {
     <form id="edit-topic-form" class="form">
       <div class="field"><label>Topic name (from notes folder in GitHub)</label><input name="name" required value="${esc(topic.name)}" readonly></div>
       <div class="field"><label>Icon — tap to select</label>${iconPicker(topic.icon)}
-        <input name="icon" required maxlength="4" value="${esc(topic.icon)}" aria-label="Selected icon (you can also type one)"></div>
+        <input name="icon" required maxlength="24" value="${esc(topic.icon)}" aria-label="Selected icon (you can also type one)"></div>
       <div class="field"><label>Status</label><select name="status">${statusOptions(topic.status)}</select></div>
       <div class="row"><button type="button" class="btn" style="flex:1" data-action="close-modal">Cancel</button>
       <button class="btn primary" style="flex:1" type="submit">Save topic</button></div>
@@ -463,10 +497,10 @@ function editQaModal() {
   openModal(`<h2>Set next Q/A</h2><p class="muted">Tap topics to select / unselect. No hard code, no push.</p>
     <div class="form">
       <div class="topic-select" id="qa-topics">
-        ${shownTopics().map(t => `<button type="button" data-topic="${t.id}" class="${selected.has(t.id) ? "selected" : ""}">${selected.has(t.id) ? "✓ " : ""}${t.icon} ${esc(t.name)}</button>`).join("")}
+        ${shownTopics().map(t => `<button type="button" data-topic="${t.id}" class="${selected.has(t.id) ? "selected" : ""}">${selected.has(t.id) ? "✓ " : ""}${topicIcon(t,"brand-icon sm")} ${esc(t.name)}</button>`).join("")}
       </div>
       <div class="field"><label>⭐ Main topic (more questions from it)</label>
-        <select id="qa-main">${shownTopics().map(t => `<option value="${t.id}" ${t.id === main ? "selected" : ""}>${t.icon} ${esc(t.name)}</option>`).join("")}</select>
+        <select id="qa-main">${shownTopics().map(t => `<option value="${t.id}" ${t.id === main ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
       </div>
       <div class="field"><label>📅 Q/A date (optional)</label><input id="qa-date" type="date" value="${esc(data.qa.date)}"></div>
       <div class="row"><button class="btn" style="flex:1" data-action="close-modal">Cancel</button>
@@ -477,7 +511,7 @@ function editQaModal() {
     selected.has(id) ? selected.delete(id) : selected.add(id);
     const t = topicById(id);
     btn.classList.toggle("selected", selected.has(id));
-    btn.textContent = `${selected.has(id) ? "✓ " : ""}${t.icon} ${t.name}`;
+    btn.innerHTML = `${selected.has(id) ? "✓ " : ""}${topicIcon(t,"brand-icon sm")} ${esc(t.name)}`;
   }));
   modalRoot.querySelector("#qa-save").addEventListener("click", () => {
     if (!selected.size) return toast("Select at least one topic");
@@ -494,7 +528,7 @@ function itemModal(topicId, item) {
   openModal(`<h2>✏️ Edit item</h2>
     <p class="muted">Only name + one-line meaning are compulsory. Fill other boxes slowly.</p>
     <form id="item-form" class="form">
-      <div class="field"><label>Topic</label><select name="topicId">${shownTopics().map(t => `<option value="${t.id}" ${t.id === v.topicId ? "selected" : ""}>${t.icon} ${esc(t.name)}</option>`).join("")}</select></div>
+      <div class="field"><label>Topic</label><select name="topicId">${shownTopics().map(t => `<option value="${t.id}" ${t.id === v.topicId ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div>
       <div class="field"><label>📅 Class day</label><input name="classDay" value="${esc(v.classDay || "")}" placeholder="Day 1 / Day 2 / 22 Dec"></div>
       <div class="two">
         <div class="field"><label>Command / point name *</label><input name="name" required value="${esc(v.name)}" placeholder="chmod"></div>
@@ -691,7 +725,7 @@ function handleAction(el) {
 // app cache (Cache Storage) and service worker — never localStorage, so
 // ticks, doubts and asked counts stay safe.
 async function refreshApp(el) {
-  if (el) { el.disabled = true; el.textContent = "🔄 Refreshing…"; }
+  if (el) { el.disabled = true; el.textContent = "Refreshing…"; }
   toast("Refreshing app…");
   try {
     if ("serviceWorker" in navigator) {

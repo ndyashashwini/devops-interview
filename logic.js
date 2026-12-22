@@ -1,25 +1,41 @@
-export const APP_VERSION = "20261222-13";
+export const APP_VERSION = "20261222-15";
 export const DATA_VERSION = 2;
 
+// Proper original-style logo icons, stored as brand tokens and drawn as
+// inline SVG in app.js (no external files, works offline).
+export const PROPER_TOPIC_ICONS = {
+  "linux": "brand:linux", "shell script": "brand:shell", "docker": "brand:docker",
+  "git": "brand:git", "jenkins": "brand:jenkins", "aws": "brand:aws",
+  "kubernetes": "brand:kubernetes", "terraform": "brand:terraform", "github": "brand:github",
+  "azure": "brand:azure", "python": "brand:python", "yaml": "brand:yaml", "helm": "brand:helm",
+  "argo cd": "brand:argocd", "argocd": "brand:argocd", "argo": "brand:argocd",
+  "prometheus": "brand:prometheus", "grafana": "brand:grafana"
+};
+export function properIconForTopic(name){
+  return PROPER_TOPIC_ICONS[String(name||"").trim().toLowerCase()] || "";
+}
+
 export const DEFAULT_TOPICS = [
-  { id: "linux", name: "Linux", icon: "🐧", status: "completed" },
-  { id: "shell-script", name: "Shell Script", icon: "📜", status: "completed" },
-  { id: "docker", name: "Docker", icon: "🐳", status: "completed" },
-  { id: "git", name: "Git", icon: "🌿", status: "completed" },
-  { id: "jenkins", name: "Jenkins", icon: "🔧", status: "completed" },
-  { id: "aws", name: "AWS", icon: "☁️", status: "in-progress" }
+  { id: "linux", name: "Linux", icon: "brand:linux", status: "completed" },
+  { id: "shell-script", name: "Shell Script", icon: "brand:shell", status: "completed" },
+  { id: "docker", name: "Docker", icon: "brand:docker", status: "completed" },
+  { id: "git", name: "Git", icon: "brand:git", status: "completed" },
+  { id: "jenkins", name: "Jenkins", icon: "brand:jenkins", status: "completed" },
+  { id: "aws", name: "AWS", icon: "brand:aws", status: "in-progress" }
 ];
 
 export const TOPIC_ICONS = [
-  ["🐧","Linux"],["📜","Shell Script"],["🐳","Docker"],["☸️","Kubernetes"],["☁️","AWS"],
-  ["🏗️","Terraform"],["🌿","Git"],["🐙","GitHub"],["🔧","Jenkins"],["♾️","DevOps"],
+  ["brand:linux","Linux"],["brand:shell","Shell Script"],["brand:docker","Docker"],["brand:kubernetes","Kubernetes"],["brand:aws","AWS"],
+  ["brand:terraform","Terraform"],["brand:git","Git"],["brand:github","GitHub"],["brand:jenkins","Jenkins"],["brand:devops","DevOps"],
+  ["brand:azure","Azure"],["brand:python","Python"],["brand:yaml","YAML"],["brand:helm","Helm"],["brand:argocd","Argo CD"],
+  ["brand:prometheus","Prometheus"],["brand:grafana","Grafana"],
   ["🔄","CI/CD"],["🚀","Deploy"],["📊","Monitoring"],["🔐","Security"],["🗄️","Database"],
-  ["🌐","Networking"],["🐍","Python"],["⚙️","Ansible"],["📦","Artifacts"],["🧪","Testing"]
+  ["🌐","Networking"],["⚙️","Ansible"],["📦","Artifacts"],["🧪","Testing"]
 ].map(([icon,label])=>({icon,label}));
 
 export function suggestedIconForTopic(name){
   const n=String(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
-  const aliases={"shell scripting":"Shell Script","shell":"Shell Script","k8s":"Kubernetes","amazon web services":"AWS","cicd":"ci cd","github actions":"ci cd"};
+  const aliases={"shell scripting":"Shell Script","shell":"Shell Script","k8s":"Kubernetes","amazon web services":"AWS","cicd":"ci cd","github actions":"ci cd","argo":"Argo CD","argocd":"Argo CD","helm chart":"Helm","microsoft azure":"Azure"};
   const wanted=aliases[n]||n;
   return TOPIC_ICONS.find(x=>x.label.toLowerCase().replace(/[^a-z0-9]+/g," ")===wanted)?.icon||"";
 }
@@ -46,7 +62,7 @@ export function normaliseData(raw) {
   const topics = Array.isArray(raw.topics) ? raw.topics.filter(t => t && t.id).map(t => ({
     id: String(t.id),
     name: String(t.name || "Untitled topic"),
-    icon: String(t.name||"").trim().toLowerCase()==="linux" ? "🐧" : String(t.icon || "⭐"),
+    icon: properIconForTopic(t.name) || String(t.icon || "⭐"),
     status: t.status === "completed" ? "completed"
       : (t.status === "in-progress" || t.status === "learning") ? "in-progress"
       : "yet-to-start"
@@ -334,7 +350,8 @@ const TOPIC_FOLDER_NAMES = {
   "linux": "Linux", "docker": "Docker", "aws": "AWS", "shell-script": "Shell Script",
   "kubernetes": "Kubernetes", "terraform": "Terraform", "git": "Git", "github": "GitHub",
   "jenkins": "Jenkins", "devops": "DevOps", "ci-cd": "CI/CD", "python": "Python",
-  "ansible": "Ansible", "monitoring": "Monitoring", "security": "Security",
+  "azure": "Azure", "yaml": "YAML", "helm": "Helm", "argo-cd": "Argo CD", "argocd": "Argo CD",
+  "argo": "Argo CD", "prometheus": "Prometheus", "grafana": "Grafana", "ansible": "Ansible", "monitoring": "Monitoring", "security": "Security",
   "database": "Database", "networking": "Networking", "deploy": "Deploy",
   "artifacts": "Artifacts", "testing": "Testing"
 };
@@ -361,7 +378,7 @@ export function defaultStatusForFolder(folder) {
 // return. Manual topics with no notes folder are hidden the same way
 // (data kept in backup). sections == null means notes not loaded yet.
 export function notesFolders(sections) {
-  const order = ["linux", "shell-script", "docker", "git", "jenkins", "aws", "kubernetes", "terraform", "github", "devops", "ci-cd"];
+  const order = ["linux", "shell-script", "docker", "git", "jenkins", "aws", "azure", "kubernetes", "terraform", "python", "yaml", "helm", "argo-cd", "argocd", "prometheus", "grafana", "github", "devops", "ci-cd"];
   return [...new Set((sections || []).map(sec => slugify(sec.topicFolder)).filter(Boolean))]
     .sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)) || a.localeCompare(b));
 }

@@ -180,16 +180,16 @@ test("reset practice clears seeded practised ticks, keeps learnt", () => {
 });
 
 test("DevOps icon list and suggestion", () => {
-  assert.equal(TOPIC_ICONS.length, 20);
-  assert.equal(suggestedIconForTopic("Linux"), "🐧");
-  assert.equal(suggestedIconForTopic("kubernetes"), "☸️");
-  assert.equal(suggestedIconForTopic("Terraform"), "🏗️");
-  assert.equal(suggestedIconForTopic("Shell Script"), "📜");
+  assert.equal(TOPIC_ICONS.length, 26);
+  assert.equal(suggestedIconForTopic("Linux"), "brand:linux");
+  assert.equal(suggestedIconForTopic("kubernetes"), "brand:kubernetes");
+  assert.equal(suggestedIconForTopic("Terraform"), "brand:terraform");
+  assert.equal(suggestedIconForTopic("Shell Script"), "brand:shell");
   assert.equal(suggestedIconForTopic("CI/CD"), "🔄");
   assert.equal(suggestedIconForTopic("Unknown topic"), "");
   const data = normaliseData({ topics: [{ id: "linux", name: "Linux", icon: "☸️", status: "completed" }, { id: "docker", name: "Docker", icon: "⭐", status: "completed" }], items: [] });
-  assert.equal(data.topics[0].icon, "🐧"); // Linux penguin migration
-  assert.equal(data.topics[1].icon, "⭐"); // her other saved icons untouched
+  assert.equal(data.topics[0].icon, "brand:linux"); // Linux penguin logo migration
+  assert.equal(data.topics[1].icon, "brand:docker"); // known topics get proper logo
 });
 
 test("all day sections closed by default", () => {
@@ -216,10 +216,10 @@ test("auto-create Docker card when saved data has only Linux; no duplicate on re
   const first = syncAutoTopics(data, NOTES_SECTIONS);
   assert.deepEqual(first.added.map(t => t.name), ["Docker"]);
   const docker = data.topics.find(t => t.name === "Docker");
-  assert.equal(docker.icon, "🐳");
+  assert.equal(docker.icon, "brand:docker");
   assert.equal(docker.status, "completed");
   const linux = data.topics.find(t => t.name === "Linux");
-  assert.equal(linux.icon, "🐧"); // penguin migration preserved
+  assert.equal(linux.icon, "brand:linux"); // penguin logo preserved
   assert.equal(linux.status, "in-progress"); // her status untouched
   assert.equal(data.items[0].learnt, true); // ticks untouched
   const second = syncAutoTopics(data, NOTES_SECTIONS);
@@ -298,7 +298,7 @@ test("folder slug -> pretty name, icon and default status for future topics", ()
   syncAutoTopics(data, [{ topicFolder: "kubernetes", label: "Day 1", path: "x", points: [] },
                         { topicFolder: "aws", label: "Day 1", path: "y", points: [] }]);
   assert.deepEqual(data.topics.map(t => [t.name, t.icon, t.status]),
-    [["AWS", "☁️", "in-progress"], ["Kubernetes", "☸️", "yet-to-start"]]);
+    [["AWS", "brand:aws", "in-progress"], ["Kubernetes", "brand:kubernetes", "yet-to-start"]]);
 });
 
 test("tap anywhere on bubble toggles, arrows on day and command, inner controls guarded", () => {
@@ -314,4 +314,37 @@ test("tap anywhere on bubble toggles, arrows on day and command, inner controls 
   assert.ok(app.includes("getSelection")); // text selection does not toggle
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".tap-bubble{cursor:pointer}"));
+});
+
+test("v14 proper original logo icons, brain practice, no workout", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  for (const key of ["linux","docker","git","jenkins","aws","kubernetes","shell","terraform","github","summary","target","learn","brain","refresh","notes"])
+    assert.ok(app.includes(key + ":"), key);
+  assert.ok(app.includes("#f05032")); // Git orange diamond
+  assert.ok(app.includes("#d33833")); // Jenkins red circle / bow tie
+  assert.ok(!app.includes("🏋"));
+  const data = normaliseData({ topics: [
+    { id: "git", name: "Git", icon: "🌿", status: "completed" },
+    { id: "jenkins", name: "Jenkins", icon: "🔧", status: "completed" },
+    { id: "custom", name: "My Topic", icon: "⭐", status: "completed" }], items: [] });
+  assert.equal(data.topics[0].icon, "brand:git");
+  assert.equal(data.topics[1].icon, "brand:jenkins");
+  assert.equal(data.topics[2].icon, "⭐"); // unknown topic keeps her icon
+});
+
+test("v15 course icons and blue DevOps infinity app icon", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  for (const key of ["azure","python","yaml","helm","argocd","prometheus","grafana","devops"])
+    assert.ok(app.includes(key + ":"), key);
+  assert.ok(!app.includes('brandIcon("target"'));
+  assert.equal(prettyTopicName("azure"), "Azure");
+  assert.equal(prettyTopicName("yaml"), "YAML");
+  assert.equal(prettyTopicName("argo-cd"), "Argo CD");
+  assert.equal(prettyTopicName("grafana"), "Grafana");
+  const data = normaliseData({ topics: [], items: [], qa: { topicIds: [], mainTopicId: "", date: "" } });
+  syncAutoTopics(data, ["azure","python","yaml","helm","argo-cd","prometheus","grafana"].map(f=>({topicFolder:f,label:"Day 1",path:"x",points:[]})));
+  const byName = Object.fromEntries(data.topics.map(t=>[t.name,t.icon]));
+  assert.equal(byName["Azure"], "brand:azure");
+  assert.equal(byName["Argo CD"], "brand:argocd");
+  assert.equal(byName["Grafana"], "brand:grafana");
 });

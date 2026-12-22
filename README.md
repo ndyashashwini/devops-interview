@@ -114,3 +114,18 @@ still do only their own job. Page stays in place while reading.
 ## Version 20261222-12 — Arrows back, tap bubble kept
 
 Arrow symbol back on Day/section bubbles (near 📝, › closed / ⌄ open) and command bubbles (right side). Tap anywhere on bubble still opens/closes; tick, 📝, +1 Asked and Edit do only their own job.
+
+## Version 20261222-13 — Practice brain icon
+
+Practice icon changed from workout to 🧠 brain (learning + memorising) everywhere in the app.
+
+## Version 20261222-14
+
+- Proper original-style logo icons (inline SVG, offline): Linux penguin, Docker whale, Git orange diamond, Jenkins butler, AWS, Kubernetes wheel, Shell terminal, Terraform, GitHub, Summary chart, Q/A target, Learn book, Practice brain, Refresh, Notes. Known topic icons migrate to proper logos; ticks/data preserved.
+- Code-only update package: no notes/ folder, so her newer Q/A notes in Git are never overwritten.
+
+## Version 20261222-15
+
+- Course topic proper icons: Azure, Python, YAML, Helm, Argo CD, Prometheus, Grafana (Terraform already); notes folders auto-create cards with proper icon/name.
+- App icon: blue DevOps infinity loop on dark background (PWA 192/512 maskable, favicon, apple-touch, header). No target icon.
+- Code-only package, no notes/.

@@ -114,7 +114,3 @@ still do only their own job. Page stays in place while reading.
 ## Version 20261222-12 — Arrows back, tap bubble kept
 
 Arrow symbol back on Day/section bubbles (near 📝, › closed / ⌄ open) and command bubbles (right side). Tap anywhere on bubble still opens/closes; tick, 📝, +1 Asked and Edit do only their own job.
-
-## Version 20261222-13 — Practice brain icon
-
-Practice icon changed from workout to 🧠 brain (learning + memorising) everywhere in the app.

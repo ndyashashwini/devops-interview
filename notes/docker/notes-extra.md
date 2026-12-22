@@ -20,7 +20,7 @@ Source: 📝 Notes only · not in recording. These points are from teacher Docke
 - Used for: Choosing default command vs fixed command.
 - Example (notes): ENTRYPOINT ["ping"] + CMD ["localhost"] — runtime host name replaces CMD argument.
 - Follow-up: Multiple CMD in Dockerfile? Only last CMD is considered.
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Q/A class doc
 
 ## 3. CMD vs RUN
 - One-line: RUN executes at image build time and creates a layer; CMD executes at container start time.
@@ -37,7 +37,7 @@ Source: 📝 Notes only · not in recording. These points are from teacher Docke
 - Used for: Copying application code/files into image.
 - Example (notes): COPY app.py /tmp/ ; ADD app.tar.gz /tmp/ auto-extracts.
 - Follow-up: Source path is evaluated with reference to Dockerfile location.
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Q/A class doc
 
 ## 5. ENV instruction and runtime -e / --env-file
 - One-line: ENV sets environment variable inside container; -e sets at runtime, --env-file loads many from file.
@@ -79,7 +79,7 @@ Source: 📝 Notes only · not in recording. These points are from teacher Docke
 - Speak answer: HEALTHCHECK runs a command inside container at interval. If command succeeds container is healthy, if it fails repeatedly container is marked unhealthy. Orchestrators can then restart or stop sending traffic.
 - Used for: Knowing app is actually working, not only container running.
 - Example (notes): HEALTHCHECK --interval=30s --timeout=10s --retries=3 CMD curl -f http://localhost/ || exit 1.
-- Must know: No · Asked: 0 · 📍 Teacher notes
+- Must know: No · Asked: 1 · 📍 Teacher notes · 🎙️ Q/A class doc
 
 ## 10. Multi-stage build — reduce image size
 - One-line: Multi-stage build uses multiple FROM stages; only final stage image is kept, build tools left behind.
@@ -88,7 +88,7 @@ Source: 📝 Notes only · not in recording. These points are from teacher Docke
 - Used for: Small, secure production image, especially Java/Go apps.
 - Example (notes): FROM maven AS build … FROM openjdk:slim; COPY --from=build /app/target/app.jar /app.jar.
 - Follow-up: Larger image = larger attack surface.
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 2 · 📍 Teacher notes · 🎙️ Q/A class doc
 
 ## 11. Namespaces and cgroups
 - One-line: Namespaces give isolation to container; cgroups limit CPU, RAM, disk resources.
@@ -137,7 +137,7 @@ Source: 📝 Notes only · not in recording. These points are from teacher Docke
 - Speak answer: docker inspect container-name gives IP address, mounts, environment variables, network, state and config in JSON format. Same way docker network inspect, docker volume inspect, docker image inspect.
 - Used for: Troubleshooting and checking config.
 - Example (notes): docker inspect <container_id>; docker network inspect <network>.
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Dec 21 Q/A 03:22
 
 ## 17. docker attach vs docker exec
 - One-line: attach connects to container main process; exec runs new command inside running container.
@@ -167,7 +167,7 @@ Source: 📝 Notes only · not in recording. These points are from teacher Docke
 - Speak answer: First check docker system df. Remove dangling/unused images with docker image prune, stopped containers with docker container prune, and all unused objects with docker system prune -a. Careful in production because volumes/data can be deleted. Also limit container log size.
 - Used for: Disk full scenario.
 - Example (notes): docker image prune; docker system prune -a; docker rmi $(docker images -q) deletes all images.
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Dec 21 Q/A 01:24
 
 ## 21. Publish all ports -P and port range mapping
 - One-line: -P publishes all EXPOSE ports to random host ports; -p range maps many host ports.
@@ -222,14 +222,14 @@ Source: 📝 Notes only · not in recording. These points are from teacher Docke
 - Speak answer: First docker ps -a to see exit status, docker logs container to see error. Check missing dependency, wrong CMD/ENTRYPOINT, port already in use, permission issue. Run docker run -it image /bin/bash interactively to debug, fix Dockerfile and rebuild.
 - Used for: Docker troubleshooting scenario.
 - Example (notes): Java container restarts manually but not via command — check CMD format, working directory, file permission, environment variable.
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Q/A class doc
 
 ## 28. Scenario: container exposed but not accessible
 - One-line: Check port mapping in docker ps, app listening on 0.0.0.0 not 127.0.0.1, host firewall/security group.
 - Interview Q: Container running and port exposed but not accessible from host/browser, how debug?
 - Speak answer: Check docker ps for correct -p mapping, check application inside container is listening on 0.0.0.0 instead of 127.0.0.1, curl inside container and from host, verify firewall/security group inbound rule for host port.
 - Used for: Port/access troubleshooting.
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Q/A class doc
 
 ## 29. Scenario: logs of terminated container without volume
 - One-line: If container still exists stopped, docker logs works; if container deleted, logs are lost without log driver/volume.

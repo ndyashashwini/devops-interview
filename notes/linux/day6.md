@@ -36,7 +36,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Used for: Reading a big file page by page.
 - Example (class): more log showed first page of the big log file.
 - Follow-up: Difference between more and less? less can scroll up and down.
-- Must know: Yes · Asked: 0 · 📍 Recording 10:01
+- Must know: Yes · Asked: 1 · 📍 Recording 10:01 · 🎙️ Dec 21 Q/A 21:58
 
 ## 5. less
 - One-line: Display file page-wise; scroll up and down with arrow keys; press q to come out.
@@ -44,7 +44,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: less filename displays content page-wise. Up/down arrows scroll both ways. Press q to quit. Normally we use less.
 - Used for: Reading big files/log files comfortably.
 - Example (class): less log, scrolled up and down, q to exit.
-- Must know: Yes · Asked: 0 · 📍 Recording 11:00
+- Must know: Yes · Asked: 1 · 📍 Recording 11:00 · 🎙️ Dec 21 Q/A 14:58
 
 ## 6. date
 - One-line: Print system date and time; +%m month, +%y year, +%d date.
@@ -61,7 +61,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Used for: Removing duplicate lines / printing unique values.
 - Example (class): Data file with a, b, c, d, e repeated non-consecutively — uniq alone did not remove all; sort | uniq printed each value once.
 - Follow-up: If interviewer asks only uniq, saying uniq filename means we don't know — always say sort + uniq combination.
-- Must know: Yes · Asked: 0 · 📍 Recording 14:04
+- Must know: Yes · Asked: 1 · 📍 Recording 14:04 · 🎙️ Dec 21 Q/A 15:17
 
 ## 8. sort and sort -r
 - One-line: sort = ascending order. sort -r = reverse/descending order.
@@ -69,7 +69,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: sort filename sorts ascending. sort -r filename sorts descending, reverse order. uniq works with both ascending and descending sorted data.
 - Used for: Sorting data.
 - Example (class): sort -r printed f first instead of last.
-- Must know: Yes · Asked: 0 · 📍 Recording 16:57
+- Must know: Yes · Asked: 2 · 📍 Recording 16:57 · 🎙️ Dec 21 Q/A 21:10, 26:35
 
 ## 9. uname
 - One-line: Print Linux version/system information. uname -a = all details.
@@ -101,7 +101,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: Install WinSCP, give server public IP, username, and PPK key in Advanced → SSH → Authentication. Left side is Windows, right side is Linux. Drag and drop the PEM file to copy it.
 - Used for: Copying files between local Windows and Linux server.
 - Example (class): PEM key dragged from desktop to /home/ec2-user; ls showed the PEM key.
-- Must know: Yes · Asked: 0 · 📍 Recording 23:41
+- Must know: Yes · Asked: 1 · 📍 Recording 23:41 · 🎙️ Dec 21 Q/A 16:30
 
 ## 13. chmod 400 on PEM key
 - One-line: Give only read permission to owner on PEM key before using it for ssh.
@@ -124,7 +124,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Used for: Copying files server to server.
 - Example (class): data1 file copied from Red Hat to Ubuntu home path; ls on Ubuntu showed data1.
 - Follow-up: If you delete the file on server1 after copying? Nothing happens on server2; copy stays.
-- Must know: Yes · Asked: 0 · 📍 Recording 35:33
+- Must know: Yes · Asked: 1 · 📍 Recording 35:33 · 🎙️ Dec 21 Q/A 17:16
 
 ## 16. scp -r — copy directory between servers
 - One-line: Use -r option to copy a whole directory with scp.
@@ -140,14 +140,14 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Used for: Syncing directories between servers (also within server).
 - Example (class): 20-minute big directory copy stopping at 10 minutes example.
 - Follow-up: How to stop a running scp copy? Ctrl+C. Resume? Only with rsync, re-issue rsync command.
-- Must know: Yes · Asked: 0 · 📍 Recording 46:08
+- Must know: Yes · Asked: 2 · 📍 Recording 46:08 · 🎙️ Dec 21 Q/A 18:33, 26:03
 
 ## 18. ping
 - One-line: Check whether a server is up and running or shut down.
 - Interview Q: How do you check if a server is up?
 - Speak answer: ping IP-address or server name. If it keeps pinging/replying, server is up and running. If not pinging, server may be down or not there.
 - Example (class): ping www.google.com and ping facebook.com kept replying; a random IP did not ping.
-- Must know: Yes · Asked: 0 · 📍 Recording 62:44
+- Must know: Yes · Asked: 2 · 📍 Recording 62:44 · 🎙️ Dec 21 Q/A 05:36, 25:26
 
 ## 19. telnet — break firewall / clear security
 - One-line: telnet is used to break firewall (clear security) before accessing project resources; uses port 23.
@@ -156,7 +156,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Used for: Firewall/security authentication in some projects.
 - Example (class): Office gate ID-card example — manager also must show ID card at gate to enter; after lunch, show again.
 - Follow-up: Which port does telnet use? 23. Is it same as VPN? No — connect VPN, then also telnet.
-- Must know: Yes · Asked: 0 · 📍 Recording 66:56
+- Must know: Yes · Asked: 1 · 📍 Recording 66:56 · 🎙️ Dec 21 Q/A 18:13
 
 ## 20. Ports — 22, 23, 80, 443, 8080
 - One-line: Port is like a door to enter/use a service on server. 22 ssh login, 23 telnet, 80 HTTP, 443 HTTPS, 8080 application.

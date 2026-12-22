@@ -22,7 +22,7 @@ Source: Day 7 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: Which command generates the key for passwordless login?
 - Speak answer: ssh-keygen -t rsa on server1. Press Enter, Enter, Enter, don't type anything. Public key is saved in ~/.ssh/id_rsa.pub.
 - Example (class): Key generated on 76 server (server1).
-- Must know: Yes · Asked: 0 · 📍 Recording 10:05
+- Must know: Yes · Asked: 1 · 📍 Recording 10:05 · 🎙️ Dec 21 Q/A 20:09
 
 ## 4. Hidden files and ls -a
 - One-line: Files starting with dot are hidden files. ls -a lists all files including hidden files.
@@ -30,7 +30,7 @@ Source: Day 7 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: .files are hidden in Linux; normal ls cannot see them. ls -a lists all files including .ssh folder and .test123 type files.
 - Variations: ls -i shows inode of a file (mentioned in class).
 - Example (class): .test123 created — ls did not show it, ls -a showed it. .ssh folder seen with ls -a.
-- Must know: Yes · Asked: 0 · 📍 Recording 11:07
+- Must know: Yes · Asked: 1 · 📍 Recording 11:07 · 🎙️ Dec 21 Q/A 19:23
 
 ## 5. id_rsa.pub and authorized_keys
 - One-line: Copy public key from ~/.ssh/id_rsa.pub on server1 into ~/.ssh/authorized_keys on server2.
@@ -113,7 +113,7 @@ Source: Day 7 class recording, cross-checked with teacher class notes (Linux-com
 - One-line: history command shows commands typed; .bash_history stores command history.
 - Interview Q: How do you see previously typed commands?
 - Speak answer: Type history; it shows all commands typed. .bash_history file stores this history.
-- Must know: Yes · Asked: 0 · 📍 Recording 73:32
+- Must know: Yes · Asked: 1 · 📍 Recording 73:32 · 🎙️ Dec 21 Q/A 09:00
 
 ## 17. .bashrc vs .bash_profile vs .bash_history (assignment)
 - One-line: Sir asked to get the difference tomorrow — .bashrc auto-executes on login, .bash_history stores commands.

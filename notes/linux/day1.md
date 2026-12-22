@@ -63,7 +63,7 @@ Source: Day 1 class recording only. Examples below are as sir showed in class. W
 - Speak answer: Use touch with file name. Example touch file1 creates an empty file.
 - Example (class): touch file1, touch file2
 - Follow-up: How do you check file created? ls
-- Must know: Yes · Asked: 0 · 📍 Recording 29:28
+- Must know: Yes · Asked: 1 · 📍 Recording 29:28 · 🎙️ Dec 21 Q/A 29:57
 
 ## 8. ls
 - One-line: List files and directories.
@@ -76,7 +76,7 @@ Source: Day 1 class recording only. Examples below are as sir showed in class. W
 - One-line: Long format list — permissions, owner, group, size, date/time, name.
 - Interview Q: What is ls -l?
 - Speak answer: ls -l shows files in long format with permissions, who created it, group, size, created date/time and file name.
-- Must know: Yes · Asked: 0 · 📍 Recording 29:58
+- Must know: Yes · Asked: 1 · 📍 Recording 29:58 · 🎙️ Dec 21 Q/A 09:41
 
 ## 10. mkdir
 - One-line: Create a directory (folder).
@@ -90,7 +90,7 @@ Source: Day 1 class recording only. Examples below are as sir showed in class. W
 - One-line: Print present working directory — which path you are in now.
 - Interview Q: How do you know your current directory?
 - Speak answer: pwd shows present working directory, example /home/ubuntu.
-- Must know: Yes · Asked: 0 · 📍 Recording 31:22
+- Must know: Yes · Asked: 1 · 📍 Recording 31:22 · 🎙️ Dec 21 Q/A 29:50
 
 ## 12. cd
 - One-line: Change directory — go inside a directory.
@@ -111,7 +111,7 @@ Source: Day 1 class recording only. Examples below are as sir showed in class. W
 - One-line: ls -lt = time order, recent file on top. ls -lrt = reverse time, recent file at bottom.
 - Interview Q: How do you find the recently created file?
 - Speak answer: Normally we use ls -lrt; recently created file shows at the bottom, easy to see when many files are there.
-- Must know: Yes · Asked: 0 · 📍 Recording 35:29
+- Must know: Yes · Asked: 1 · 📍 Recording 35:29 · 🎙️ Dec 21 Q/A 20:48
 
 ## 15. Home path
 - One-line: /home/username is that user's home/workspace.

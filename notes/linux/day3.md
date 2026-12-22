@@ -8,7 +8,7 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: How do you display first 5 lines of a file?
 - Speak answer: head log shows first 10 lines. head -5 log shows first 5 lines. head -1 only first line.
 - Example (class): head -5, head -15 log.
-- Must know: Yes · Asked: 0 · 📍 Recording 03:36
+- Must know: Yes · Asked: 1 · 📍 Recording 03:36 · 🎙️ Dec 21 Q/A 09:13
 
 ## 2. tail — last portion of file
 - One-line: tail shows last 10 lines by default.
@@ -40,7 +40,7 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - One-line: Pipe filtering step by step.
 - Interview Q: Count words in 5th line? Display second last line?
 - Speak answer: head -5 log | tail -1 | wc -w counts words in 5th line. Second last line: tail -2 log | head -1.
-- Must know: Yes · Asked: 0 · 📍 Recording 19:55 / 21:24
+- Must know: Yes · Asked: 1 · 📍 Recording 19:55 / 21:24 · 🎙️ Dec 21 Q/A 29:15
 
 ## 7. grep — pattern search
 - One-line: grep prints only lines having that pattern.
@@ -100,21 +100,21 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: List files which have word linux?
 - Speak answer: grep -R -l linux * searches all files and subdirectories, lists only file names. Without -l it shows lines also. Without -R it will not go inside subdirectories.
 - Example (class): log and test2 files listed.
-- Must know: Yes · Asked: 0 · 📍 Recording 39:51
+- Must know: Yes · Asked: 1 · 📍 Recording 39:51 · 🎙️ Dec 21 Q/A 28:39
 
 ## 16. Empty lines — grep "^$" and remove empty lines
 - One-line: Empty line starts with nothing, ends with nothing: "^$".
 - Interview Q: Count/remove empty lines in a file?
 - Speak answer: grep "^$" log prints empty lines. grep -c "^$" log counts them. grep -v "^$" log prints without empty lines; redirect > log1 stores cleaned file.
 - Example (class): 2 empty lines counted; log1 created without empty lines.
-- Must know: Yes · Asked: 0 · 📍 Recording 44:30
+- Must know: Yes · Asked: 1 · 📍 Recording 44:30 · 🎙️ Dec 21 Q/A 28:20
 
 ## 17. sed replace — without opening file
 - One-line: sed 's/ubuntu/windows/g' file replaces on screen only, actual file unchanged.
 - Interview Q: Replace ubuntu with windows without opening file?
 - Speak answer: sed is stream editor. sed 's/ubuntu/windows/g' log displays replaced output only on console. cat log still shows ubuntu.
 - Variations: '1s/.../.../g' only first line. '1,5s' lines 1 to 5 range. '2,7s' lines 2 to 7. '5,$s' 5th line to end. Redirect > log_windows stores in another file.
-- Must know: Yes · Asked: 0 · 📍 Recording 66:43
+- Must know: Yes · Asked: 1 · 📍 Recording 66:43 · 🎙️ Dec 21 Q/A 23:33
 
 ## 18. sed -i — replace in actual file
 - One-line: -i edits actual file itself.
@@ -126,7 +126,7 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - One-line: -n with p prints only that line; p = print.
 - Interview Q: Print 5th line without head/tail?
 - Speak answer: sed -n '5p' log prints 5th line. sed -n '5,10p' prints 5th to 10th. sed -n '$p' last line, '1p' first line. Second and seventh only: sed -n '2p;7p' log with semicolon.
-- Must know: Yes · Asked: 0 · 📍 Recording 76:53
+- Must know: Yes · Asked: 1 · 📍 Recording 76:53 · 🎙️ Dec 21 Q/A 23:58
 
 ## 20. sed delete lines — '3d'
 - One-line: d deletes line in output; -i deletes in actual file.
@@ -140,7 +140,7 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: Columns are fields. cut -d " " -f1 data prints name column. -f2 employee ID, -f3 age, -f1,3 name and age.
 - Example (class): data file with name, employee ID, age columns.
 - Follow-up: Disadvantage? Multiple spaces: cut considers each space as new field, so ls -lrt last column printing goes wrong.
-- Must know: Yes · Asked: 0 · 📍 Recording 85:57
+- Must know: Yes · Asked: 1 · 📍 Recording 85:57 · 🎙️ Dec 21 Q/A 27:59
 
 ## 22. awk — powerful column printing
 - One-line: awk -F " " '{print $1}' data prints first column; $1 field1, $2 field2.
@@ -154,7 +154,7 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: Print last column when you don't know number of columns?
 - Speak answer: awk '{print $NF}' data prints last column. $(NF-1) second last, $(NF-2) third last.
 - Example (class): ls -lrt | awk '{print $NF}' printed file names correctly.
-- Must know: Yes · Asked: 0 · 📍 Recording 95:27
+- Must know: Yes · Asked: 1 · 📍 Recording 95:27 · 🎙️ Dec 21 Q/A 04:24
 
 ## 24. awk field separator change
 - One-line: Separator decides columns: space gives many columns, colon gives 2 fields.

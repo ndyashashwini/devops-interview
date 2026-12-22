@@ -136,7 +136,7 @@ Source: Day 5 class recording (Jenkins CI/CD with Docker image push to ECR assig
 - Interview Q: What job did you create in Jenkins for Docker?
 - Speak answer: We create a Jenkins pipeline job using a Groovy script. The pipeline pulls the code, builds the application, creates a Docker image from the Dockerfile, and pushes it to the ECR repository. Then we can pull that image and deploy directly on the server — running the image is enough, application will be up and running.
 - Used for: Automating build → image → ECR push.
-- Must know: Yes · Asked: 0 · 📍 Recording 35:57
+- Must know: Yes · Asked: 1 · 📍 Recording 35:57 · 🎙️ Q/A class doc
 
 ## 19. Pipeline stages in Groovy script
 - One-line: Stages — install AWS CLI, AWS credentials, clone git repo, build application, login to ECR, build Docker image, push to ECR.

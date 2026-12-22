@@ -149,7 +149,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Speak answer: By reading the Dockerfile, Docker builds an image. Once image is ready, docker run starts a container from it. Container is just a running instance of the image — internally the starting point given in CMD is executed, so our application also runs inside the container.
 - Used for: Running application as container.
 - Example (class): Image `first:1.0`, container created from it, application returned "hello from container".
-- Must know: Yes · Asked: 0 · 📍 Recording 27:18
+- Must know: Yes · Asked: 1 · 📍 Recording 27:18 · 🎙️ Q/A class doc
 
 ## 19. Registry — why images cannot be shared directly
 - One-line: Image has multiple internal layers, so it is shared through a registry that understands layer structure.
@@ -189,7 +189,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Speak answer: docker images lists all the images on this machine. After fresh Docker installation nothing was there; after build, Ubuntu image and our first:1.0 image were shown.
 - Used for: Checking available images and size.
 - Example (class): `docker images`
-- Must know: Yes · Asked: 0 · 📍 Recording 44:13
+- Must know: Yes · Asked: 1 · 📍 Recording 44:13 · 🎙️ Dec 21 Q/A 02:47
 
 ## 24. docker run with -d, --name and -p port binding
 - One-line: docker run -d runs container in background, --name gives our name, -p binds host port to container port.
@@ -198,7 +198,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Used for: Creating and running container accessible to users.
 - Example (class): `docker run -d --name mycontainer -p 8000:8000 first:1.0`
 - Follow-up: Why port binding? Application runs inside container, user is outside; traffic comes to host port 8000 and binding forwards it to container.
-- Must know: Yes · Asked: 0 · 📍 Recording 60:11 / 61:28
+- Must know: Yes · Asked: 1 · 📍 Recording 60:11 / 61:28 · 🎙️ Dec 21 Q/A 03:43
 
 ## 25. Access application — curl, browser, security group
 - One-line: curl is a command-line browser; access with localhost:8000 on host or public-IP:8000 in browser; open inbound port in security group.
@@ -214,7 +214,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Speak answer: docker ps shows all running containers. docker ps -a shows running as well as stopped containers. In class only one container was there, so both commands gave the same output.
 - Used for: Checking container status.
 - Example (class): `docker ps` and `docker ps -a`
-- Must know: Yes · Asked: 0 · 📍 Recording 63:58
+- Must know: Yes · Asked: 1 · 📍 Recording 63:58 · 🎙️ Dec 21 Q/A 00:48
 
 ## 27. docker logs
 - One-line: See logs of the application running inside the container.

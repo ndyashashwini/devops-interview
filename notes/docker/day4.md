@@ -109,7 +109,7 @@ Source: Day 4 class recording, cross-checked with teacher Docker class notes. Ex
 - Interview Q: Why do we need Docker Compose?
 - Speak answer: One build command builds only one image and one run command creates only one container. For 10 microservices we need 10 build commands, 10 run commands, push/pull, and also remember sequence — like database container first, then frontend depending on it. This is burden on admin and human mistakes can happen. Docker Compose avoids this.
 - Used for: Running multi-container application easily.
-- Must know: Yes · Asked: 0 · 📍 Recording 51:14
+- Must know: Yes · Asked: 2 · 📍 Recording 51:14 · 🎙️ Q/A class doc
 
 ## 15. Compose file — YAML
 - One-line: Write all services in one compose file in YAML format; give file as input to docker compose, it does everything.
@@ -230,14 +230,14 @@ Source: Day 4 class recording, cross-checked with teacher Docker class notes. Ex
 - Interview Q: What is container orchestration? Why do we need an orchestrator?
 - Speak answer: Modern production application needs multiple machine management, scheduling, high availability, scaling and upgrade without downtime. Instead of doing all this manually, we need a tool which does it for us — that is container orchestrator.
 - Used for: Managing containers on multiple machines.
-- Must know: Yes · Asked: 0 · 📍 Recording 110:27
+- Must know: Yes · Asked: 1 · 📍 Recording 110:27 · 🎙️ Q/A class doc
 
 ## 31. Docker Swarm vs Kubernetes
 - One-line: Both open source; Swarm has very basic/limited functionality, Kubernetes has lot of functionalities, so 99% companies use Kubernetes.
 - Interview Q: Docker Swarm vs Kubernetes? Which orchestrator is used in production?
 - Speak answer: Docker Swarm is orchestrator from Docker community, open source, but has lot of limitations, like no scheduling container on specific node, very basic functionality, so nowadays nobody uses Swarm in production. Kubernetes is also open source with lot of functionalities, that's why almost 99% companies use Kubernetes.
 - Used for: Choosing orchestrator.
-- Must know: Yes · Asked: 0 · 📍 Recording 111:25
+- Must know: Yes · Asked: 1 · 📍 Recording 111:25 · 🎙️ Q/A class doc
 
 ## 32. OpenShift and cloud Kubernetes services
 - One-line: OpenShift = Kubernetes + Red Hat wrapper + CI/CD integration; EKS/AKS/GKE are cloud Kubernetes as a service, paid.

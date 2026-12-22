@@ -18,7 +18,7 @@ Source: Day 2 class recording, cross-checked with teacher Docker class notes. Ex
 - Used for: Deleting container.
 - Example (class): docker stop mycontainer, wait, then docker rm mycontainer.
 - Follow-up: Why grace period? For proper application shutdown.
-- Must know: Yes · Asked: 0 · 📍 Recording 04:27
+- Must know: Yes · Asked: 2 · 📍 Recording 04:27 · 🎙️ Dec 21 Q/A 03:02, 03:11
 
 ## 3. docker rmi — remove image, container link rule
 - One-line: docker rmi removes image, but not if a container is running/existing on that image.
@@ -79,7 +79,7 @@ Source: Day 2 class recording, cross-checked with teacher Docker class notes. Ex
 - Interview Q: How do you pull an image?
 - Speak answer: docker pull with image name pulls it from Docker Hub. In class, after deleting local image, docker pull brought back the same pushed image. Procedure summary: create account, get username, tag image, authenticate with docker login, push; anybody can pull and run.
 - Used for: Getting image on another machine/developer system.
-- Must know: Yes · Asked: 0 · 📍 Recording 13:57
+- Must know: Yes · Asked: 1 · 📍 Recording 13:57 · 🎙️ Dec 21 Q/A 00:57
 
 ## 11. Dockerfile in CI/CD — developers write it
 - One-line: Writing Dockerfile cannot be automated; nowadays developers/service owners write it, kept in source code repo.

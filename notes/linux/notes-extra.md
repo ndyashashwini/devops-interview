@@ -10,7 +10,7 @@ Source mark: 📝 Notes only · not in recording. These points are from teacher 
 - Used for: Deleting files and empty directories.
 - Example (notes): rmdir mydir, rm file.txt
 - Follow-up: Difference between rmdir and rm -rf?
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Dec 21 Q/A 30:08
 
 ## 2. file — check type of file
 - One-line: file command tells what type a file is.
@@ -73,7 +73,7 @@ Source mark: 📝 Notes only · not in recording. These points are from teacher 
 - Used for: Finding high CPU/memory process.
 - Example (notes): top
 - Follow-up: Difference between ps -ef and top?
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Dec 21 Q/A 22:37
 
 ## 9. uptime
 - One-line: uptime shows how long system is running and load average.
@@ -156,7 +156,7 @@ Source mark: 📝 Notes only · not in recording. These points are from teacher 
 - Used for: Disk identification before mounting.
 - Example (notes): lsblk, blkid
 - Follow-up: Why is UUID used in fstab instead of device name?
-- Must know: No · Asked: 0 · 📍 Teacher notes
+- Must know: No · Asked: 1 · 📍 Teacher notes · 🎙️ Dec 21 Q/A 07:15
 
 ## 18. mount, findmnt and /etc/fstab
 - One-line: mount/findmnt shows mounted filesystems; /etc/fstab defines mounts at boot.

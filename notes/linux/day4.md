@@ -65,7 +65,7 @@ Source: Day 4 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: How do you find files which have 777 permission / no permission?
 - Speak answer: find . -type f -perm 777 lists files with 777 permission. -perm 000 lists files with no permissions.
 - Example (class): temp files listed for 777; t1, t2 listed for 000 after changing permission to 00.
-- Must know: Yes · Asked: 0 · 📍 Recording 43:27
+- Must know: Yes · Asked: 1 · 📍 Recording 43:27 · 🎙️ Dec 21 Q/A 26:44
 
 ## 9. find -mmin
 - One-line: Like mtime but minutes. -mmin -30 = modified within 30 minutes. -mmin +30 = modified 30 minutes ago.

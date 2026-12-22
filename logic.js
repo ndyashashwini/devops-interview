@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261222-8";
+export const APP_VERSION = "20261222-9";
 export const DATA_VERSION = 2;
 
 export const DEFAULT_TOPICS = [
@@ -35,7 +35,8 @@ export function createEmptyData() {
     items: [],
     qa: { topicIds: ["linux", "docker", "aws"], mainTopicId: "linux", date: "" },
     practiceHistory: [],
-    seededState: {}
+    seededState: {},
+    hiddenAutoTopics: []
   };
 }
 
@@ -86,7 +87,10 @@ export function normaliseData(raw) {
       date: String(raw.qa?.date || "")
     },
     practiceHistory: Array.isArray(raw.practiceHistory) ? raw.practiceHistory : [],
-    seededState: (raw.seededState && typeof raw.seededState === "object" && !Array.isArray(raw.seededState)) ? raw.seededState : {}
+    seededState: (raw.seededState && typeof raw.seededState === "object" && !Array.isArray(raw.seededState)) ? raw.seededState : {},
+    hiddenAutoTopics: Array.isArray(raw.hiddenAutoTopics)
+      ? [...new Set(raw.hiddenAutoTopics.map(x => slugify(x)).filter(Boolean))]
+      : []
   };
 }
 
@@ -175,8 +179,20 @@ export function practiceStreak(history, today = new Date()) {
   return streak;
 }
 
-export function deleteTopic(data, topicId) {
+export function deleteTopic(data, topicId, notesFolders = []) {
   const before = data.topics.length;
+  const topic = data.topics.find(t => t.id === topicId);
+  // If this topic came from a notes folder, remember the deletion so the
+  // auto-create sync does not bring the card straight back. Re-adding the
+  // topic manually in More topics clears this (see clearHiddenAutoTopic).
+  if (topic) {
+    const folders = new Set((notesFolders || []).map(f => slugify(f)));
+    const match = [slugify(topic.name), slugify(topic.id)].find(s => folders.has(s));
+    if (match) {
+      if (!Array.isArray(data.hiddenAutoTopics)) data.hiddenAutoTopics = [];
+      if (!data.hiddenAutoTopics.includes(match)) data.hiddenAutoTopics.push(match);
+    }
+  }
   data.topics = data.topics.filter(t => t.id !== topicId);
   data.items = data.items.filter(i => i.topicId !== topicId);
   if (data.seededState) for (const [id, st] of Object.entries(data.seededState)) if (st?.topicId === topicId) delete data.seededState[id];
@@ -330,4 +346,82 @@ export function groupItemsByDay(items, notesDays = []) {
       if (ad !== null && bd !== null) return ad - bd;
       return a.label.localeCompare(b.label, undefined, { numeric: true });
     });
+}
+
+// --- Auto topic cards from notes folders (v9) ---
+// Every folder inside notes/ is a topic: notes/linux -> 🐧 Linux card,
+// notes/docker -> 🐳 Docker card, notes/aws -> ☁️ AWS later, and so on.
+// Days/contents inside the folder already come from notes-data.json.
+const TOPIC_FOLDER_NAMES = {
+  "linux": "Linux", "docker": "Docker", "aws": "AWS", "shell-script": "Shell Script",
+  "kubernetes": "Kubernetes", "terraform": "Terraform", "git": "Git", "github": "GitHub",
+  "jenkins": "Jenkins", "devops": "DevOps", "ci-cd": "CI/CD", "python": "Python",
+  "ansible": "Ansible", "monitoring": "Monitoring", "security": "Security",
+  "database": "Database", "networking": "Networking", "deploy": "Deploy",
+  "artifacts": "Artifacts", "testing": "Testing"
+};
+const COMPLETED_FOLDERS = new Set(["linux", "docker", "shell-script", "git", "jenkins"]);
+
+export function prettyTopicName(folder) {
+  const slug = slugify(folder);
+  if (TOPIC_FOLDER_NAMES[slug]) return TOPIC_FOLDER_NAMES[slug];
+  return slug.split("-").filter(Boolean)
+    .map(w => ["aws", "ci", "cd", "qa", "sql", "api"].includes(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))
+    .join(" ") || "Topic";
+}
+
+export function defaultStatusForFolder(folder) {
+  const slug = slugify(folder);
+  if (COMPLETED_FOLDERS.has(slug)) return "completed";
+  if (slug === "aws") return "in-progress";
+  return "yet-to-start";
+}
+
+export function clearHiddenAutoTopic(data, name) {
+  if (!Array.isArray(data.hiddenAutoTopics)) data.hiddenAutoTopics = [];
+  const slug = slugify(name);
+  const before = data.hiddenAutoTopics.length;
+  data.hiddenAutoTopics = data.hiddenAutoTopics.filter(f => f !== slug);
+  return data.hiddenAutoTopics.length !== before;
+}
+
+// Create a topic card for every notes folder that does not have one yet.
+// Existing topics are reused untouched (icon/status/ticks preserved).
+// Folders she deleted stay deleted via data.hiddenAutoTopics.
+// If Q/A Prep has no topic selected, select all notes topics (Linux main).
+export function syncAutoTopics(data, sections) {
+  const order = ["linux", "shell-script", "docker", "git", "jenkins", "aws", "kubernetes", "terraform", "github", "devops", "ci-cd"];
+  const folders = [...new Set((sections || []).map(sec => slugify(sec.topicFolder)).filter(Boolean))]
+    .sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)) || a.localeCompare(b));
+  if (!Array.isArray(data.hiddenAutoTopics)) data.hiddenAutoTopics = [];
+  const added = [];
+  const autoTopicIds = [];
+  for (const folder of folders) {
+    const existing = data.topics.find(t => slugify(t.name) === folder || slugify(t.id) === folder);
+    if (existing) {
+      autoTopicIds.push(existing.id);
+      continue;
+    }
+    if (data.hiddenAutoTopics.includes(folder)) continue;
+    const name = prettyTopicName(folder);
+    let id = folder;
+    if (data.topics.some(t => t.id === id)) id = `${folder}-${Date.now().toString(36)}`;
+    const topic = {
+      id,
+      name,
+      icon: suggestedIconForTopic(name) || "⭐",
+      status: defaultStatusForFolder(folder)
+    };
+    data.topics.push(topic);
+    added.push(topic);
+    autoTopicIds.push(topic.id);
+  }
+  let qaChanged = false;
+  if ((!data.qa.topicIds || data.qa.topicIds.length === 0) && autoTopicIds.length) {
+    data.qa.topicIds = [...autoTopicIds];
+    const linux = data.topics.find(t => slugify(t.name) === "linux" && autoTopicIds.includes(t.id));
+    data.qa.mainTopicId = linux ? linux.id : autoTopicIds[0];
+    qaChanged = true;
+  }
+  return { added, qaChanged, changed: added.length > 0 || qaChanged };
 }

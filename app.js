@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak, deleteTopic, groupItemsByDay, notesSectionsForTopic, notesPathFor, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak, deleteTopic, groupItemsByDay, notesSectionsForTopic, notesPathFor, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, clearHiddenAutoTopic } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -467,6 +467,7 @@ function renderMore() {
     const name = String(fd.get("name")).trim();
     if (!name) return;
     const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36);
+    clearHiddenAutoTopic(data, name); // manual re-add brings an auto topic back
     data.topics.push({ id, name, icon: String(fd.get("icon")), status: String(fd.get("status")) });
     save("Topic added ✓");
     view = { name: "home" }; render();
@@ -618,7 +619,7 @@ async function restoreBackup(e) {
   try {
     const restored = normaliseData(JSON.parse(await file.text()));
     confirmModal("Restore data?", "Your current app data will be replaced by this backup file.", "Yes, restore", () => {
-      data = restored; save("Data restored ✓"); render();
+      data = restored; syncAutoTopics(data, notesSections); save("Data restored ✓"); render();
     });
   } catch { toast("This backup file could not be read"); }
 }
@@ -674,7 +675,7 @@ function handleAction(el) {
     const topic = topicById(id);
     const count = allItems().filter(i => i.topicId === id).length;
     confirmModal("Delete topic?", `"${topic?.name || "This topic"}" and its ${count} point${count === 1 ? "" : "s"} will be removed. This cannot be undone.`, "Delete topic", () => {
-      deleteTopic(data, id);
+      deleteTopic(data, id, notesSections.map(sec => sec.topicFolder));
       if (view.name === "topic" && view.topicId === id) view = { name: "home" };
       save("Topic deleted"); render(true);
     });
@@ -733,5 +734,5 @@ function handleAction(el) {
 render();
 fetch("./notes-data.json", { cache: "no-cache" })
   .then(r => r.ok ? r.json() : null)
-  .then(json => { if (json?.sections) { notesSections = json.sections; render(true); } })
+  .then(json => { if (json?.sections) { notesSections = json.sections; if (syncAutoTopics(data, notesSections).changed) save(); render(true); } })
   .catch(() => {});

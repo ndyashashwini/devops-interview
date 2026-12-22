@@ -201,3 +201,76 @@ test("all day sections closed by default", () => {
   assert.equal(defaultOpenDayLabel([{label:"Day 1"}]), "");
   assert.equal(defaultOpenDayLabel([]), "");
 });
+
+import { syncAutoTopics, clearHiddenAutoTopic, prettyTopicName, defaultStatusForFolder } from "../logic.js";
+
+const NOTES_SECTIONS = [
+  { topicFolder: "linux", label: "Day 1", path: "notes/linux/day1.md", points: [] },
+  { topicFolder: "docker", label: "Day 1", path: "notes/docker/day1.md", points: [] },
+  { topicFolder: "docker", label: "Extra notes", path: "notes/docker/notes-extra.md", points: [] }
+];
+
+test("auto-create Docker card when saved data has only Linux; no duplicate on re-sync", () => {
+  const data = normaliseData({
+    topics: [{ id: "linux", name: "Linux", icon: "☸️", status: "in-progress" }],
+    items: [item({ learnt: true })],
+    qa: { topicIds: [], mainTopicId: "", date: "" }
+  });
+  const first = syncAutoTopics(data, NOTES_SECTIONS);
+  assert.deepEqual(first.added.map(t => t.name), ["Docker"]);
+  const docker = data.topics.find(t => t.name === "Docker");
+  assert.equal(docker.icon, "🐳");
+  assert.equal(docker.status, "completed");
+  const linux = data.topics.find(t => t.name === "Linux");
+  assert.equal(linux.icon, "🐧"); // penguin migration preserved
+  assert.equal(linux.status, "in-progress"); // her status untouched
+  assert.equal(data.items[0].learnt, true); // ticks untouched
+  const second = syncAutoTopics(data, NOTES_SECTIONS);
+  assert.equal(second.added.length, 0);
+  assert.equal(data.topics.filter(t => t.name === "Docker").length, 1);
+  // persisted shape survives normalise (edit/status/QA keep working)
+  const again = normaliseData(JSON.parse(JSON.stringify(data)));
+  assert.ok(again.topics.some(t => t.id === "docker"));
+});
+
+test("deleted auto topic stays deleted; manual re-add clears hidden", () => {
+  const data = normaliseData({ topics: [{ id: "linux", name: "Linux", icon: "🐧", status: "completed" }], items: [], qa: { topicIds: ["linux"], mainTopicId: "linux", date: "" } });
+  syncAutoTopics(data, NOTES_SECTIONS);
+  assert.ok(data.topics.some(t => t.id === "docker"));
+  assert.equal(deleteTopic(data, "docker", NOTES_SECTIONS.map(s => s.topicFolder)), true);
+  assert.deepEqual(data.hiddenAutoTopics, ["docker"]);
+  syncAutoTopics(data, NOTES_SECTIONS);
+  assert.ok(!data.topics.some(t => t.name === "Docker")); // not resurrected
+  assert.deepEqual(normaliseData(JSON.parse(JSON.stringify(data))).hiddenAutoTopics, ["docker"]);
+  assert.equal(clearHiddenAutoTopic(data, "Docker"), true); // More topics re-add
+  syncAutoTopics(data, NOTES_SECTIONS);
+  assert.ok(data.topics.some(t => t.name === "Docker"));
+});
+
+test("Q/A default selection when empty; explicit selection preserved", () => {
+  const empty = normaliseData({ topics: [{ id: "linux", name: "Linux", icon: "🐧", status: "completed" }], items: [], qa: { topicIds: [], mainTopicId: "", date: "" } });
+  const res = syncAutoTopics(empty, NOTES_SECTIONS);
+  assert.equal(res.qaChanged, true);
+  assert.deepEqual(empty.qa.topicIds, ["linux", "docker"]);
+  assert.equal(empty.qa.mainTopicId, "linux");
+  const explicit = normaliseData({ topics: [{ id: "linux", name: "Linux", icon: "🐧", status: "completed" }], items: [], qa: { topicIds: ["linux"], mainTopicId: "linux", date: "" } });
+  syncAutoTopics(explicit, NOTES_SECTIONS);
+  assert.deepEqual(explicit.qa.topicIds, ["linux"]); // her choice kept, Docker only added as card
+  assert.ok(explicit.topics.some(t => t.name === "Docker"));
+});
+
+test("folder slug -> pretty name, icon and default status for future topics", () => {
+  assert.equal(prettyTopicName("aws"), "AWS");
+  assert.equal(prettyTopicName("shell-script"), "Shell Script");
+  assert.equal(prettyTopicName("ci-cd"), "CI/CD");
+  assert.equal(prettyTopicName("github"), "GitHub");
+  assert.equal(prettyTopicName("kubernetes"), "Kubernetes");
+  assert.equal(defaultStatusForFolder("aws"), "in-progress");
+  assert.equal(defaultStatusForFolder("shell-script"), "completed");
+  assert.equal(defaultStatusForFolder("terraform"), "yet-to-start");
+  const data = normaliseData({ topics: [], items: [], qa: { topicIds: [], mainTopicId: "", date: "" } });
+  syncAutoTopics(data, [{ topicFolder: "kubernetes", label: "Day 1", path: "x", points: [] },
+                        { topicFolder: "aws", label: "Day 1", path: "y", points: [] }]);
+  assert.deepEqual(data.topics.map(t => [t.name, t.icon, t.status]),
+    [["AWS", "☁️", "in-progress"], ["Kubernetes", "☸️", "yet-to-start"]]);
+});

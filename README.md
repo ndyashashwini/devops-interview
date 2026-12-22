@@ -74,3 +74,17 @@ An unnumbered `## Edit old item …` section at the end is read as reference onl
 3. Pipeline (tests + build) reads the notes folder, creates day sections + points, deploys.
 4. App shows points in Learn + Practice Smart mix; 📝 icon opens full notes.
 Your learnt/practised ticks, doubts and asked counts are saved on your device against each point and stay safe across notes updates. Manual Add item still works.
+
+## Version 20261222-9 — topic cards auto-created from notes folders
+Every folder inside `notes/` is a topic card, created automatically:
+`notes/linux/` → 🐧 Linux, `notes/docker/` → 🐳 Docker, and later
+`notes/aws/`, `notes/shell-script/`, `notes/kubernetes/`, `notes/terraform/`,
+`notes/git/`, `notes/github/`, `notes/jenkins/`, `notes/devops/`, `notes/ci-cd/`
+the same way. Days and points inside the folder come with it.
+Existing topics keep your icon, status and ticks. A new card's default status:
+Completed for Linux/Docker/Shell Script/Git/Jenkins, In progress for AWS,
+Yet to start for others — change it anytime with ✏️.
+If you delete an auto-created topic card, it stays deleted (the app remembers
+the folder in `hiddenAutoTopics`); add it again manually in More topics to
+bring it back. If Q/A Prep has no topic selected, all notes topics are
+selected automatically with Linux as main.

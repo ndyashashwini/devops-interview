@@ -20,7 +20,7 @@ Source: Day 4 class recording, cross-checked with teacher class notes (Linux-com
 - Used for: Finding location of files and directories.
 - Example (class): find . -name test — printed test file locations in two paths.
 - Follow-up: Does find work for directories also? Yes, files and directories both.
-- Must know: Yes · Asked: 0 · 📍 Recording 04:49
+- Must know: Yes · Asked: 2 · 📍 Recording 04:49 · 📷 Old Q/A pics IMG_8884, IMG_8885
 
 ## 3. find path — dot / full path, automatic recursive
 - One-line: . means present directory; find automatically searches subdirectories also.
@@ -35,14 +35,14 @@ Source: Day 4 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: File name is test, you searched Test and not found. Why? How to make case insensitive?
 - Speak answer: Linux is case sensitive, so Test will not match test with -name. Use -iname, i means case insensitive, then it will find.
 - Example (class): find . -iname test
-- Must know: Yes · Asked: 0 · 📍 Recording 07:04
+- Must know: Yes · Asked: 1 · 📍 Recording 07:04 · 📷 Old Q/A pics IMG_8884
 
 ## 5. find -type f / -type d
 - One-line: -type f = only files. -type d = only directories.
 - Interview Q: How do you find only files / only directories with a name?
 - Speak answer: Add -type f to print only files with that name, -type d to print only directories. If we don't give type, both file and directory will print.
 - Example (class): find . -type f -name test; find . -type d -name test printed nothing because no directory named test.
-- Must know: Yes · Asked: 0 · 📍 Recording 10:14
+- Must know: Yes · Asked: 1 · 📍 Recording 10:14 · 📷 Old Q/A pics IMG_8884
 
 ## 6. find with * wildcard
 - One-line: * means anything. test* = name starts with test. *test* = test anywhere in name.
@@ -58,35 +58,35 @@ Source: Day 4 class recording, cross-checked with teacher class notes (Linux-com
 - Used for: Finding old files to delete, example files modified 6 months ago: -mtime +180.
 - Example (class): find . -type f -mtime +3 listed temp4/test1 modified Aug 1, today Aug 5.
 - Follow-up: Only directories modified 3 months ago? -type d -mtime +90. Both? Don't give type.
-- Must know: Yes · Asked: 0 · 📍 Recording 18:34 / 28:40
+- Must know: Yes · Asked: 1 · 📍 Recording 18:34 / 28:40 · 📷 Old Q/A pics IMG_8885
 
 ## 8. find -perm
 - One-line: Find files by permission, example -perm 777, -perm 000.
 - Interview Q: How do you find files which have 777 permission / no permission?
 - Speak answer: find . -type f -perm 777 lists files with 777 permission. -perm 000 lists files with no permissions.
 - Example (class): temp files listed for 777; t1, t2 listed for 000 after changing permission to 00.
-- Must know: Yes · Asked: 1 · 📍 Recording 43:27 · 🎙️ Dec 21 Q/A 26:44
+- Must know: Yes · Asked: 2 · 📍 Recording 43:27 · 🎙️ Dec 21 Q/A 26:44 · 📷 Old Q/A pics IMG_8885
 
 ## 9. find -mmin
 - One-line: Like mtime but minutes. -mmin -30 = modified within 30 minutes. -mmin +30 = modified 30 minutes ago.
 - Interview Q: Find files modified within 10 minutes.
 - Speak answer: mtime is days, mmin is modified minutes. Minus means within, plus means ago. find . -type f -mmin -10.
 - Example (class): -mmin -30 listed file1, t1, t2 modified within 30 minutes.
-- Must know: Yes · Asked: 0 · 📍 Recording 46:08
+- Must know: Yes · Asked: 1 · 📍 Recording 46:08 · 📷 Old Q/A pics IMG_8885
 
 ## 10. find -empty
 - One-line: Find all empty files.
 - Interview Q: How do you find empty files?
 - Speak answer: find . -type f -empty lists all empty files, searching subdirectories also.
 - Follow-up: Assignment sir gave — command for non-empty files, and files size more than 1MB / 10KB (answer discussed next day for size).
-- Must know: Yes · Asked: 0 · 📍 Recording 47:18
+- Must know: Yes · Asked: 1 · 📍 Recording 47:18 · 📷 Old Q/A pics IMG_8885
 
 ## 11. find -maxdepth
 - One-line: Restrict automatic recursive search. -maxdepth 1 = only present directory. 2 = present + next level.
 - Interview Q: Search only in present directory, not subdirectories. How?
 - Speak answer: Find is automatic recursive. To restrict it use -maxdepth. 1 means only present directory, 2 means present and one level subdirectory, 3 means third level also.
 - Example (class): find . -maxdepth 1 -type f -perm 777 listed only test2, file1 in present directory, did not go inside dir1, dir6, temp4.
-- Must know: Yes · Asked: 0 · 📍 Recording 48:36
+- Must know: Yes · Asked: 1 · 📍 Recording 48:36 · 📷 Old Q/A pics IMG_8885
 
 ## 12. Delete find results — pipe xargs rm -rf
 - One-line: xargs passes output of one command as arguments to next command.
@@ -94,7 +94,7 @@ Source: Day 4 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: First list with find, then pipe to xargs rm -rf. find . -type f -perm 000 | xargs rm -rf. xargs converts one-file-per-line output into space-separated arguments, then rm deletes them.
 - Example (class): t1, t2, t3 with 0000 permission got deleted; after that find listed nothing.
 - Follow-up: Why pipe rm directly did not work? Pipe passes output as it is, one per line; rm needs names separated by spaces like arguments — xargs does that conversion. cat data | xargs shows a b c d in single line.
-- Must know: Yes · Asked: 0 · 📍 Recording 56:01 / 60:27
+- Must know: Yes · Asked: 1 · 📍 Recording 56:01 / 60:27 · 📷 Old Q/A pics IMG_8885
 
 ## 13. rm -rf meaning
 - One-line: r = recursive, f = force. Forcefully delete files/directories.

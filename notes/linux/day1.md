@@ -76,7 +76,7 @@ Source: Day 1 class recording only. Examples below are as sir showed in class. W
 - One-line: Long format list — permissions, owner, group, size, date/time, name.
 - Interview Q: What is ls -l?
 - Speak answer: ls -l shows files in long format with permissions, who created it, group, size, created date/time and file name.
-- Must know: Yes · Asked: 1 · 📍 Recording 29:58 · 🎙️ Dec 21 Q/A 09:41
+- Must know: Yes · Asked: 2 · 📍 Recording 29:58 · 🎙️ Dec 21 Q/A 09:41 · 📷 Old Q/A pics IMG_8887
 
 ## 10. mkdir
 - One-line: Create a directory (folder).
@@ -111,7 +111,7 @@ Source: Day 1 class recording only. Examples below are as sir showed in class. W
 - One-line: ls -lt = time order, recent file on top. ls -lrt = reverse time, recent file at bottom.
 - Interview Q: How do you find the recently created file?
 - Speak answer: Normally we use ls -lrt; recently created file shows at the bottom, easy to see when many files are there.
-- Must know: Yes · Asked: 1 · 📍 Recording 35:29 · 🎙️ Dec 21 Q/A 20:48
+- Must know: Yes · Asked: 2 · 📍 Recording 35:29 · 🎙️ Dec 21 Q/A 20:48 · 📷 Old Q/A pics IMG_8887
 
 ## 15. Home path
 - One-line: /home/username is that user's home/workspace.
@@ -125,7 +125,7 @@ Source: Day 1 class recording only. Examples below are as sir showed in class. W
 - Interview Q: How do you edit a file in Linux?
 - Speak answer: vi filename opens file in editor. Press Esc then i for insert mode, type content, then Esc :wq! to save and quit.
 - Example (class): vi file1 — "This is my first Linux class and we are learning Linux commands."
-- Must know: Yes · Asked: 0 · 📍 Recording 54:27
+- Must know: Yes · Asked: 1 · 📍 Recording 54:27 · 📷 Old Q/A pics IMG_8887
 
 ## 17. Esc i / Esc :wq! / Esc :q!
 - One-line: i = insert mode. :wq! = write/save and force quit. :q! = quit without saving.
@@ -147,7 +147,7 @@ Source: Day 1 class recording only. Examples below are as sir showed in class. W
 - Speak answer: In vi, Esc :%s/linux/windows/g — %s means substitute, g means globally, everywhere.
 - Variations: :1s/linux/windows/g = only first line. :2,4s/linux/windows/g = lines 2,3,4. :$s/linux/windows/g = only last line ($ = last line).
 - Follow-up: Replace only in lines 2 to 4? :2,4s/old/new/g
-- Must know: Yes · Asked: 0 · 📍 Recording 61:09
+- Must know: Yes · Asked: 2 · 📍 Recording 61:09 · 📷 Old Q/A pics IMG_8885, IMG_8887
 
 ## 20. Go to line, delete line, line numbers in vi
 - One-line: :3 go to line 3. dd delete whole line. :set nu show line numbers.

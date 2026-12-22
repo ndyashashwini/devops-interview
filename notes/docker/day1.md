@@ -98,7 +98,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Used for: Base image on top of which everything is installed.
 - Example (class): `FROM ubuntu:22.04`
 - Follow-up: What is 22.04 in ubuntu:22.04? Version/release of Ubuntu.
-- Must know: Yes · Asked: 0 · 📍 Recording 24:43 / 38:26
+- Must know: Yes · Asked: 1 · 📍 Recording 24:43 / 38:26 · 📷 Old Q/A pics IMG_8882
 
 ## 13. RUN instruction
 - One-line: RUN installs dependencies on top of the mini OS.
@@ -141,7 +141,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Used for: Creating image from Dockerfile.
 - Example (class): `docker build -t first:1.0 .` — Ubuntu pulled, Python + Flask installed, code copied, image ready.
 - Follow-up: What is default tag? latest.
-- Must know: Yes · Asked: 0 · 📍 Recording 26:38 / 44:39
+- Must know: Yes · Asked: 1 · 📍 Recording 26:38 / 44:39 · 📷 Old Q/A pics IMG_8882
 
 ## 18. Image vs container + docker run
 - One-line: Image is built from Dockerfile; container is the running instance of an image, started by docker run.
@@ -149,7 +149,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Speak answer: By reading the Dockerfile, Docker builds an image. Once image is ready, docker run starts a container from it. Container is just a running instance of the image — internally the starting point given in CMD is executed, so our application also runs inside the container.
 - Used for: Running application as container.
 - Example (class): Image `first:1.0`, container created from it, application returned "hello from container".
-- Must know: Yes · Asked: 1 · 📍 Recording 27:18 · 🎙️ Q/A class doc
+- Must know: Yes · Asked: 2 · 📍 Recording 27:18 · 🎙️ Q/A class doc · 📷 Old Q/A pics IMG_8882
 
 ## 19. Registry — why images cannot be shared directly
 - One-line: Image has multiple internal layers, so it is shared through a registry that understands layer structure.
@@ -214,7 +214,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Speak answer: docker ps shows all running containers. docker ps -a shows running as well as stopped containers. In class only one container was there, so both commands gave the same output.
 - Used for: Checking container status.
 - Example (class): `docker ps` and `docker ps -a`
-- Must know: Yes · Asked: 1 · 📍 Recording 63:58 · 🎙️ Dec 21 Q/A 00:48
+- Must know: Yes · Asked: 2 · 📍 Recording 63:58 · 🎙️ Dec 21 Q/A 00:48 · 📷 Old Q/A pics IMG_8882
 
 ## 27. docker logs
 - One-line: See logs of the application running inside the container.
@@ -230,7 +230,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Speak answer: docker exec with `-it` opens an interactive shell for the container, and bash gives the terminal. Prompt shows root@container-ID, meaning we are inside the container and can see its file system — app.py was present in /tmp where we copied it. Type exit to come out.
 - Used for: Checking files/processes inside container.
 - Example (class): `docker exec -it mycontainer bash`, then ls in /tmp showed app.py; `exit` to come out.
-- Must know: Yes · Asked: 0 · 📍 Recording 65:38
+- Must know: Yes · Asked: 1 · 📍 Recording 65:38 · 📷 Old Q/A pics IMG_8882
 
 ## 29. docker stats
 - One-line: Shows resource utilization of container — CPU %, memory, network I/O. Ctrl+C to come out.

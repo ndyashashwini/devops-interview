@@ -83,7 +83,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: How do you check who all are logged into the system?
 - Speak answer: who lists how many users are presently logged in. whoami shows my username. hostname shows the server name.
 - Example (class): who showed only one user logged in.
-- Must know: Yes · Asked: 0 · 📍 Recording 18:25
+- Must know: Yes · Asked: 1 · 📍 Recording 18:25 · 📷 Old Q/A pics IMG_8892
 
 ## 11. ssh — login from one server to another
 - One-line: ssh is used to login to a remote server; uses port 22.
@@ -93,7 +93,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Variations: ssh username@server (password), ssh -i key.pem username@server (key, no password asked).
 - Example (class): Logged in from Red Hat server to Ubuntu server with ssh -i key.pem ubuntu@private-IP; exit came back to first server.
 - Follow-up: Which port does ssh use? 22.
-- Must know: Yes · Asked: 0 · 📍 Recording 20:39
+- Must know: Yes · Asked: 1 · 📍 Recording 20:39 · 📷 Old Q/A pics IMG_8886
 
 ## 12. WinSCP — copy between Windows and Linux
 - One-line: WinSCP copies files Windows → Linux and Linux → Windows by drag and drop.
@@ -124,7 +124,7 @@ Source: Day 6 class recording, cross-checked with teacher class notes (Linux-com
 - Used for: Copying files server to server.
 - Example (class): data1 file copied from Red Hat to Ubuntu home path; ls on Ubuntu showed data1.
 - Follow-up: If you delete the file on server1 after copying? Nothing happens on server2; copy stays.
-- Must know: Yes · Asked: 1 · 📍 Recording 35:33 · 🎙️ Dec 21 Q/A 17:16
+- Must know: Yes · Asked: 2 · 📍 Recording 35:33 · 🎙️ Dec 21 Q/A 17:16 · 📷 Old Q/A pics IMG_8886
 
 ## 16. scp -r — copy directory between servers
 - One-line: Use -r option to copy a whole directory with scp.

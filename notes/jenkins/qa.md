@@ -11,7 +11,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: environment, parameters, options are extra elements.
 - Example (Q/A): Example: Build, Test, Deploy stages in one Jenkinsfile.
 - Follow-up: Where is Jenkinsfile kept? In source code repo root.
-- Must know: Yes · Asked: 2 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 3 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8891
 
 ## 2. when condition in Jenkins
 - One-line: when decides whether a stage should run or skip.
@@ -31,7 +31,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: Organization folder does same for many repos.
 - Example (Q/A): Example: main, develop, feature branches each get own build.
 - Follow-up: What file must branch have? Jenkinsfile.
-- Must know: Yes · Asked: 2 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 3 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8890
 
 ## 4. Trigger pipeline automatically
 - One-line: Pipeline starts by webhook, polling, schedule or upstream job.
@@ -41,7 +41,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: Manual Build Now also exists.
 - Example (Q/A): Example: GitHub push sends webhook, Jenkins build starts.
 - Follow-up: Webhook vs polling? Webhook instant, polling checks repeatedly.
-- Must know: Yes · Asked: 2 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 3 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8889
 
 ## 5. Jenkins Shared Library
 - One-line: Common pipeline code kept in separate repo and reused by many jobs.
@@ -51,7 +51,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: vars folder has global functions, src has classes.
 - Example (Q/A): Example: shared dockerBuild() function used by 10 projects.
 - Follow-up: How to load it? @Library annotation in Jenkinsfile.
-- Must know: Yes · Asked: 2 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 4 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8890, IMG_8891
 
 ## 6. Stages in Jenkins pipeline
 - One-line: Stages are steps of pipeline like build, test, deploy.
@@ -61,7 +61,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: Stage names are our choice, not fixed by Jenkins.
 - Example (Q/A): Example: Checkout → Build → Test → Docker Push → Deploy.
 - Follow-up: Can stage have many steps? Yes, steps block inside stage.
-- Must know: Yes · Asked: 2 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 3 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8891
 
 ## 7. Parallel stages in Jenkins
 - One-line: Independent stages run at same time to save time.
@@ -91,7 +91,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: Pipeline is industry standard now.
 - Example (Q/A): Example: complex Docker + deploy flow needs pipeline job.
 - Follow-up: Can freestyle do parallel stages? No proper stage view.
-- Must know: Yes · Asked: 1 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 2 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8889
 
 ## 10. Integrate Jenkins job with tools
 - One-line: Jenkins connects to Git, Maven, Docker, Sonar etc using plugins and credentials.
@@ -101,7 +101,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: Credentials stored in Jenkins credentials store.
 - Example (Q/A): Example: Docker Hub credential ID used in pipeline.
 - Follow-up: Where store passwords? Jenkins credentials, not Jenkinsfile.
-- Must know: Yes · Asked: 1 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 2 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8891
 
 ## 11. Handle different environments in Jenkins
 - One-line: Use parameters, environment variables and separate credentials per environment.
@@ -161,7 +161,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: Manage plugins from Manage Jenkins.
 - Example (Q/A): Example: Docker plugin to build images from pipeline.
 - Follow-up: Risk of plugins? Too many or outdated plugins cause security issues.
-- Must know: Yes · Asked: 1 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 3 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8890, IMG_8891
 
 ## 17. Integrate SonarQube with Jenkins
 - One-line: SonarQube plugin plus scanner stage sends code for quality analysis.
@@ -171,7 +171,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: Quality gate stops bad code going forward.
 - Example (Q/A): Example: Sonar stage after build and test.
 - Follow-up: What is quality gate? Pass/fail rules for code quality.
-- Must know: Yes · Asked: 1 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 2 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8890
 
 ## 18. Jenkins Controller vs Agent
 - One-line: Controller manages jobs, agents run the actual builds.
@@ -181,7 +181,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: Agent connects via SSH or JNLP.
 - Example (Q/A): Example: builds run on agent labelled docker.
 - Follow-up: Why not build on controller? Security and performance.
-- Must know: Yes · Asked: 1 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 3 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8890, IMG_8891
 
 ## 19. Troubleshoot Jenkins pipeline failures
 - One-line: Check console output, find failed stage, fix root cause, rerun.
@@ -191,7 +191,7 @@ Source: Q/A class doc (previously asked questions). Only new questions not alrea
 - Variations: Blue Ocean stage view shows failed stage quickly.
 - Example (Q/A): Example: docker push fails, check credentials and registry login.
 - Follow-up: First thing you check? Console output of failed stage.
-- Must know: Yes · Asked: 1 · 📍 Q/A class doc (previously asked)
+- Must know: Yes · Asked: 2 · 📍 Q/A class doc (previously asked) · 📷 Old Q/A pics IMG_8890
 
 ## 20. Jenkins job stuck in queue
 - One-line: Job waits because no free executor or matching agent label.

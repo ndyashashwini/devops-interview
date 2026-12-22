@@ -8,13 +8,13 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: How do you display first 5 lines of a file?
 - Speak answer: head log shows first 10 lines. head -5 log shows first 5 lines. head -1 only first line.
 - Example (class): head -5, head -15 log.
-- Must know: Yes · Asked: 1 · 📍 Recording 03:36 · 🎙️ Dec 21 Q/A 09:13
+- Must know: Yes · Asked: 2 · 📍 Recording 03:36 · 🎙️ Dec 21 Q/A 09:13 · 📷 Old Q/A pics IMG_8885
 
 ## 2. tail — last portion of file
 - One-line: tail shows last 10 lines by default.
 - Interview Q: How do you display last 2 lines of a file?
 - Speak answer: tail log shows last 10 lines. tail -2 log shows last 2 lines. tail -15 counts 15 lines from last.
-- Must know: Yes · Asked: 0 · 📍 Recording 05:40
+- Must know: Yes · Asked: 1 · 📍 Recording 05:40 · 📷 Old Q/A pics IMG_8885
 
 ## 3. Pipe |
 - One-line: Pipe passes output of one command as input to next command.
@@ -47,40 +47,40 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: How do you search a word in a file?
 - Speak answer: grep linux log prints lines which have linux pattern. It is pattern search, not only full word.
 - Example (class): grep ubuntu log printed only ubuntu lines.
-- Must know: Yes · Asked: 0 · 📍 Recording 23:18
+- Must know: Yes · Asked: 1 · 📍 Recording 23:18 · 📷 Old Q/A pics IMG_8885
 
 ## 8. grep -i — case insensitive
 - One-line: -i searches uppercase or lowercase both.
 - Interview Q: Search Linux whether capital or small?
 - Speak answer: grep is case sensitive by default. grep -i linux log prints Linux, linux, LINUX all.
-- Must know: Yes · Asked: 0 · 📍 Recording 25:05
+- Must know: Yes · Asked: 2 · 📍 Recording 25:05 · 📷 Old Q/A pics IMG_8885, IMG_8892
 
 ## 9. grep -w — only that word
 - One-line: -w matches only separate word, not part of bigger word.
 - Interview Q: Search only word learn, not learning?
 - Speak answer: grep learn prints learning lines also because pattern is inside. grep -w learn prints only lines where learn is a separate word with space before and after.
 - Variations: grep -w -i = only word + case insensitive.
-- Must know: Yes · Asked: 0 · 📍 Recording 26:35
+- Must know: Yes · Asked: 2 · 📍 Recording 26:35 · 📷 Old Q/A pics IMG_8885, IMG_8892
 
 ## 10. grep -e — multiple patterns
 - One-line: -e for each pattern to search multiple patterns.
 - Interview Q: Search ubuntu and linux both in a file?
 - Speak answer: grep -e ubuntu -e linux log prints lines having ubuntu or linux. Add one more -e for third pattern.
 - Example (class): ubuntu, linux, learn three patterns searched together.
-- Must know: Yes · Asked: 0 · 📍 Recording 29:37
+- Must know: Yes · Asked: 1 · 📍 Recording 29:37 · 📷 Old Q/A pics IMG_8885
 
 ## 11. grep ^pattern — lines starting with
 - One-line: ^ means starts with.
 - Interview Q: Print lines starting with letter t?
 - Speak answer: grep "^t" log prints lines starting with t. Add -i for capital T also.
 - Example (class): Lines starting with t, v, d, and - printed.
-- Must know: Yes · Asked: 0 · 📍 Recording 32:03
+- Must know: Yes · Asked: 1 · 📍 Recording 32:03 · 📷 Old Q/A pics IMG_8885
 
 ## 12. grep pattern$ — lines ending with
 - One-line: $ at end means ends with.
 - Interview Q: Print lines ending with yes?
 - Speak answer: grep "yes$" log prints lines ending with yes. ^ comes at beginning, $ comes at end.
-- Must know: Yes · Asked: 0 · 📍 Recording 34:25
+- Must know: Yes · Asked: 1 · 📍 Recording 34:25 · 📷 Old Q/A pics IMG_8885
 
 ## 13. grep -v — except pattern (ulta)
 - One-line: -v prints all lines except lines having that pattern.
@@ -114,7 +114,7 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: Replace ubuntu with windows without opening file?
 - Speak answer: sed is stream editor. sed 's/ubuntu/windows/g' log displays replaced output only on console. cat log still shows ubuntu.
 - Variations: '1s/.../.../g' only first line. '1,5s' lines 1 to 5 range. '2,7s' lines 2 to 7. '5,$s' 5th line to end. Redirect > log_windows stores in another file.
-- Must know: Yes · Asked: 1 · 📍 Recording 66:43 · 🎙️ Dec 21 Q/A 23:33
+- Must know: Yes · Asked: 3 · 📍 Recording 66:43 · 🎙️ Dec 21 Q/A 23:33 · 📷 Old Q/A pics IMG_8885, IMG_8887
 
 ## 18. sed -i — replace in actual file
 - One-line: -i edits actual file itself.
@@ -126,13 +126,13 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - One-line: -n with p prints only that line; p = print.
 - Interview Q: Print 5th line without head/tail?
 - Speak answer: sed -n '5p' log prints 5th line. sed -n '5,10p' prints 5th to 10th. sed -n '$p' last line, '1p' first line. Second and seventh only: sed -n '2p;7p' log with semicolon.
-- Must know: Yes · Asked: 1 · 📍 Recording 76:53 · 🎙️ Dec 21 Q/A 23:58
+- Must know: Yes · Asked: 3 · 📍 Recording 76:53 · 🎙️ Dec 21 Q/A 23:58 · 📷 Old Q/A pics IMG_8884, IMG_8885
 
 ## 20. sed delete lines — '3d'
 - One-line: d deletes line in output; -i deletes in actual file.
 - Interview Q: Delete 3rd line of a file?
 - Speak answer: sed '3d' log displays without 3rd line, actual file unchanged. sed '3,10d' deletes 3 to 10, '5,$d' 5th to end, '5d;10d' only 5th and 10th. Add -i to delete in actual file.
-- Must know: Yes · Asked: 0 · 📍 Recording 80:29
+- Must know: Yes · Asked: 1 · 📍 Recording 80:29 · 📷 Old Q/A pics IMG_8884
 
 ## 21. cut — cut file column wise
 - One-line: cut -d " " -f1 data prints first column; -d delimiter, -f field.
@@ -140,21 +140,21 @@ Source: Day 3 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: Columns are fields. cut -d " " -f1 data prints name column. -f2 employee ID, -f3 age, -f1,3 name and age.
 - Example (class): data file with name, employee ID, age columns.
 - Follow-up: Disadvantage? Multiple spaces: cut considers each space as new field, so ls -lrt last column printing goes wrong.
-- Must know: Yes · Asked: 1 · 📍 Recording 85:57 · 🎙️ Dec 21 Q/A 27:59
+- Must know: Yes · Asked: 3 · 📍 Recording 85:57 · 🎙️ Dec 21 Q/A 27:59 · 📷 Old Q/A pics IMG_8884, IMG_8885
 
 ## 22. awk — powerful column printing
 - One-line: awk -F " " '{print $1}' data prints first column; $1 field1, $2 field2.
 - Interview Q: Print first and third column using awk?
 - Speak answer: awk -F " " '{print $1,$3}' data prints name and age. -F is field separator. Consecutive spaces are taken as single space, so awk works correctly where cut fails.
 - Example (class): ls -lrt | awk '{print $1}' first column, as expected.
-- Must know: Yes · Asked: 0 · 📍 Recording 92:10
+- Must know: Yes · Asked: 1 · 📍 Recording 92:10 · 📷 Old Q/A pics IMG_8885
 
 ## 23. awk $NF — last column
 - One-line: $NF = last column, $(NF-1) = second last column.
 - Interview Q: Print last column when you don't know number of columns?
 - Speak answer: awk '{print $NF}' data prints last column. $(NF-1) second last, $(NF-2) third last.
 - Example (class): ls -lrt | awk '{print $NF}' printed file names correctly.
-- Must know: Yes · Asked: 1 · 📍 Recording 95:27 · 🎙️ Dec 21 Q/A 04:24
+- Must know: Yes · Asked: 2 · 📍 Recording 95:27 · 🎙️ Dec 21 Q/A 04:24 · 📷 Old Q/A pics IMG_8885
 
 ## 24. awk field separator change
 - One-line: Separator decides columns: space gives many columns, colon gives 2 fields.

@@ -10,7 +10,7 @@ Source: Day 2 class recording, cross-checked with teacher class notes (Linux-com
 - Used for: Copying files.
 - Example (class): cp file1 test1 — test1 created with file1 content. Then cp file2 test1 overwrote test1 content.
 - Follow-up: Copy vs move difference? cp keeps source also; mv keeps only destination.
-- Must know: Yes · Asked: 0 · 📍 Recording 09:57
+- Must know: Yes · Asked: 1 · 📍 Recording 09:57 · 📷 Old Q/A pics IMG_8885
 
 ## 2. cp to another directory / multiple files
 - One-line: Give destination path; last name is destination, before that all are sources.
@@ -38,7 +38,7 @@ Source: Day 2 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: How do you rename a file in Linux?
 - Speak answer: mv temp1 temp_1 renames temp1 to temp_1. Content remains same. Same works for directory also.
 - Example (class): mv test1 test_1; test1 gone, only test_1 there.
-- Must know: Yes · Asked: 1 · 📍 Recording 23:29 · 🎙️ Dec 21 Q/A 30:20
+- Must know: Yes · Asked: 2 · 📍 Recording 23:29 · 🎙️ Dec 21 Q/A 30:20 · 📷 Old Q/A pics IMG_8885
 
 ## 6. mv — move file/directory
 - One-line: Move from one place to another; source will not be there.
@@ -92,7 +92,7 @@ Source: Day 2 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: How do you change file permission?
 - Speak answer: chmod 777 file1 gives full permission. chmod 755 file2 gives rwxr-xr-x. Multiple files also can be given together.
 - Example (class): chmod 777 file1; chmod 755 on two files together.
-- Must know: Yes · Asked: 1 · 📍 Recording 52:27 · 🎙️ Dec 21 Q/A 08:26
+- Must know: Yes · Asked: 3 · 📍 Recording 52:27 · 🎙️ Dec 21 Q/A 08:26 · 📷 Old Q/A pics IMG_8885, IMG_8892
 
 ## 14. chmod 000 — permission denied
 - One-line: No r, no w, no x means cannot read, edit or run.
@@ -112,14 +112,14 @@ Source: Day 2 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: How do you change file ownership?
 - Speak answer: Same group: chown abc file1. Different group: chown xyz:test file1, group name also must be given.
 - Example (class): ubuntu to abc (same dev group); ubuntu to xyz (test group) with xyz:test.
-- Must know: Yes · Asked: 1 · 📍 Recording 85:44 · 🎙️ Dec 21 Q/A 08:06
+- Must know: Yes · Asked: 3 · 📍 Recording 85:44 · 🎙️ Dec 21 Q/A 08:06 · 📷 Old Q/A pics IMG_8885, IMG_8892
 
 ## 17. df -h — disk size
 - One-line: Check disk size/free space; -h human readable (G/M/K).
 - Interview Q: How do you check disk space?
 - Speak answer: df -h shows all disks. df -h . shows present disk only: total, used, available, use percent.
 - Example (class): Total 6.8G, used 1.7G, available 5.1G, 25% used.
-- Must know: Yes · Asked: 1 · 📍 Recording 89:48 · 🎙️ Dec 21 Q/A 30:26
+- Must know: Yes · Asked: 2 · 📍 Recording 89:48 · 🎙️ Dec 21 Q/A 30:26 · 📷 Old Q/A pics IMG_8885
 
 ## 18. du -sh — file/directory size
 - One-line: Size of a particular file or directory.
@@ -127,20 +127,20 @@ Source: Day 2 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: du -sh filename shows size. du -sh * shows size of all files/directories in present directory.
 - Example (class): file1 4K; du -sh * listed all with sizes.
 - Follow-up: df vs du? df = whole disk, du = particular file/directory.
-- Must know: Yes · Asked: 1 · 📍 Recording 91:30 · 🎙️ Dec 21 Q/A 07:31
+- Must know: Yes · Asked: 2 · 📍 Recording 91:30 · 🎙️ Dec 21 Q/A 07:31 · 📷 Old Q/A pics IMG_8885
 
 ## 19. free — RAM / system memory
 - One-line: free checks RAM size (system memory), different from disk size.
 - Interview Q: How do you check RAM size?
 - Speak answer: Disk is storage; system memory is RAM. Use free command to check RAM. Sir gave homework to check free options.
-- Must know: Yes · Asked: 0 · 📍 Recording 93:24
+- Must know: Yes · Asked: 1 · 📍 Recording 93:24 · 📷 Old Q/A pics IMG_8885
 
 ## 20. echo and echo -e
 - One-line: echo prints on screen. echo -e makes \n work as new line.
 - Interview Q: How do you print in Linux? Print in two lines?
 - Speak answer: echo hi prints hi. echo -e "hi\nHow are you" prints hi in first line, How are you in second line. Without -e, \n prints as it is.
 - Example (class): hi / How are you / Bangalore / 123456 printed line by line.
-- Must know: Yes · Asked: 0 · 📍 Recording 94:50
+- Must know: Yes · Asked: 1 · 📍 Recording 94:50 · 📷 Old Q/A pics IMG_8885
 
 ## 21. Redirect > and Append >>
 - One-line: > stores command output in file, overwrites. >> appends at end.

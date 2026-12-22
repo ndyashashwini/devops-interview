@@ -37,7 +37,7 @@ Source mark: 📝 Notes only · not in recording. These points are from teacher 
 - Used for: Giving group access to files.
 - Example (notes): chgrp developers file.txt
 - Follow-up: How to change owner and group together? chown user:developers file.txt
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 📷 Old Q/A pics IMG_8892
 
 ## 5. groupadd and usermod -aG
 - One-line: groupadd creates a group; usermod -aG adds user to a group.
@@ -73,7 +73,7 @@ Source mark: 📝 Notes only · not in recording. These points are from teacher 
 - Used for: Finding high CPU/memory process.
 - Example (notes): top
 - Follow-up: Difference between ps -ef and top?
-- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Dec 21 Q/A 22:37
+- Must know: Yes · Asked: 2 · 📍 Teacher notes · 🎙️ Dec 21 Q/A 22:37 · 📷 Old Q/A pics IMG_8888
 
 ## 9. uptime
 - One-line: uptime shows how long system is running and load average.
@@ -110,7 +110,7 @@ Source mark: 📝 Notes only · not in recording. These points are from teacher 
 - Used for: Automatic repeated tasks like backup, cleanup.
 - Example (notes): crontab -e
 - Follow-up: Give one real use of cron in DevOps.
-- Must know: Yes · Asked: 0 · 📍 Teacher notes
+- Must know: Yes · Asked: 1 · 📍 Teacher notes · 📷 Old Q/A pics IMG_8888
 
 ## 13. ip addr and ip route
 - One-line: ip addr shows IP address; ip route shows routing information.

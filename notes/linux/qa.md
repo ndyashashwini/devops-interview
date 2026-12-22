@@ -32,3 +32,43 @@ Source: Dec 21 Q/A recording. Only new questions not already in Day 1-7 / Extra 
 - Example (Q/A): Sir gave user nirajan example in Dec 21 Q/A.
 - Follow-up: How to list processes of a user? ps -u username.
 - Must know: Yes · Asked: 1 · 📍 Dec 21 Q/A recording 11:17
+
+## 4. Linux vs Unix
+- One-line: Linux is open-source Unix-like OS; Unix is older, mostly proprietary OS family.
+- Interview Q: What is difference between Linux and Unix?
+- Speak answer: Unix is the older operating system family, many versions are proprietary and paid. Linux is open source, free, Unix-like, and runs on many hardware. Commands are similar because Linux follows Unix design.
+- Used for: Theory interview question.
+- Variations: Examples: Ubuntu, RHEL are Linux; AIX, HP-UX, Solaris are Unix.
+- Example (Q/A): Example from old notes pic: Linux vs Unix listed as Q/A topic.
+- Follow-up: Which Linux flavour have you used? Ubuntu / Amazon Linux.
+- Must know: Yes · Asked: 1 · 📷 Old Q/A pics IMG_8883
+
+## 5. Find running services — systemctl
+- One-line: systemctl lists services and their running status.
+- Interview Q: How to find running services in Linux?
+- Speak answer: I will use systemctl list-units --type=service --state=running. For one service, systemctl status nginx shows active or inactive. ps -ef shows running processes.
+- Used for: Checking application/service is up.
+- Variations: service nginx status on old systems.
+- Example (Q/A): Example from old notes pic: How to find running services.
+- Follow-up: How to restart a service? sudo systemctl restart nginx.
+- Must know: Yes · Asked: 1 · 📷 Old Q/A pics IMG_8883
+
+## 6. htop — interactive process monitor
+- One-line: htop shows CPU, memory and processes live in colour, easier than top.
+- Interview Q: What is htop command?
+- Speak answer: htop is interactive process viewer. It shows CPU and memory usage and running processes live, and we can sort or kill process from screen. top is basic version, htop is user-friendly.
+- Used for: Finding which process consumes more CPU/memory.
+- Variations: top if htop not installed.
+- Example (Q/A): Example from old notes pic: htop Command listed.
+- Follow-up: Which process consuming more CPU? Check htop/top sorted by CPU.
+- Must know: Yes · Asked: 1 · 📷 Old Q/A pics IMG_8892
+
+## 7. Private key read-only permission — why
+- One-line: PEM private key must be 400, only owner read, SSH rejects open keys for security.
+- Interview Q: Why private key file needs only read permission? Why not public key for login?
+- Speak answer: Private key is secret identity, so permission 400 means only owner can read. If others can read, SSH gives bad permissions error and refuses. Public key stays on server in authorized_keys; we login proving we have matching private key.
+- Used for: EC2 SSH login security.
+- Variations: chmod 400 key.pem; PuTTY uses .ppk private key.
+- Example (Q/A): Example from old notes pic: we are not allowed to use public key? Why only read permission?
+- Follow-up: What error if key permission 777? Permissions too open / bad permissions.
+- Must know: Yes · Asked: 1 · 📷 Old Q/A pics IMG_8886

@@ -27,7 +27,7 @@ Source: Day 5 class recording, cross-checked with teacher class notes (Linux-com
 - Interview Q: List files whose size is more than 1MB.
 - Speak answer: find . -type f -size +1M. Plus means greater than, minus means less than. Normally we use plus or minus.
 - Follow-up: Assignment — files size between 1MB and 2MB, and files modified last week only (sir asked to get command).
-- Must know: Yes · Asked: 1 · 📍 Recording 07:37 · 🎙️ Dec 21 Q/A 23:03
+- Must know: Yes · Asked: 2 · 📍 Recording 07:37 · 🎙️ Dec 21 Q/A 23:03 · 📷 Old Q/A pics IMG_8885
 
 ## 5. Link — shortcut to a file
 - One-line: Link is shortcut to a file in another path; changes in actual file reflect in link.
@@ -42,7 +42,7 @@ Source: Day 5 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: ln -s, first give actual file name/path, then link name. -s means soft link. In ls -l, l will show instead of - or d. cat linkname shows actual file content, and changes in actual file reflect in link.
 - Example (class): ln -s dir6/dir2/file1 link1; cat link1 showed file1 content.
 - Follow-up: If actual file is deleted/renamed, soft link will not work — "No such file or directory". Permission of actual file also applies — if actual file permission 000, link cannot read even if link has full permission.
-- Must know: Yes · Asked: 0 · 📍 Recording 15:57
+- Must know: Yes · Asked: 1 · 📍 Recording 15:57 · 📷 Old Q/A pics IMG_8885
 
 ## 7. Hard link — ln
 - One-line: ln actualfile linkname creates hard link, no -s needed.
@@ -64,14 +64,14 @@ Source: Day 5 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: For us file1 is a name, for system it is a memory address with unique number called inode. Each file has its own inode. Hard link and actual file have same inode; soft link has different inode. When no name is attached to inode, memory gets erased/free.
 - Variations: ls -i shows inode of files.
 - Example (class): hard1, hard2, hard3 and actual file — same inode. Soft link link2 — different inode.
-- Must know: Yes · Asked: 1 · 📍 Recording 22:29 / 24:26 · 🎙️ Dec 21 Q/A 12:18
+- Must know: Yes · Asked: 2 · 📍 Recording 22:29 / 24:26 · 🎙️ Dec 21 Q/A 12:18 · 📷 Old Q/A pics IMG_8885
 
 ## 10. ps -ef
 - One-line: List all current running processes on the system.
 - Interview Q: How do you check processes running in Linux?
 - Speak answer: ps -ef lists all processes with username, PID (process ID), parent PID, start time and process name. Like task manager in Windows.
 - Example (class): ps -ef showed systemd and other system processes.
-- Must know: Yes · Asked: 1 · 📍 Recording 37:54 · 🎙️ Dec 21 Q/A 11:58
+- Must know: Yes · Asked: 2 · 📍 Recording 37:54 · 🎙️ Dec 21 Q/A 11:58 · 📷 Old Q/A pics IMG_8883
 
 ## 11. ps -ef | grep processname
 - One-line: Check whether a particular process is running or not.
@@ -115,7 +115,7 @@ Source: Day 5 class recording, cross-checked with teacher class notes (Linux-com
 - Speak answer: umask sets default permission. umask 000 — whoever creates file gets full permission 777. umask 777 — no permission 000. To get permission 755, subtract from 777: 777-755=022, run umask 022. Later chmod can change individual file. Umask should run with root user.
 - Example (class): umask 777, created t1 t2 — no permissions. umask 000, created a1 a2 — full permissions. Same for directories also.
 - Follow-up: umask 122, what permission? 777-122=655.
-- Must know: Yes · Asked: 1 · 📍 Recording 67:16 · 🎙️ Dec 21 Q/A 22:15
+- Must know: Yes · Asked: 2 · 📍 Recording 67:16 · 🎙️ Dec 21 Q/A 22:15 · 📷 Old Q/A pics IMG_8885
 
 ## 17. su — switch user
 - One-line: su - username logs in as another user, asks password. Normally used to login as root.

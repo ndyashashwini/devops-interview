@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak } from "../logic.js";
+import { createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel } from "../logic.js";
 
 const item = (over = {}) => ({
   id: Math.random().toString(), topicId: "linux", name: "chmod", meaning: "Change permission",
@@ -180,4 +180,23 @@ test("reset practice clears seeded practised ticks, keeps learnt", () => {
   const after = mergeSeededItems(data, sections)[0];
   assert.equal(after.practisedToday, false);
   assert.equal(after.learnt, true);
+});
+
+test("DevOps icon list and suggestion", () => {
+  assert.equal(TOPIC_ICONS.length, 20);
+  assert.equal(suggestedIconForTopic("Linux"), "🐧");
+  assert.equal(suggestedIconForTopic("kubernetes"), "☸️");
+  assert.equal(suggestedIconForTopic("Terraform"), "🏗️");
+  assert.equal(suggestedIconForTopic("Shell Script"), "📜");
+  assert.equal(suggestedIconForTopic("CI/CD"), "🔄");
+  assert.equal(suggestedIconForTopic("Unknown topic"), "");
+  const data = normaliseData({ topics: [{ id: "linux", name: "Linux", icon: "☸️", status: "completed" }, { id: "docker", name: "Docker", icon: "⭐", status: "completed" }], items: [] });
+  assert.equal(data.topics[0].icon, "🐧"); // Linux penguin migration
+  assert.equal(data.topics[1].icon, "⭐"); // her other saved icons untouched
+});
+
+test("Extra notes and Q/A closed by default, latest day open", () => {
+  assert.equal(defaultOpenDayLabel([{label:"Day 1"},{label:"Day 7"},{label:"Q/A questions"},{label:"Extra notes"}]), "Day 7");
+  assert.equal(defaultOpenDayLabel([{label:"Extra notes"}]), "Extra notes");
+  assert.equal(defaultOpenDayLabel([{label:"Q/A questions"},{label:"Extra notes"}]), "");
 });

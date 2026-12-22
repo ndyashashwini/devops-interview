@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261222-6";
+export const APP_VERSION = "20261222-7";
 export const DATA_VERSION = 2;
 
 export const DEFAULT_TOPICS = [
@@ -9,6 +9,27 @@ export const DEFAULT_TOPICS = [
   { id: "jenkins", name: "Jenkins", icon: "🔧", status: "completed" },
   { id: "aws", name: "AWS", icon: "☁️", status: "in-progress" }
 ];
+
+export const TOPIC_ICONS = [
+  ["🐧","Linux"],["📜","Shell Script"],["🐳","Docker"],["☸️","Kubernetes"],["☁️","AWS"],
+  ["🏗️","Terraform"],["🌿","Git"],["🐙","GitHub"],["🔧","Jenkins"],["♾️","DevOps"],
+  ["🔄","CI/CD"],["🚀","Deploy"],["📊","Monitoring"],["🔐","Security"],["🗄️","Database"],
+  ["🌐","Networking"],["🐍","Python"],["⚙️","Ansible"],["📦","Artifacts"],["🧪","Testing"]
+].map(([icon,label])=>({icon,label}));
+
+export function suggestedIconForTopic(name){
+  const n=String(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
+  const aliases={"shell scripting":"Shell Script","shell":"Shell Script","k8s":"Kubernetes","amazon web services":"AWS","cicd":"ci cd","github actions":"ci cd"};
+  const wanted=aliases[n]||n;
+  return TOPIC_ICONS.find(x=>x.label.toLowerCase().replace(/[^a-z0-9]+/g," ")===wanted)?.icon||"";
+}
+
+export function defaultOpenDayLabel(groups){
+  const labels=(groups||[]).map(g=>typeof g==="string"?g:g.label);
+  const days=labels.filter(l=>/^Day \d+$/.test(l));
+  if(days.length) return days.at(-1);
+  return labels.length===1?labels[0]:"";
+}
 
 export function createEmptyData() {
   return {
@@ -27,7 +48,7 @@ export function normaliseData(raw) {
   const topics = Array.isArray(raw.topics) ? raw.topics.filter(t => t && t.id).map(t => ({
     id: String(t.id),
     name: String(t.name || "Untitled topic"),
-    icon: String(t.icon || "⭐"),
+    icon: String(t.name||"").trim().toLowerCase()==="linux" ? "🐧" : String(t.icon || "⭐"),
     status: t.status === "completed" ? "completed"
       : (t.status === "in-progress" || t.status === "learning") ? "in-progress"
       : "yet-to-start"

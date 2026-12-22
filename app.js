@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak, deleteTopic, groupItemsByDay, notesSectionsForTopic, notesPathFor, mergeSeededItems, setSeededState } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak, deleteTopic, groupItemsByDay, notesSectionsForTopic, notesPathFor, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -9,6 +9,7 @@ let practiceView = "cards";
 let practiceCount = 10;
 let filter = "all";
 let query = "";
+let searchOpen = false;
 let openItems = new Set();
 let openDays = new Set();
 let session = null;
@@ -20,7 +21,7 @@ const modalRoot = document.querySelector("#modal-root");
 const toastEl = document.querySelector("#toast");
 
 if (localStorage.getItem(THEME_KEY) === "dark") document.body.classList.add("dark");
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; render(); });
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; render(true); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 
 function loadData() {
@@ -67,13 +68,16 @@ function askedBadge(item) {
   return `<span class="badge ${item.askedCount >= 3 ? "hot" : ""}">🎙️ Asked ${item.askedCount}×</span>${item.askedCount >= 3 ? '<span class="badge">🔥 Most asked</span>' : ""}`;
 }
 
-function render() {
+function render(preserveScroll = false) {
+  const y = preserveScroll ? window.scrollY : 0;
   if (view.name === "home") renderHome();
   else if (view.name === "topic") renderTopic(view.topicId);
   else if (view.name === "qa") renderQa();
   else if (view.name === "summary") renderSummary();
   else if (view.name === "more") renderMore();
-  window.scrollTo({ top: 0 });
+  // Only navigation goes to top. In-place taps (dropdowns, ticks, filters)
+  // keep the reader exactly where they are studying.
+  window.scrollTo({ top: preserveScroll ? y : 0, behavior: "instant" });
 }
 
 function headerButtons() {
@@ -146,14 +150,43 @@ function modeSwitch() {
     <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">🏋️ Practice</button>
   </div>`;
 }
-function filterChips() {
+function filterChips(addTopicId = "") {
   const chips = [
     ["all", "⚡ All"], ["most", "🔥 Most asked"], ["must", "⭐ Must know"],
     ["doubts", "❓ My doubts"], ["remaining", topicMode === "learn" ? "☐ Not learnt" : "☐ Not practised today"],
     ["reference", "🔗 Reference"]
   ];
-  return `<div class="chips">${chips.map(([id, label]) =>
-    `<button class="chip ${filter === id ? "active" : ""}" data-action="filter" data-filter="${id}">${label}</button>`).join("")}</div>`;
+  return `<div class="learn-bar">
+    ${chips.map(([id, label]) => `<button class="chip ${filter === id ? "active" : ""}" data-action="filter" data-filter="${id}">${label}</button>`).join("")}
+    <span class="learn-bar-gap"></span>
+    <span class="learn-bar-actions">
+      <button class="chip icon-chip ${searchOpen || query ? "active" : ""}" data-action="toggle-search" aria-label="Search" title="Search">🔎</button>
+      ${addTopicId ? `<button class="chip icon-chip primary-chip" data-action="add-item" data-topic="${addTopicId}" aria-label="Add item" title="Add item">+</button>` : ""}
+    </span>
+  </div>
+  ${searchOpen || query ? `<input class="search" id="search" placeholder="Search command or question…" value="${esc(query)}" style="margin-bottom:13px">` : ""}`;
+}
+function iconPicker(selected = "") {
+  return `<div class="icon-picker" role="listbox" aria-label="Choose topic icon">
+    ${TOPIC_ICONS.map(({icon,label}) => `<button type="button" class="icon-choice ${icon === selected ? "selected" : ""}" data-icon-pick="${icon}" title="${label}" aria-label="${label} icon"><span>${icon}</span><small>${label}</small></button>`).join("")}
+  </div>`;
+}
+function bindIconPicker(root, nameInput = null) {
+  const iconInput = root.querySelector('input[name="icon"]');
+  if (!iconInput) return;
+  const mark = () => root.querySelectorAll("[data-icon-pick]").forEach(b => b.classList.toggle("selected", b.dataset.iconPick === iconInput.value));
+  root.querySelectorAll("[data-icon-pick]").forEach(btn => btn.addEventListener("click", () => {
+    iconInput.value = btn.dataset.iconPick;
+    iconInput.dataset.touched = "1";
+    mark();
+  }));
+  iconInput.addEventListener("input", mark);
+  if (nameInput) nameInput.addEventListener("input", () => {
+    if (iconInput.dataset.touched) return;
+    const suggested = suggestedIconForTopic(nameInput.value);
+    if (suggested) { iconInput.value = suggested; mark(); }
+  });
+  mark();
 }
 
 function itemCard(item, { showTopic = false } = {}) {
@@ -253,8 +286,7 @@ function listSection(topicIds, showTopic = false) {
   if (!items.length && !showNotesDays) return `<div class="card empty"><div class="big">🔎</div>No points match this search/filter.</div>`;
   if (topicMode === "learn" && topicIds.length === 1 && !showTopic) {
     const groups = groupItemsByDay(items, showNotesDays ? notesDays : []);
-    const withItems = groups.filter(g => g.items.length && g.label !== "General / No day");
-    const latestLabel = withItems.at(-1)?.label || groups[0]?.label;
+    const latestLabel = defaultOpenDayLabel(groups);
     return groups.map(group => {
       const key = `${topicIds[0]}::${group.label}`;
       const topicTouched = [...openDays].some(k => k.startsWith(`${topicIds[0]}::`));
@@ -336,12 +368,8 @@ function renderTopic(topicId) {
     </div>
     ${modeSwitch()}
     ${topicMode === "practice" ? practiceControls([topicId]) + sessionCard() : ""}
-    <div class="row between" style="margin-bottom:12px">
-      <b>${topicMode === "learn" ? "📚 Learn list" : "☰ Quick glance list"}</b>
-      <button class="btn primary" data-action="add-item" data-topic="${topicId}">➕ Add item</button>
-    </div>
-    <input class="search" id="search" placeholder="🔎 Search command or question…" value="${esc(query)}">
-    ${filterChips()}
+    <div style="margin-bottom:4px"><b>${topicMode === "learn" ? "📚 Learn list" : "☰ Quick glance list"}</b></div>
+    ${filterChips(topicId)}
     ${listSection([topicId])}
   </main>`;
   bindCommon();
@@ -357,8 +385,7 @@ function renderQa() {
     <div class="row"><button class="btn" data-action="edit-qa">✏️ Edit topics</button></div>
     ${modeSwitch()}
     ${topicMode === "practice" ? practiceControls(data.qa.topicIds, data.qa.mainTopicId) + sessionCard() : ""}
-    <input class="search" id="search" placeholder="🔎 Search in Q/A topics…" value="${esc(query)}">
-    ${filterChips()}
+    ${filterChips(data.qa.mainTopicId || data.qa.topicIds[0] || "")}
     ${listSection(data.qa.topicIds, true)}
   </main>`;
   bindCommon();
@@ -407,12 +434,10 @@ function renderMore() {
     <section class="card">
       <form id="topic-form" class="form">
         <div class="field"><label>Topic name</label><input name="name" required placeholder="Example: Kubernetes"></div>
-        <div class="two">
-          <div class="field"><label>Icon</label>
-            <select name="icon"><option>☸️</option><option>🏗️</option><option>🔧</option><option>☁️</option><option>🐳</option><option>📦</option><option>🛠️</option><option>⭐</option></select>
-          </div>
-          <div class="field"><label>Status</label><select name="status">${statusOptions("yet-to-start")}</select></div>
+        <div class="field"><label>Icon — tap to select</label>${iconPicker("☸️")}
+          <input name="icon" value="☸️" maxlength="4" aria-label="Selected icon (you can also type one)">
         </div>
+        <div class="field"><label>Status</label><select name="status">${statusOptions("yet-to-start")}</select></div>
         <button class="btn primary" type="submit">Add topic</button>
       </form>
     </section>
@@ -435,6 +460,7 @@ function renderMore() {
     topic.status = select.value;
     save("Topic status saved ✓");
   }));
+  bindIconPicker(document.querySelector("#topic-form"), document.querySelector('#topic-form input[name="name"]'));
   document.querySelector("#topic-form").addEventListener("submit", e => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -451,20 +477,20 @@ function editTopicModal(topic) {
   openModal(`<h2>✏️ Edit topic</h2>
     <form id="edit-topic-form" class="form">
       <div class="field"><label>Topic name</label><input name="name" required value="${esc(topic.name)}"></div>
-      <div class="two">
-        <div class="field"><label>Icon</label><input name="icon" required maxlength="4" value="${esc(topic.icon)}"></div>
-        <div class="field"><label>Status</label><select name="status">${statusOptions(topic.status)}</select></div>
-      </div>
+      <div class="field"><label>Icon — tap to select</label>${iconPicker(topic.icon)}
+        <input name="icon" required maxlength="4" value="${esc(topic.icon)}" aria-label="Selected icon (you can also type one)"></div>
+      <div class="field"><label>Status</label><select name="status">${statusOptions(topic.status)}</select></div>
       <div class="row"><button type="button" class="btn" style="flex:1" data-action="close-modal">Cancel</button>
       <button class="btn primary" style="flex:1" type="submit">Save topic</button></div>
     </form>`);
+  bindIconPicker(modalRoot.querySelector("#edit-topic-form"), modalRoot.querySelector('#edit-topic-form input[name="name"]'));
   modalRoot.querySelector("#edit-topic-form").addEventListener("submit", e => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     topic.name = String(fd.get("name")).trim() || topic.name;
     topic.icon = String(fd.get("icon")).trim() || topic.icon;
     topic.status = String(fd.get("status"));
-    save("Topic updated ✓"); closeModal(); render();
+    save("Topic updated ✓"); closeModal(); render(true);
   });
 }
 
@@ -502,7 +528,7 @@ function editQaModal() {
     main = modalRoot.querySelector("#qa-main").value;
     if (!selected.has(main)) selected.add(main);
     data.qa = { topicIds: [...selected], mainTopicId: main, date: modalRoot.querySelector("#qa-date").value };
-    save("Q/A topics saved ✓"); closeModal(); render();
+    save("Q/A topics saved ✓"); closeModal(); render(true);
   });
 }
 
@@ -558,7 +584,7 @@ function itemModal(topicId, item = null) {
     if (isEdit && item.seeded) {
       updateItem(item, { askedCount: values.askedCount, mustKnow: values.mustKnow });
       save("Asked count / Must know saved ✓ (notes text updates from Git)");
-      closeModal(); render(); return;
+      closeModal(); render(true); return;
     }
     if (isEdit) Object.assign(data.items.find(i => i.id === item.id) || item, values);
     else data.items.unshift({ id: cryptoRandomId(), ...values, learnt: false, practisedToday: false, confidence: "", lastPractisedAt: "", createdAt: new Date().toISOString() });
@@ -566,7 +592,7 @@ function itemModal(topicId, item = null) {
     save(isEdit ? "Item updated ✓" : "Item added ✓");
     closeModal();
     view = { name: "topic", topicId: values.topicId };
-    render();
+    render(true);
   });
 }
 
@@ -609,7 +635,7 @@ function bindCommon(root = document) {
     search.addEventListener("input", () => {
       query = search.value;
       const pos = search.selectionStart;
-      render();
+      render(true);
       const next = document.querySelector("#search");
       next?.focus(); next?.setSelectionRange(pos, pos);
     });
@@ -623,24 +649,25 @@ function handleAction(el) {
   if (action === "theme") {
     document.body.classList.toggle("dark");
     localStorage.setItem(THEME_KEY, document.body.classList.contains("dark") ? "dark" : "light");
-    render();
+    render(true);
   } else if (action === "install" && deferredInstall) {
     deferredInstall.prompt();
-  } else if (action === "home") { view = { name: "home" }; query = ""; filter = "all"; session = null; render(); }
-  else if (action === "open-topic") { view = { name: "topic", topicId: id }; query = ""; filter = "all"; session = null; render(); }
-  else if (action === "open-qa") { view = { name: "qa" }; topicMode = "practice"; query = ""; filter = "all"; render(); }
+  } else if (action === "home") { view = { name: "home" }; query = ""; searchOpen = false; filter = "all"; session = null; render(); }
+  else if (action === "open-topic") { view = { name: "topic", topicId: id }; query = ""; searchOpen = false; filter = "all"; session = null; render(); }
+  else if (action === "open-qa") { view = { name: "qa" }; topicMode = "practice"; query = ""; searchOpen = false; filter = "all"; render(); }
   else if (action === "open-summary") { view = { name: "summary" }; render(); }
   else if (action === "open-more") { view = { name: "more" }; render(); }
   else if (action === "edit-qa") editQaModal();
   else if (action === "close-modal") closeModal();
-  else if (action === "mode") { topicMode = el.dataset.mode; session = null; render(); }
-  else if (action === "filter") { filter = el.dataset.filter; render(); }
-  else if (action === "practice-view") { practiceView = el.dataset.view; session = null; render(); }
-  else if (action === "practice-count") { practiceCount = el.dataset.count === "all" || el.dataset.count === "doubts" ? el.dataset.count : Number(el.dataset.count); render(); }
+  else if (action === "mode") { topicMode = el.dataset.mode; session = null; render(true); }
+  else if (action === "filter") { filter = el.dataset.filter; render(true); }
+  else if (action === "toggle-search") { searchOpen = !searchOpen; if (!searchOpen) query = ""; render(true); if (searchOpen) document.querySelector("#search")?.focus(); }
+  else if (action === "practice-view") { practiceView = el.dataset.view; session = null; render(true); }
+  else if (action === "practice-count") { practiceCount = el.dataset.count === "all" || el.dataset.count === "doubts" ? el.dataset.count : Number(el.dataset.count); render(true); }
   else if (action === "add-item") itemModal(el.dataset.topic);
   else if (action === "edit-item" && item) itemModal(item.topicId, item);
   else if (action === "delete-item" && item) confirmModal("Delete item?", `"${item.name}" will be removed from this app.`, "Delete", () => {
-    data.items = data.items.filter(i => i.id !== item.id); save("Item deleted"); render();
+    data.items = data.items.filter(i => i.id !== item.id); save("Item deleted"); render(true);
   });
   else if (action === "edit-topic") { const topic = topicById(id); if (topic) editTopicModal(topic); }
   else if (action === "delete-topic") {
@@ -649,7 +676,7 @@ function handleAction(el) {
     confirmModal("Delete topic?", `"${topic?.name || "This topic"}" and its ${count} point${count === 1 ? "" : "s"} will be removed. This cannot be undone.`, "Delete topic", () => {
       deleteTopic(data, id);
       if (view.name === "topic" && view.topicId === id) view = { name: "home" };
-      save("Topic deleted"); render();
+      save("Topic deleted"); render(true);
     });
   }
   else if (action === "toggle-day") {
@@ -663,19 +690,19 @@ function handleAction(el) {
     }
     openDays.has(key) ? openDays.delete(key) : openDays.add(key);
     if (![...openDays].some(k => k.startsWith(`${topicId}::`))) openDays.add(`${topicId}::__none__`);
-    render();
+    render(true);
   }
   else if (action === "tick" && item) {
     if (topicMode === "learn") updateItem(item, { learnt: !item.learnt });
     else updateItem(item, { practisedToday: !item.practisedToday, ...(item.practisedToday ? {} : { lastPractisedAt: new Date().toISOString() }) });
-    save(); render();
+    save(); render(true);
   }
-  else if (action === "toggle-item") { openItems.has(id) ? openItems.delete(id) : openItems.add(id); render(); }
-  else if (action === "asked-plus" && item) { updateItem(item, { askedCount: item.askedCount + 1 }); save(`Asked count: ${item.askedCount}×`); render(); }
+  else if (action === "toggle-item") { openItems.has(id) ? openItems.delete(id) : openItems.add(id); render(true); }
+  else if (action === "asked-plus" && item) { updateItem(item, { askedCount: item.askedCount + 1 }); save(`Asked count: ${item.askedCount}×`); render(true); }
   else if (action === "reset-practice") {
     const topicIds = el.dataset.topics.split(",");
     confirmModal("🔄 Reset practice?", "Today's practice ticks will clear, so you can practice again. Your Learnt ticks will not be removed.", "Yes, reset practice", () => {
-      resetPractice(data, topicIds, undefined, allItems()); session = null; save("Practice reset ✓"); render();
+      resetPractice(data, topicIds, undefined, allItems()); session = null; save("Practice reset ✓"); render(true);
     });
   }
   else if (action === "start-session") {
@@ -688,17 +715,17 @@ function handleAction(el) {
     });
     if (!items.length) return toast(practiceCount === "doubts" ? "No doubts yet 🎉" : "Add points first");
     session = { items, index: 0, revealed: false, confident: 0, doubts: 0 };
-    render();
+    render(true);
   }
-  else if (action === "reveal" && session) { session.revealed = true; render(); }
+  else if (action === "reveal" && session) { session.revealed = true; render(true); }
   else if (action === "session-answer" && session) {
     const current = session.items[session.index];
     updateItem(current, { confidence: el.dataset.result, practisedToday: true, lastPractisedAt: new Date().toISOString() });
     if (el.dataset.result === "confident") session.confident++; else session.doubts++;
     session.index++; session.revealed = false;
-    save(); render();
+    save(); render(true);
   }
-  else if (action === "close-session") { session = null; render(); }
+  else if (action === "close-session") { session = null; render(true); }
   else if (action === "open-notes") openNotesModal(el.dataset.path, el.dataset.title);
   else if (action === "backup") backup();
 }
@@ -706,5 +733,5 @@ function handleAction(el) {
 render();
 fetch("./notes-data.json", { cache: "no-cache" })
   .then(r => r.ok ? r.json() : null)
-  .then(json => { if (json?.sections) { notesSections = json.sections; render(); } })
+  .then(json => { if (json?.sections) { notesSections = json.sections; render(true); } })
   .catch(() => {});

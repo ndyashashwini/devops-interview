@@ -127,3 +127,6 @@ a{color:var(--accent-dark)}
 .icon-choice span{font-size:24px;line-height:1.2}
 .icon-choice small{font-size:11px;font-weight:800;color:var(--muted)}
 .icon-choice.selected{border:2px solid var(--accent);background:var(--soft)}
+.refresh-btn{white-space:nowrap;padding:10px 13px}
+.topbar .row{flex-wrap:nowrap;align-items:center}
+@media (max-width:560px){.refresh-btn{padding:9px 10px;font-size:14px}}

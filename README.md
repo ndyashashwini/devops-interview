@@ -88,3 +88,18 @@ If you delete an auto-created topic card, it stays deleted (the app remembers
 the folder in `hiddenAutoTopics`); add it again manually in More topics to
 bring it back. If Q/A Prep has no topic selected, all notes topics are
 selected automatically with Linux as main.
+
+## Version 20261222-10 — GitHub only, Refresh app button
+- 🔄 **Refresh app** button at the top: tap after pushing notes/code to get the
+  latest version and notes. It clears only the app cache and service worker,
+  never your saved ticks/doubts/asked counts, then reloads fresh.
+- **More topics** card removed. **Delete** option removed everywhere in the app.
+  The **+ Add item** button is also removed: topics, days and points are added
+  or deleted only in the GitHub `notes/` folder.
+- Cards shown = folders inside `notes/` (+ Summary). Folder added in Git →
+  card auto-creates after refresh. Folder removed from Git → card disappears
+  after refresh, but your saved ticks/state stay in app data and come back if
+  the folder returns. A file like `notes/NIKI` (not a folder with `day1.md`
+  inside) is ignored — correct shape is `notes/niki/day1.md`.
+- ✏️ still edits topic icon/status. +1 Asked today, ticks and doubts stay in app.
+  Points you added manually earlier still display.

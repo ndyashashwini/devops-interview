@@ -57,9 +57,9 @@ test("practice streak counts consecutive days", () => {
   assert.equal(practiceStreak(history, new Date("2026-12-22T12:00:00")), 3);
 });
 
-import { deleteTopic, groupItemsByDay } from "../logic.js";
+import { groupItemsByDay } from "../logic.js";
 
-test("topic status and class day survive normalise; deleted topics do not come back", () => {
+test("topic status and class day survive normalise", () => {
   const raw = createEmptyData();
   raw.topics = [{ id: "aws", name: "AWS", icon: "☁️", status: "completed" }];
   raw.items = [item({ topicId: "aws", classDay: "Day 2" })];
@@ -67,10 +67,7 @@ test("topic status and class day survive normalise; deleted topics do not come b
   const data = normaliseData(raw);
   assert.equal(data.topics[0].status, "completed");
   assert.equal(data.items[0].classDay, "Day 2");
-  assert.equal(deleteTopic(data, "aws"), true);
-  assert.equal(data.topics.length, 0);
-  assert.equal(data.items.length, 0);
-  assert.deepEqual(normaliseData(data).topics, []);
+  assert.equal(normaliseData(data).topics.length, 1);
 });
 
 test("learn items group by day in numeric order with general last", () => {
@@ -202,7 +199,7 @@ test("all day sections closed by default", () => {
   assert.equal(defaultOpenDayLabel([]), "");
 });
 
-import { syncAutoTopics, clearHiddenAutoTopic, prettyTopicName, defaultStatusForFolder } from "../logic.js";
+import { syncAutoTopics, visibleTopics, refreshUrl, prettyTopicName, defaultStatusForFolder } from "../logic.js";
 
 const NOTES_SECTIONS = [
   { topicFolder: "linux", label: "Day 1", path: "notes/linux/day1.md", points: [] },
@@ -233,18 +230,47 @@ test("auto-create Docker card when saved data has only Linux; no duplicate on re
   assert.ok(again.topics.some(t => t.id === "docker"));
 });
 
-test("deleted auto topic stays deleted; manual re-add clears hidden", () => {
+test("folder removed from Git hides card, state kept; folder returns, card+state return", () => {
   const data = normaliseData({ topics: [{ id: "linux", name: "Linux", icon: "🐧", status: "completed" }], items: [], qa: { topicIds: ["linux"], mainTopicId: "linux", date: "" } });
   syncAutoTopics(data, NOTES_SECTIONS);
-  assert.ok(data.topics.some(t => t.id === "docker"));
-  assert.equal(deleteTopic(data, "docker", NOTES_SECTIONS.map(s => s.topicFolder)), true);
-  assert.deepEqual(data.hiddenAutoTopics, ["docker"]);
+  assert.deepEqual(visibleTopics(data, NOTES_SECTIONS).map(t => t.name), ["Linux", "Docker"]);
+  data.seededState["seed:docker/day-1/x"] = { topicId: "docker", learnt: true, askedCount: 3 };
+  data.items.push(item({ id: "m1", topicId: "docker", name: "my docker point", learnt: true }));
+  const linuxOnly = NOTES_SECTIONS.filter(sec => sec.topicFolder === "linux");
+  const removed = syncAutoTopics(data, linuxOnly);
+  assert.deepEqual(removed.visibleTopicIds, ["linux"]);
+  assert.ok(removed.removedTopicIds.includes("docker"));
+  assert.deepEqual(visibleTopics(data, linuxOnly).map(t => t.name), ["Linux"]); // card gone
+  assert.ok(data.topics.some(t => t.id === "docker")); // saved topic kept
+  assert.equal(data.seededState["seed:docker/day-1/x"].learnt, true); // ticks kept
+  assert.equal(data.items.length, 1); // manual item kept in backup data
+  syncAutoTopics(data, NOTES_SECTIONS); // folder back in Git
+  assert.deepEqual(visibleTopics(data, NOTES_SECTIONS).map(t => t.name), ["Linux", "Docker"]);
+  assert.equal(data.seededState["seed:docker/day-1/x"].askedCount, 3);
+  // manual topic with no notes folder is hidden, data kept
+  data.topics.push({ id: "niki", name: "Niki", icon: "⭐", status: "yet-to-start" });
+  assert.ok(!visibleTopics(data, NOTES_SECTIONS).some(t => t.name === "Niki"));
+  assert.ok(data.topics.some(t => t.name === "Niki"));
+  // old frontend-delete hidden list no longer hides a Git folder
+  data.hiddenAutoTopics = ["docker"];
   syncAutoTopics(data, NOTES_SECTIONS);
-  assert.ok(!data.topics.some(t => t.name === "Docker")); // not resurrected
-  assert.deepEqual(normaliseData(JSON.parse(JSON.stringify(data))).hiddenAutoTopics, ["docker"]);
-  assert.equal(clearHiddenAutoTopic(data, "Docker"), true); // More topics re-add
-  syncAutoTopics(data, NOTES_SECTIONS);
-  assert.ok(data.topics.some(t => t.name === "Docker"));
+  assert.deepEqual(data.hiddenAutoTopics, []);
+  assert.ok(visibleTopics(data, NOTES_SECTIONS).some(t => t.name === "Docker"));
+});
+
+test("refresh URL cache-busts same page; no More topics/delete/add UI in app", () => {
+  assert.equal(refreshUrl("https://ndyashashwini.github.io/devops-interview/", 123),
+    "https://ndyashashwini.github.io/devops-interview/?refresh=123");
+  assert.equal(refreshUrl("https://ndyashashwini.github.io/devops-interview/?refresh=8", 99),
+    "https://ndyashashwini.github.io/devops-interview/?refresh=99");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.ok(app.includes("🔄 Refresh app"));
+  assert.ok(app.includes("Refreshing…"));
+  assert.ok(!app.includes("More topics"));
+  assert.ok(!app.includes("delete-topic") && !app.includes("delete-item") && !app.includes("🗑"));
+  assert.ok(!app.includes('data-action="add-item"'));
+  assert.ok(app.includes("caches.delete") && app.includes("unregister"));
+  assert.ok(!app.includes("localStorage.clear") && !app.includes("localStorage.removeItem(STORAGE_KEY)"));
 });
 
 test("Q/A default selection when empty; explicit selection preserved", () => {

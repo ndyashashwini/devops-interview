@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261222-9";
+export const APP_VERSION = "20261222-10";
 export const DATA_VERSION = 2;
 
 export const DEFAULT_TOPICS = [
@@ -179,28 +179,6 @@ export function practiceStreak(history, today = new Date()) {
   return streak;
 }
 
-export function deleteTopic(data, topicId, notesFolders = []) {
-  const before = data.topics.length;
-  const topic = data.topics.find(t => t.id === topicId);
-  // If this topic came from a notes folder, remember the deletion so the
-  // auto-create sync does not bring the card straight back. Re-adding the
-  // topic manually in More topics clears this (see clearHiddenAutoTopic).
-  if (topic) {
-    const folders = new Set((notesFolders || []).map(f => slugify(f)));
-    const match = [slugify(topic.name), slugify(topic.id)].find(s => folders.has(s));
-    if (match) {
-      if (!Array.isArray(data.hiddenAutoTopics)) data.hiddenAutoTopics = [];
-      if (!data.hiddenAutoTopics.includes(match)) data.hiddenAutoTopics.push(match);
-    }
-  }
-  data.topics = data.topics.filter(t => t.id !== topicId);
-  data.items = data.items.filter(i => i.topicId !== topicId);
-  if (data.seededState) for (const [id, st] of Object.entries(data.seededState)) if (st?.topicId === topicId) delete data.seededState[id];
-  data.qa.topicIds = data.qa.topicIds.filter(id => id !== topicId);
-  if (!data.qa.topicIds.includes(data.qa.mainTopicId)) data.qa.mainTopicId = data.qa.topicIds[0] || "";
-  return data.topics.length !== before;
-}
-
 export function normaliseDayLabel(label) {
   const text = String(label || "").trim();
   if (!text) return "General / No day";
@@ -377,32 +355,51 @@ export function defaultStatusForFolder(folder) {
   return "yet-to-start";
 }
 
-export function clearHiddenAutoTopic(data, name) {
-  if (!Array.isArray(data.hiddenAutoTopics)) data.hiddenAutoTopics = [];
-  const slug = slugify(name);
-  const before = data.hiddenAutoTopics.length;
-  data.hiddenAutoTopics = data.hiddenAutoTopics.filter(f => f !== slug);
-  return data.hiddenAutoTopics.length !== before;
+// Topic cards shown in the app: only topics whose folder exists in notes/.
+// A folder removed from Git -> its card disappears; her saved topic, ticks
+// and seeded state stay in data, so if the folder returns, card + state
+// return. Manual topics with no notes folder are hidden the same way
+// (data kept in backup). sections == null means notes not loaded yet.
+export function notesFolders(sections) {
+  const order = ["linux", "shell-script", "docker", "git", "jenkins", "aws", "kubernetes", "terraform", "github", "devops", "ci-cd"];
+  return [...new Set((sections || []).map(sec => slugify(sec.topicFolder)).filter(Boolean))]
+    .sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)) || a.localeCompare(b));
+}
+
+export function visibleTopics(data, sections) {
+  if (!Array.isArray(sections)) return [...data.topics];
+  const folders = notesFolders(sections);
+  const byFolder = new Map();
+  for (const topic of data.topics) {
+    const folder = folders.find(f => slugify(topic.name) === f || slugify(topic.id) === f);
+    if (folder && !byFolder.has(folder)) byFolder.set(folder, topic);
+  }
+  return folders.map(f => byFolder.get(f)).filter(Boolean);
+}
+
+// Cache-busting URL for the Refresh app button: same page, fresh copy.
+// Only the query changes; localStorage data/ticks are untouched.
+export function refreshUrl(href, stamp = Date.now()) {
+  const url = new URL(href);
+  url.searchParams.set("refresh", String(stamp));
+  return url.toString();
 }
 
 // Create a topic card for every notes folder that does not have one yet.
 // Existing topics are reused untouched (icon/status/ticks preserved).
-// Folders she deleted stay deleted via data.hiddenAutoTopics.
-// If Q/A Prep has no topic selected, select all notes topics (Linux main).
+// GitHub is the only source of topics now: a folder present in Git always
+// shows its card (old frontend-delete hidden list is cleared for it), and a
+// folder removed from Git hides its card without deleting saved state.
+// If Q/A Prep has no visible topic selected, select all notes topics.
 export function syncAutoTopics(data, sections) {
-  const order = ["linux", "shell-script", "docker", "git", "jenkins", "aws", "kubernetes", "terraform", "github", "devops", "ci-cd"];
-  const folders = [...new Set((sections || []).map(sec => slugify(sec.topicFolder)).filter(Boolean))]
-    .sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)) || a.localeCompare(b));
+  const folders = notesFolders(sections);
   if (!Array.isArray(data.hiddenAutoTopics)) data.hiddenAutoTopics = [];
+  const hiddenBefore = data.hiddenAutoTopics.length;
+  data.hiddenAutoTopics = data.hiddenAutoTopics.filter(f => !folders.includes(f));
   const added = [];
-  const autoTopicIds = [];
   for (const folder of folders) {
     const existing = data.topics.find(t => slugify(t.name) === folder || slugify(t.id) === folder);
-    if (existing) {
-      autoTopicIds.push(existing.id);
-      continue;
-    }
-    if (data.hiddenAutoTopics.includes(folder)) continue;
+    if (existing) continue;
     const name = prettyTopicName(folder);
     let id = folder;
     if (data.topics.some(t => t.id === id)) id = `${folder}-${Date.now().toString(36)}`;
@@ -414,14 +411,18 @@ export function syncAutoTopics(data, sections) {
     };
     data.topics.push(topic);
     added.push(topic);
-    autoTopicIds.push(topic.id);
   }
+  const visible = visibleTopics(data, sections);
+  const visibleIds = visible.map(t => t.id);
+  const removedTopicIds = data.topics.filter(t => !visibleIds.includes(t.id)).map(t => t.id);
   let qaChanged = false;
-  if ((!data.qa.topicIds || data.qa.topicIds.length === 0) && autoTopicIds.length) {
-    data.qa.topicIds = [...autoTopicIds];
-    const linux = data.topics.find(t => slugify(t.name) === "linux" && autoTopicIds.includes(t.id));
-    data.qa.mainTopicId = linux ? linux.id : autoTopicIds[0];
+  const qaVisible = (data.qa.topicIds || []).filter(id => visibleIds.includes(id));
+  if (qaVisible.length === 0 && visibleIds.length) {
+    data.qa.topicIds = [...visibleIds];
+    const linux = visible.find(t => slugify(t.name) === "linux");
+    data.qa.mainTopicId = linux ? linux.id : visibleIds[0];
     qaChanged = true;
   }
-  return { added, qaChanged, changed: added.length > 0 || qaChanged };
+  return { added, qaChanged, visibleTopicIds: visibleIds, removedTopicIds,
+    changed: added.length > 0 || qaChanged || data.hiddenAutoTopics.length !== hiddenBefore };
 }

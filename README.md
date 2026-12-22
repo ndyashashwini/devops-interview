@@ -103,3 +103,18 @@ selected automatically with Linux as main.
   inside) is ignored — correct shape is `notes/niki/day1.md`.
 - ✏️ still edits topic icon/status. +1 Asked today, ticks and doubts stay in app.
   Points you added manually earlier still display.
+
+## Version 20261222-11 — Tap bubble to open/close
+
+Tap anywhere on a point bubble to show/hide its info; tap anywhere on a
+Day / Q/A questions / Extra notes bubble to open/close its points. Arrow
+symbols removed. Tick circle, 📝 notes icon, +1 Asked today and ✏️ Edit
+still do only their own job. Page stays in place while reading.
+
+## Version 20261222-12 — Arrows back, tap bubble kept
+
+Arrow symbol back on Day/section bubbles (near 📝, › closed / ⌄ open) and command bubbles (right side). Tap anywhere on bubble still opens/closes; tick, 📝, +1 Asked and Edit do only their own job.
+
+## Version 20261222-13 — Practice brain icon
+
+Practice icon changed from workout to 🧠 brain (learning + memorising) everywhere in the app.

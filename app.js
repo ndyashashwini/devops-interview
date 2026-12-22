@@ -115,7 +115,7 @@ function renderHome() {
       <div class="qa-topics">${qaTopics.map(t => `${t.icon} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ") || "No topic selected"}</div>
       <p class="muted small">⚡ Quick glance · 🔥 Most asked · ⭐ Must know · ❓ My doubts · ${qaItems.length} points ready</p>
       <div class="row">
-        <button class="btn primary" data-action="open-qa" style="flex:1">🏋️ Start Smart mix practice</button>
+        <button class="btn primary" data-action="open-qa" style="flex:1">🧠 Start Smart mix practice</button>
         <button class="btn" data-action="edit-qa">✏️ Edit topics</button>
       </div>
     </section>
@@ -145,7 +145,7 @@ function renderHome() {
         <div class="small" style="margin-top:8px">🔥 ${practiceStreak(data.practiceHistory)} day streak</div>
       </button>
     </section>
-    <p class="footer-note">📚 Learn = read notes &nbsp;·&nbsp; 🏋️ Practice = speak + quick glance<br>Topics, days and points come from notes in GitHub. Tap 🔄 Refresh app after a push.<br>Version ${APP_VERSION} · Your ticks are saved in this app on this device. Use Summary → Backup regularly.</p>
+    <p class="footer-note">📚 Learn = read notes &nbsp;·&nbsp; 🧠 Practice = speak + quick glance<br>Topics, days and points come from notes in GitHub. Tap 🔄 Refresh app after a push.<br>Version ${APP_VERSION} · Your ticks are saved in this app on this device. Use Summary → Backup regularly.</p>
   </main>`;
   bindCommon();
 }
@@ -153,7 +153,7 @@ function renderHome() {
 function modeSwitch() {
   return `<div class="switch" role="tablist">
     <button class="${topicMode === "learn" ? "active" : ""}" data-action="mode" data-mode="learn">📚 Learn</button>
-    <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">🏋️ Practice</button>
+    <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">🧠 Practice</button>
   </div>`;
 }
 function filterChips() {
@@ -198,7 +198,7 @@ function itemCard(item, { showTopic = false } = {}) {
   const done = topicMode === "learn" ? item.learnt : item.practisedToday;
   const open = openItems.has(item.id);
   const topic = topicById(item.topicId);
-  return `<article class="card item">
+  return `<article class="card item tap-bubble" data-action="toggle-item" data-id="${item.id}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(item.name)} info">
     <div class="item-head">
       <button class="tick ${done ? "done" : ""}" data-action="tick" data-id="${item.id}" aria-label="Tick ${esc(item.name)}">${done ? "✓" : ""}</button>
       <span class="item-name">${esc(item.name)}</span>
@@ -206,7 +206,7 @@ function itemCard(item, { showTopic = false } = {}) {
       ${askedBadge(item)}
       ${item.confidence === "doubt" ? '<span class="badge">❓ Doubt</span>' : ""}
       ${topicMode === "practice" && item.learnt ? '<span class="badge">Learnt ✓</span>' : ""}
-      <button class="btn" style="margin-left:auto;padding:7px 11px" data-action="toggle-item" data-id="${item.id}">${open ? "⌄" : "›"}</button>
+      <span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span>
     </div>
     <div class="item-sub">${showTopic && topic ? `${topic.icon} ${esc(topic.name)} · ` : ""}${item.classDay ? `📅 ${esc(item.classDay)} · ` : ""}${esc(item.meaning || item.question || "")}</div>
     ${open ? `<div class="details">
@@ -299,13 +299,12 @@ function listSection(topicIds, showTopic = false) {
       const notesPath = topic ? notesPathFor(notesSections, topic.name, group.label) : "";
       const isExtra = group.label === "Extra notes";
       return `<section class="day-group">
-        <div class="day-head">
-          <button class="day-toggle" data-action="toggle-day" data-day="${esc(key)}" aria-expanded="${open}">
+        <div class="day-head tap-bubble" data-action="toggle-day" data-day="${esc(key)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)}">
+          <span class="day-toggle">
             <span>${group.label === "General / No day" ? "📌" : isExtra ? "📝" : group.label === "Q/A questions" ? "🎙️" : "📅"} <b>${esc(group.label)}</b>${isExtra ? '<span class="muted small"> · teacher notes, not in recording</span>' : group.label === "Q/A questions" ? '<span class="muted small"> · trainer asked</span>' : ""}
             <span class="muted small"> · ${group.items.length} point${group.items.length === 1 ? "" : "s"} · ${group.learnt} learnt</span></span>
-          </button>
-          ${notesPath ? `<button class="notes-icon-btn" data-action="open-notes" data-path="${esc(notesPath)}" data-title="${esc(topic.name)} · ${esc(group.label)} notes" aria-label="Read ${esc(group.label)} notes" title="Read notes">📝</button>` : ""}
-          <button class="day-arrow" data-action="toggle-day" data-day="${esc(key)}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)}">${open ? "⌄" : "›"}</button>
+          </span>
+          <span class="day-head-right">${notesPath ? `<button class="notes-icon-btn" data-action="open-notes" data-path="${esc(notesPath)}" data-title="${esc(topic.name)} · ${esc(group.label)} notes" aria-label="Read ${esc(group.label)} notes" title="Read notes">📝</button>` : ""}<span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
         </div>
         ${open ? `<div class="day-items">${group.items.length ? group.items.map(i => itemCard(i, { showTopic })).join("") : `<div class="card empty small">No points yet for ${esc(group.label)}. Tap 📝 to read notes.</div>`}</div>` : ""}
       </section>`;
@@ -583,7 +582,22 @@ function bindCommon(root = document) {
   root.querySelectorAll("[data-action]").forEach(el => {
     if (el.dataset.bound) return;
     el.dataset.bound = "1";
-    el.addEventListener("click", () => handleAction(el));
+    el.addEventListener("click", event => {
+      // Tap-anywhere bubbles: inner controls (tick, 📝, +1 Asked, edit,
+      // links/buttons in info) do their own job and must not toggle.
+      if (el.classList.contains("tap-bubble")) {
+        const inner = event.target.closest("button, a, input, select, textarea, label");
+        if (inner && inner !== el) return;
+        if (window.getSelection?.().toString()) return; // text selection
+      }
+      handleAction(el);
+    });
+    if (el.classList.contains("tap-bubble")) {
+      el.addEventListener("keydown", event => {
+        if (event.target !== el) return;
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); handleAction(el); }
+      });
+    }
   });
   const search = root.querySelector?.("#search");
   if (search && !search.dataset.bound) {
@@ -627,8 +641,8 @@ function handleAction(el) {
     const topicId = key.split("::")[0];
     if (![...openDays].some(k => k.startsWith(`${topicId}::`))) {
       // First tap: remember the currently open latest day before toggling.
-      document.querySelectorAll(".day-arrow").forEach(head => {
-        if (head.textContent.includes("⌄")) openDays.add(head.dataset.day);
+      document.querySelectorAll('.day-head[aria-expanded="true"]').forEach(head => {
+        openDays.add(head.dataset.day);
       });
     }
     openDays.has(key) ? openDays.delete(key) : openDays.add(key);

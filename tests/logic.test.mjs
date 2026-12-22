@@ -300,3 +300,18 @@ test("folder slug -> pretty name, icon and default status for future topics", ()
   assert.deepEqual(data.topics.map(t => [t.name, t.icon, t.status]),
     [["AWS", "☁️", "in-progress"], ["Kubernetes", "☸️", "yet-to-start"]]);
 });
+
+test("tap anywhere on bubble toggles, arrows on day and command, inner controls guarded", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.ok(app.includes('class="card item tap-bubble" data-action="toggle-item"'));
+  assert.ok(app.includes('class="day-head tap-bubble" data-action="toggle-day"'));
+  assert.ok(app.includes('aria-expanded="${open}"'));
+  assert.ok(app.includes('<span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span>'));
+  assert.ok((app.match(/bubble-arrow/g) || []).length >= 2);
+  assert.ok(app.includes("day-head-right"));
+  // inner controls (tick, notes icon, +1 Asked, edit, links) must not toggle
+  assert.ok(app.includes('event.target.closest("button, a, input, select, textarea, label")'));
+  assert.ok(app.includes("getSelection")); // text selection does not toggle
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.ok(css.includes(".tap-bubble{cursor:pointer}"));
+});

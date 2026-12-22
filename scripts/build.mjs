@@ -6,4 +6,5 @@ for (const file of ["index.html", "styles.css", "app.js", "logic.js", "manifest.
 }
 await cp("icons/icon-192.png", "dist/icons/icon-192.png");
 await cp("icons/icon-512.png", "dist/icons/icon-512.png");
+await cp("notes", "dist/notes", { recursive: true });
 console.log("Build complete: dist/");

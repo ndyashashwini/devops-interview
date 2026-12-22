@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak, deleteTopic, groupItemsByDay } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, cryptoRandomId, topicStats, filterItems, smartMix, resetPractice, practiceStreak, deleteTopic, groupItemsByDay, notesForTopic, notesPathFor } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -236,28 +236,80 @@ function sessionCard() {
 
 function listSection(topicIds, showTopic = false) {
   const items = filterItems(data.items, { topicIds, query, filter, mode: topicMode });
-  if (!data.items.some(i => topicIds.includes(i.topicId))) {
+  const topic = topicIds.length === 1 ? topicById(topicIds[0]) : null;
+  const notesDays = topicMode === "learn" && topic && !showTopic ? notesForTopic(topic.name) : [];
+  const showNotesDays = notesDays.length && !query.trim() && filter === "all";
+  if (!data.items.some(i => topicIds.includes(i.topicId)) && !showNotesDays) {
     return `<div class="card empty"><div class="big">🌱</div><b>No points yet.</b><br>Add your first point manually. Reading + writing will help you learn.<br><br><button class="btn primary" data-action="add-item" data-topic="${topicIds[0]}">➕ Add item</button></div>`;
   }
-  if (!items.length) return `<div class="card empty"><div class="big">🔎</div>No points match this search/filter.</div>`;
+  if (!items.length && !showNotesDays) return `<div class="card empty"><div class="big">🔎</div>No points match this search/filter.</div>`;
   if (topicMode === "learn" && topicIds.length === 1 && !showTopic) {
-    const groups = groupItemsByDay(items);
-    const latestLabel = groups.filter(g => g.label !== "General / No day").at(-1)?.label;
+    const groups = groupItemsByDay(items, showNotesDays ? notesDays : []);
+    const withItems = groups.filter(g => g.items.length && g.label !== "General / No day");
+    const latestLabel = withItems.at(-1)?.label || groups[0]?.label;
     return groups.map(group => {
       const key = `${topicIds[0]}::${group.label}`;
       const topicTouched = [...openDays].some(k => k.startsWith(`${topicIds[0]}::`));
       const open = query.trim() || filter !== "all" || openDays.has(key) || (!topicTouched && group.label === latestLabel);
+      const notesPath = topic ? notesPathFor(topic.name, group.label) : "";
+      const isExtra = group.label === "Extra notes";
       return `<section class="day-group">
-        <button class="day-head" data-action="toggle-day" data-day="${esc(key)}">
-          <span>${group.label === "General / No day" ? "📌" : "📅"} <b>${esc(group.label)}</b>
-          <span class="muted small"> · ${group.items.length} point${group.items.length === 1 ? "" : "s"} · ${group.learnt} learnt</span></span>
-          <span>${open ? "⌄" : "›"}</span>
-        </button>
-        ${open ? `<div class="day-items">${group.items.map(i => itemCard(i, { showTopic })).join("")}</div>` : ""}
+        <div class="day-head">
+          <button class="day-toggle" data-action="toggle-day" data-day="${esc(key)}" aria-expanded="${open}">
+            <span>${group.label === "General / No day" ? "📌" : isExtra ? "📝" : "📅"} <b>${esc(group.label)}</b>${isExtra ? '<span class="muted small"> · teacher notes, not in recording</span>' : ""}
+            <span class="muted small"> · ${group.items.length} point${group.items.length === 1 ? "" : "s"} · ${group.learnt} learnt</span></span>
+          </button>
+          ${notesPath ? `<button class="notes-icon-btn" data-action="open-notes" data-path="${esc(notesPath)}" data-title="${esc(topic.name)} · ${esc(group.label)} notes" aria-label="Read ${esc(group.label)} notes" title="Read notes">📝</button>` : ""}
+          <button class="day-arrow" data-action="toggle-day" data-day="${esc(key)}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)}">${open ? "⌄" : "›"}</button>
+        </div>
+        ${open ? `<div class="day-items">${group.items.length ? group.items.map(i => itemCard(i, { showTopic })).join("") : `<div class="card empty small">No points added yet for ${esc(group.label)}. Tap 📝 to read notes, then ➕ Add item to add points yourself.</div>`}</div>` : ""}
       </section>`;
     }).join("");
   }
   return items.map(i => itemCard(i, { showTopic })).join("");
+}
+
+function renderMarkdown(md) {
+  const inline = text => esc(text)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  const out = [];
+  let inList = false, inCode = false, codeLines = [];
+  const closeList = () => { if (inList) { out.push("</ul>"); inList = false; } };
+  for (const raw of String(md).split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    if (line.trim().startsWith("```")) {
+      if (inCode) { out.push(`<pre><code>${esc(codeLines.join("\n"))}</code></pre>`); codeLines = []; inCode = false; }
+      else { closeList(); inCode = true; }
+      continue;
+    }
+    if (inCode) { codeLines.push(raw); continue; }
+    const heading = line.match(/^(#{1,4})\s+(.*)$/);
+    if (heading) { closeList(); const level = Math.min(heading[1].length + 1, 4); out.push(`<h${level}>${inline(heading[2])}</h${level}>`); continue; }
+    const bullet = line.match(/^\s*[-*]\s+(.*)$/);
+    if (bullet) { if (!inList) { out.push("<ul>"); inList = true; } out.push(`<li>${inline(bullet[1])}</li>`); continue; }
+    closeList();
+    if (line.trim()) out.push(`<p>${inline(line.trim())}</p>`);
+  }
+  closeList();
+  if (inCode) out.push(`<pre><code>${esc(codeLines.join("\n"))}</code></pre>`);
+  return out.join("");
+}
+
+async function openNotesModal(path, title) {
+  openModal(`<div class="row between"><h2>📝 ${esc(title)}</h2><button class="btn" data-action="close-modal">Close</button></div>
+    <p class="muted small">Reference notes from Git. Commands/points are in the list below each day.</p>
+    <div class="notes-body"><p class="muted">Loading notes…</p></div>`);
+  try {
+    const response = await fetch(`./${path}`);
+    if (!response.ok) throw new Error("not found");
+    const text = await response.text();
+    const body = modalRoot.querySelector(".notes-body");
+    if (body) body.innerHTML = renderMarkdown(text);
+  } catch {
+    const body = modalRoot.querySelector(".notes-body");
+    if (body) body.innerHTML = `<p>Notes could not be loaded. Check internet once, then try again. Notes are also in GitHub under <code>${esc(path)}</code>.</p>`;
+  }
 }
 
 function renderTopic(topicId) {
@@ -592,7 +644,7 @@ function handleAction(el) {
     const topicId = key.split("::")[0];
     if (![...openDays].some(k => k.startsWith(`${topicId}::`))) {
       // First tap: remember the currently open latest day before toggling.
-      document.querySelectorAll(".day-head").forEach(head => {
+      document.querySelectorAll(".day-arrow").forEach(head => {
         if (head.textContent.includes("⌄")) openDays.add(head.dataset.day);
       });
     }
@@ -636,6 +688,7 @@ function handleAction(el) {
     save(); render();
   }
   else if (action === "close-session") { session = null; render(); }
+  else if (action === "open-notes") openNotesModal(el.dataset.path, el.dataset.title);
   else if (action === "backup") backup();
 }
 

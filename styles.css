@@ -106,3 +106,11 @@ a{color:var(--accent-dark)}
 .topic-card-actions{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:2}
 .card-icon-btn{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--border);border-radius:50%;background:var(--card);color:var(--text);font-size:15px;cursor:pointer;box-shadow:0 4px 12px rgba(80,55,20,.10)}
 .card-icon-btn.danger{color:#b3261e}
+.day-head{gap:4px;padding:8px 10px 8px 16px}
+.day-toggle{flex:1;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:7px 0;border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.notes-icon-btn,.day-arrow{border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;border-radius:10px;padding:7px 9px;font-size:17px;line-height:1}
+.notes-icon-btn:hover,.day-arrow:hover{background:var(--surface-muted,rgba(127,127,127,.14))}
+.notes-body{line-height:1.65;overflow-wrap:anywhere}
+.notes-body h2{margin-top:18px}.notes-body h3{margin-top:16px}.notes-body h4{margin-top:13px}
+.notes-body ul{padding-left:20px}.notes-body li{margin:5px 0}
+.notes-body code{font-size:.92em}.notes-body pre{overflow:auto;padding:12px;border-radius:12px;background:rgba(127,127,127,.14)}

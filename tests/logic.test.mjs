@@ -98,3 +98,36 @@ test("old statuses migrate to yet to start, in progress, completed only", () => 
   assert.deepEqual(normaliseData(raw).topics.map(t => t.status),
     ["yet-to-start", "in-progress", "completed", "yet-to-start"]);
 });
+
+import { groupItemsByDay as groupDays, notesForTopic, notesPathFor, normaliseDayLabel } from "../logic.js";
+
+test("extra notes group is last after days, before general, and merges label variants", () => {
+  const groups = groupDays([
+    item({ id: "a", classDay: "Notes extra" }),
+    item({ id: "b", classDay: "" }),
+    item({ id: "c", classDay: "Day 7" }),
+    item({ id: "d", classDay: "extra notes" }),
+    item({ id: "e", classDay: "day 1" })
+  ]);
+  assert.deepEqual(groups.map(g => g.label), ["Day 1", "Day 7", "Extra notes", "General / No day"]);
+  assert.equal(groups[2].items.length, 2);
+  assert.equal(normaliseDayLabel("Notes extra"), "Extra notes");
+});
+
+test("notes index maps Linux and Docker days, extra last, other topics none", () => {
+  assert.deepEqual(notesForTopic("linux").map(n => n.label),
+    ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7", "Extra notes"]);
+  assert.deepEqual(notesForTopic("Docker").map(n => n.path),
+    ["notes/docker/day1.md", "notes/docker/day2.md", "notes/docker/day3.md", "notes/docker/day4.md", "notes/docker/day5.md", "notes/docker/notes-extra.md"]);
+  assert.equal(notesPathFor("LINUX", "Notes extra"), "notes/linux/notes-extra.md");
+  assert.equal(notesPathFor("AWS", "Day 1"), "");
+  assert.deepEqual(notesForTopic("Shell Script"), []);
+});
+
+test("notes day sections exist with zero items and extra notes items join smart mix", () => {
+  const groups = groupDays([], notesForTopic("Docker"));
+  assert.deepEqual(groups.map(g => g.label), ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Extra notes"]);
+  assert.ok(groups.every(g => g.items.length === 0));
+  const pool = [item({ id: "x", classDay: "Extra notes" }), item({ id: "y", classDay: "Day 1" })];
+  assert.equal(smartMix(pool, { count: "all", random: () => 0.5 }).length, 2);
+});

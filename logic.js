@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261222-4";
+export const APP_VERSION = "20261222-5";
 export const DATA_VERSION = 2;
 
 export const DEFAULT_TOPICS = [
@@ -161,17 +161,48 @@ export function deleteTopic(data, topicId) {
   return data.topics.length !== before;
 }
 
-export function groupItemsByDay(items) {
+export const NOTES_INDEX = {
+  linux: [
+    ...[1, 2, 3, 4, 5, 6, 7].map(n => ({ label: `Day ${n}`, path: `notes/linux/day${n}.md` })),
+    { label: "Extra notes", path: "notes/linux/notes-extra.md" }
+  ],
+  docker: [
+    ...[1, 2, 3, 4, 5].map(n => ({ label: `Day ${n}`, path: `notes/docker/day${n}.md` })),
+    { label: "Extra notes", path: "notes/docker/notes-extra.md" }
+  ]
+};
+
+export function notesForTopic(topicName) {
+  return NOTES_INDEX[String(topicName || "").trim().toLowerCase()] || [];
+}
+
+export function normaliseDayLabel(label) {
+  const text = String(label || "").trim();
+  if (!text) return "General / No day";
+  if (/^(notes\s*extra|extra\s*notes)$/i.test(text)) return "Extra notes";
+  const day = text.match(/^day\s*(\d+)$/i);
+  if (day) return `Day ${Number(day[1])}`;
+  return text;
+}
+
+export function notesPathFor(topicName, label) {
+  const wanted = normaliseDayLabel(label);
+  return notesForTopic(topicName).find(n => n.label === wanted)?.path || "";
+}
+
+export function groupItemsByDay(items, notesDays = []) {
   const groups = new Map();
-  for (const item of items) {
-    const label = String(item.classDay || "").trim() || "General / No day";
+  const ensure = label => {
     if (!groups.has(label)) groups.set(label, []);
-    groups.get(label).push(item);
-  }
+    return groups.get(label);
+  };
+  for (const note of notesDays) ensure(normaliseDayLabel(note.label));
+  for (const item of items) ensure(normaliseDayLabel(item.classDay)).push(item);
   const dayNumber = label => {
-    const match = label.match(/^day\s*(\d+)$/i);
+    const match = label.match(/^Day (\d+)$/);
     return match ? Number(match[1]) : null;
   };
+  const rank = label => label === "General / No day" ? 3 : label === "Extra notes" ? 2 : dayNumber(label) !== null ? 0 : 1;
   return [...groups.entries()]
     .map(([label, groupItems]) => ({
       label,
@@ -179,12 +210,10 @@ export function groupItemsByDay(items) {
       learnt: groupItems.filter(i => i.learnt).length
     }))
     .sort((a, b) => {
-      if (a.label === "General / No day") return 1;
-      if (b.label === "General / No day") return -1;
+      const ra = rank(a.label), rb = rank(b.label);
+      if (ra !== rb) return ra - rb;
       const ad = dayNumber(a.label), bd = dayNumber(b.label);
       if (ad !== null && bd !== null) return ad - bd;
-      if (ad !== null) return -1;
-      if (bd !== null) return 1;
       return a.label.localeCompare(b.label, undefined, { numeric: true });
     });
 }

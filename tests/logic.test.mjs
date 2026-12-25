@@ -361,5 +361,25 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261226-17");
+  assert.equal(APP_VERSION, "20261226-18");
+});
+
+test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  // Row rendered AND handled (v17 bug: rendered with no handler)
+  assert.ok(app.includes('data-action="toggle-notes-day"'));
+  assert.ok(app.includes('action === "toggle-notes-day"'));
+  assert.ok(app.includes('notesDay = el.dataset.day; notesPill = "learning"'));
+  assert.ok(app.includes('action === "notes-pill"'));
+  assert.ok(app.includes('action === "nav-back"') && app.includes('action === "nav-forward"'));
+  // Learning pill = current notes file content
+  assert.equal(notesVariantPath("notes/linux/day1.md", "learning"), "notes/linux/day1.md");
+  // No notes icon in Learn day rows; notes only in Notes tab
+  assert.ok(!app.includes("notes-icon-btn"), "Learn notes icon removed");
+  assert.ok(!app.includes('data-action="open-notes" data-path'), "no notes icon button");
+  // Day row tap must not become text selection
+  assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes("devops-interview-v18"));
 });

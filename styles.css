@@ -156,3 +156,7 @@ a{color:var(--accent-dark)}
 .side-arrow{position:fixed;top:45%;z-index:40;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:21px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(54,64,72,.18)}
 .side-arrow.left{left:8px}.side-arrow.right{right:8px}
 .side-arrow:disabled{opacity:.3;cursor:default}
+
+/* v18 step1 fix: Day row is a tap target, not selectable text */
+.day-head{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.notes-day-head{cursor:pointer}

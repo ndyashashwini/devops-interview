@@ -227,7 +227,7 @@ function notesTab(topic) {
       else body = `<div class="card notes-body">${renderMarkdown(notesTextCache.get(path))}</div>`;
     }
     return `<section class="day-group">
-      <div class="day-head tap-bubble" data-action="toggle-notes-day" data-day="${esc(group.label)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)} notes">
+      <div class="day-head tap-bubble notes-day-head" data-action="toggle-notes-day" data-day="${esc(group.label)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)} notes">
         <span class="day-toggle"><span>📁 <b>${esc(group.label)}</b><span class="muted small"> · ${group.items.length} point${group.items.length === 1 ? "" : "s"}</span></span></span>
         <span class="day-head-right"><span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
       </div>
@@ -383,7 +383,6 @@ function listSection(topicIds, showTopic = false) {
       const key = `${topicIds[0]}::${group.label}`;
       const topicTouched = [...openDays].some(k => k.startsWith(`${topicIds[0]}::`));
       const open = query.trim() || filter !== "all" || openDays.has(key) || (!topicTouched && group.label === latestLabel);
-      const notesPath = topic ? notesPathFor(notesSections, topic.name, group.label) : "";
       const isExtra = group.label === "Extra notes";
       return `<section class="day-group">
         <div class="day-head tap-bubble" data-action="toggle-day" data-day="${esc(key)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)}">
@@ -391,9 +390,9 @@ function listSection(topicIds, showTopic = false) {
             <span>${group.label === "General / No day" ? "📌" : isExtra ? "📝" : group.label === "Q/A questions" ? "🎙️" : "📅"} <b>${esc(group.label)}</b>${isExtra ? '<span class="muted small"> · teacher notes, not in recording</span>' : group.label === "Q/A questions" ? '<span class="muted small"> · trainer asked</span>' : ""}
             <span class="muted small"> · ${group.items.length} point${group.items.length === 1 ? "" : "s"} · ${group.learnt} learnt</span></span>
           </span>
-          <span class="day-head-right">${notesPath ? `<button class="notes-icon-btn" data-action="open-notes" data-path="${esc(notesPath)}" data-title="${esc(topic.name)} · ${esc(group.label)} notes" aria-label="Read ${esc(group.label)} notes" title="Read notes">${brandIcon("notes","brand-icon sm")}</button>` : ""}<span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
+          <span class="day-head-right"><span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
         </div>
-        ${open ? `<div class="day-items">${group.items.length ? group.items.map(i => itemCard(i, { showTopic })).join("") : `<div class="card empty small">No points yet for ${esc(group.label)}. Tap 📝 to read notes.</div>`}</div>` : ""}
+        ${open ? `<div class="day-items">${group.items.length ? group.items.map(i => itemCard(i, { showTopic })).join("") : `<div class="card empty small">No points yet for ${esc(group.label)}. Read it in the Notes tab.</div>`}</div>` : ""}
       </section>`;
     }).join("");
   }
@@ -714,10 +713,10 @@ function handleAction(el) {
   } else if (action === "refresh-app") refreshApp(el);
   else if (action === "install" && deferredInstall) {
     deferredInstall.prompt();
-  } else if (action === "home") { view = { name: "home" }; query = ""; searchOpen = false; filter = "all"; session = null; render(); }
-  else if (action === "open-topic") { view = { name: "topic", topicId: id }; query = ""; searchOpen = false; filter = "all"; session = null; render(); }
-  else if (action === "open-qa") { view = { name: "qa" }; topicMode = "practice"; query = ""; searchOpen = false; filter = "all"; render(); }
-  else if (action === "open-summary") { view = { name: "summary" }; render(); }
+  } else if (action === "home") navigate({ name: "home" });
+  else if (action === "open-topic") { topicMode = "learn"; notesDay = ""; notesPill = "learning"; navigate({ name: "topic", topicId: id }); }
+  else if (action === "open-qa") { topicMode = "practice"; navigate({ name: "qa" }); }
+  else if (action === "open-summary") navigate({ name: "summary" });
   else if (action === "edit-qa") editQaModal();
   else if (action === "close-modal") closeModal();
   else if (action === "mode") { topicMode = el.dataset.mode; session = null; render(true); }
@@ -774,6 +773,20 @@ function handleAction(el) {
     save(); render(true);
   }
   else if (action === "close-session") { session = null; render(true); }
+  else if (action === "toggle-notes-day") {
+    // Whole Day row tap opens/closes; opening defaults to Learning pill
+    // so current notes content shows immediately.
+    if (notesDay === el.dataset.day) notesDay = "";
+    else { notesDay = el.dataset.day; notesPill = "learning"; }
+    render(true);
+  }
+  else if (action === "notes-pill") { notesPill = el.dataset.pill; render(true); }
+  else if (action === "nav-back") {
+    if (navIndex > 0) { navIndex--; view = navHistory[navIndex]; session = null; render(); }
+  }
+  else if (action === "nav-forward") {
+    if (navIndex < navHistory.length - 1) { navIndex++; view = navHistory[navIndex]; session = null; render(); }
+  }
   else if (action === "open-notes") openNotesModal(el.dataset.path, el.dataset.title);
   else if (action === "backup") backup();
 }

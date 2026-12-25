@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -235,25 +235,57 @@ function notesTab(topic) {
     </section>`;
   }).join("") + personalSections(topic);
 }
-// Step 2: My doubts / My self notes below the Notes days list, separate
-// sections like Q/A. Content comes from Git (notes/doubts/<topic>.md,
-// notes/self-notes/<topic>.md) read via GitHub raw, so pushing them
-// needs no pipeline; tap Refresh app to see the latest.
-function personalSections(topic) {
-  return PERSONAL_SECTIONS.map(sec => {
-    const path = personalNotesPath(sec.id, topic.name);
-    const key = `raw:${path}`;
-    let body;
-    if (!notesTextCache.has(key) || notesTextCache.get(key) === undefined) {
-      if (!notesTextCache.has(key)) loadPersonalText(sec.id, topic.name);
-      body = `<div class="card empty small">Loading ${esc(sec.label)}…</div>`;
-    } else if (notesTextCache.get(key) === null) {
-      body = `<div class="card empty small">Nothing here yet.<br><a class="btn" href="${personalNotesAddUrl(sec.id, topic.name)}" target="_blank" rel="noopener">＋ Add in Git: ${esc(path)}</a><br><span class="muted small">Write there, push, then tap 🔄 Refresh app. No pipeline needed.</span></div>`;
-    } else {
-      body = `<div class="card notes-body">${renderMarkdown(notesTextCache.get(key))}</div>`;
-    }
-    return `<section class="day-group personal-section"><div class="day-head"><span class="day-toggle"><span>${sec.icon} <b>${esc(sec.label)}</b><span class="muted small"> · saved in Git</span></span></span></div>${body}</section>`;
+// Step 3: My doubts / My self notes below Notes days. Add inside app
+// (saved immediately in app data), edit/delete own, clear doubt tick,
+// Download for Git (<topic>.md -> notes/doubts|self-notes, no pipeline).
+// GitHub raw content merges in without duplicates.
+function personalMerged(sec, topic){
+  const path=personalNotesPath(sec.id,topic.name), key=`raw:${path}`;
+  const gitText=notesTextCache.get(key);
+  const git=typeof gitText==="string"?parsePersonalMarkdown(gitText,sec.id,topic.name):[];
+  const mine=(data.personalNotes||[]).filter(x=>x.section===sec.id&&(x.topicId===topic.id||x.topicSlug===personalDownloadName(topic.name).replace(".md","")));
+  return {entries:mergePersonalEntries(mine,git),loading:!notesTextCache.has(key)||gitText===undefined,path};
+}
+function personalSections(topic){
+  return PERSONAL_SECTIONS.map(sec=>{
+    const {entries,loading,path}=personalMerged(sec,topic);
+    if(loading && !notesTextCache.has(`raw:${path}`)) loadPersonalText(sec.id,topic.name);
+    const list=entries.length?entries.map(e=>`<div class="card personal-entry">
+      ${sec.id==="doubts"?`<button class="tick ${e.cleared?"done":""}" data-action="personal-clear" data-section="${sec.id}" data-topic="${topic.id}" data-id="${esc(e.id)}" aria-label="Clear doubt">${e.cleared?"✓":""}</button>`:""}
+      <div class="personal-text ${e.cleared?"cleared":""}">${esc(e.text).replace(/\n/g,"<br>")}<div class="muted small">${e.source==="git"?"Saved in Git":"Saved in app · download for Git to keep in Git"}${e.cleared?" · ✓ Cleared":""}</div></div>
+      ${e.source!=="git"?`<span class="row"><button class="btn" data-action="personal-edit" data-section="${sec.id}" data-topic="${topic.id}" data-id="${esc(e.id)}">✏️ Edit</button><button class="btn" data-action="personal-delete" data-section="${sec.id}" data-topic="${topic.id}" data-id="${esc(e.id)}">Delete</button></span>`:""}
+    </div>`).join(""):`<div class="card empty small">Nothing here yet. Tap ＋ Add and write in your own words.</div>`;
+    return `<section class="day-group personal-section"><div class="day-head"><span class="day-toggle"><span>${sec.icon} <b>${esc(sec.label)}</b><span class="muted small"> · ${entries.length} · saved in Git</span></span></span>
+      <span class="row"><button class="btn primary" data-action="personal-add" data-section="${sec.id}" data-topic="${topic.id}">＋ Add</button>
+      <button class="btn" data-action="personal-download" data-section="${sec.id}" data-topic="${topic.id}">⬇️ Download for Git</button></span></div>
+      ${loading?`<div class="muted small" style="margin:6px 2px">Checking Git copy…</div>`:""}${list}
+      <div class="muted small" style="margin:6px 2px">Download gives <code>${esc(personalDownloadName(topic.name))}</code> — copy into <code>${esc(path.replace(/[^/]+$/,""))}</code> in repo and push. No pipeline runs.</div></section>`;
   }).join("");
+}
+function personalModal(sectionId, topicId, entry=null){
+  const sec=PERSONAL_SECTIONS.find(x=>x.id===sectionId), topic=topicById(topicId);
+  openModal(`<h2>${sec.icon} ${entry?"Edit":"Add"} ${esc(sec.label.replace("My ","").toLowerCase())}</h2>
+    <p class="muted">${esc(topic.name)} · write in your own words. Saves in app immediately.</p>
+    <form id="personal-form" class="form"><div class="field"><label>${sectionId==="doubts"?"Your doubt":"Your note"}</label>
+    <textarea name="text" required rows="5" placeholder="${sectionId==="doubts"?"e.g. Why ^ symbol used in grep?":"e.g. ^ means start of line"}">${esc(entry?.text||"")}</textarea></div>
+    <div class="row"><button type="button" class="btn" style="flex:1" data-action="close-modal">Cancel</button>
+    <button class="btn primary" style="flex:1" type="submit">Save</button></div></form>`);
+  modalRoot.querySelector("#personal-form").addEventListener("submit",e=>{
+    e.preventDefault();
+    const text=String(new FormData(e.currentTarget).get("text")).trim(); if(!text) return;
+    if(!data.personalNotes) data.personalNotes=[];
+    if(entry){const x=data.personalNotes.find(y=>y.id===entry.id); if(x){x.text=text;x.updatedAt=new Date().toISOString();}}
+    else data.personalNotes.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),section:sectionId,topicId,topicSlug:personalDownloadName(topic.name).replace(".md",""),text,cleared:false,createdAt:new Date().toISOString(),updatedAt:""});
+    save("Saved in app ✓ Download for Git when ready"); closeModal(); render(true);
+  });
+  modalRoot.querySelector("textarea")?.focus();
+}
+function downloadPersonal(sectionId, topicId){
+  const topic=topicById(topicId), sec=PERSONAL_SECTIONS.find(x=>x.id===sectionId);
+  const {entries}=personalMerged(sec,topic);
+  const blob=new Blob([personalMarkdown(sectionId,topic.name,entries)],{type:"text/markdown"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=personalDownloadName(topic.name); a.click(); URL.revokeObjectURL(a.href);
+  toast(`Downloaded ${a.download} ✓ Copy to notes/${sec.folder}/ and push — no pipeline`);
 }
 async function loadPersonalText(sectionId, topicName) {
   const key = `raw:${personalNotesPath(sectionId, topicName)}`;
@@ -816,6 +848,20 @@ function handleAction(el) {
   else if (action === "nav-forward") {
     if (navIndex < navHistory.length - 1) { navIndex++; view = navHistory[navIndex]; session = null; render(); }
   }
+  else if (action === "personal-add") personalModal(el.dataset.section, el.dataset.topic);
+  else if (action === "personal-edit") { const e=(data.personalNotes||[]).find(x=>x.id===id); if(e) personalModal(el.dataset.section, el.dataset.topic, e); }
+  else if (action === "personal-delete") confirmModal("Delete this?", "Only this app-saved entry will delete. Git copy, if pushed, stays in Git.", "Yes, delete", () => { data.personalNotes=(data.personalNotes||[]).filter(x=>x.id!==id); save("Deleted ✓"); render(true); });
+  else if (action === "personal-clear") {
+    let e=(data.personalNotes||[]).find(x=>x.id===id);
+    if(!e){ // Git doubt: app copy with cleared tick overrides Git in merge
+      const topic=topicById(el.dataset.topic), sec=PERSONAL_SECTIONS.find(x=>x.id===el.dataset.section);
+      const g=personalMerged(sec,topic).entries.find(x=>x.id===id); if(!g) return;
+      e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),section:sec.id,topicId:topic.id,topicSlug:personalDownloadName(topic.name).replace(".md",""),text:g.text,cleared:false,createdAt:new Date().toISOString(),updatedAt:""};
+      data.personalNotes=[...(data.personalNotes||[]),e];
+    }
+    e.cleared=!e.cleared; e.updatedAt=new Date().toISOString(); save(e.cleared?"Doubt cleared ✓":"Doubt open again"); render(true);
+  }
+  else if (action === "personal-download") downloadPersonal(el.dataset.section, el.dataset.topic);
   else if (action === "open-notes") openNotesModal(el.dataset.path, el.dataset.title);
   else if (action === "backup") backup();
 }

@@ -160,3 +160,5 @@ a{color:var(--accent-dark)}
 /* v18 step1 fix: Day row is a tap target, not selectable text */
 .day-head{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .notes-day-head{cursor:pointer}
+
+.personal-entry{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.personal-text{flex:1;line-height:1.55;overflow-wrap:anywhere}.personal-text.cleared{opacity:.65;text-decoration:line-through}.personal-section .day-head{flex-wrap:wrap;gap:8px}

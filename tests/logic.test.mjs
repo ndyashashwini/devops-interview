@@ -361,7 +361,7 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261226-19");
+  assert.equal(APP_VERSION, "20261226-20");
 });
 
 test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
@@ -381,7 +381,7 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v19"));
+  assert.ok(sw.includes("devops-interview-v20"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -416,5 +416,27 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
   // Build excludes reserved folders from topic scan
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes("isReservedNotesFolder"));
-  assert.equal(APP_VERSION, "20261226-19");
+  assert.equal(APP_VERSION, "20261226-20");
+});
+
+
+test("v20 step3: add doubt/self in app, merge, download markdown", async () => {
+  const logic = await import("../logic.js");
+  const git = logic.parsePersonalMarkdown("# ❓ My doubts — Linux\n- [ ] Why ^ in grep?\n- [x] chmod doubt\n  second line\n", "doubts", "Linux");
+  assert.equal(git.length, 2); assert.equal(git[0].cleared, false); assert.equal(git[1].cleared, true);
+  assert.ok(git[1].text.includes("second line"));
+  const appEntries = [{id:"a1",section:"doubts",topicId:"linux",text:"why  ^ in grep?",cleared:true,source:"app"}];
+  const merged = logic.mergePersonalEntries(appEntries, git);
+  assert.equal(merged.length, 2, "duplicate app+Git merged once");
+  assert.equal(merged[0].cleared, true, "app cleared tick wins");
+  const md = logic.personalMarkdown("doubts", "Linux", merged);
+  assert.ok(md.includes("- [x] why  ^ in grep?") && md.includes("- [x] chmod doubt"));
+  assert.equal(logic.personalDownloadName("Shell Script"), "shell-script.md");
+  const data = logic.normaliseData({personalNotes:[{id:"x",section:"self-notes",topicId:"linux",text:"^ start of line"}]});
+  assert.equal(data.personalNotes.length, 1);
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  for (const a of ["personal-add","personal-edit","personal-delete","personal-clear","personal-download"])
+    assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
+  assert.ok(app.includes("Download for Git"));
+  assert.equal(APP_VERSION, "20261226-20");
 });

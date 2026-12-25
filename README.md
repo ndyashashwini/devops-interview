@@ -129,3 +129,11 @@ Practice icon changed from workout to 🧠 brain (learning + memorising) everywh
 - Course topic proper icons: Azure, Python, YAML, Helm, Argo CD, Prometheus, Grafana (Terraform already); notes folders auto-create cards with proper icon/name.
 - App icon: blue DevOps infinity loop on dark background (PWA 192/512 maskable, favicon, apple-touch, header). No target icon.
 - Code-only package, no notes/.
+
+
+## Version 20261226-20 — Step 3 add doubt / self note in app
+- Notes tab → below days: ❓ My doubts / ✍️ My self notes → ＋ Add, write own words, Save (immediate in app data, in Backup).
+- Edit/Delete own app entries; round tick clears a doubt (✓ Cleared).
+- ⬇️ Download for Git gives `<topic>.md` (e.g. linux.md) ready to copy into `notes/doubts/` or `notes/self-notes/` and push. Doubts/self-notes push runs NO pipeline; tap Refresh app after push.
+- App-saved + GitHub copy merge without duplicates.
+- Code-only package, no notes/ folder.

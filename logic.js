@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261226-19";
+export const APP_VERSION = "20261226-20";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -52,6 +52,7 @@ export function createEmptyData() {
     qa: { topicIds: ["linux", "docker", "aws"], mainTopicId: "linux", date: "" },
     practiceHistory: [],
     seededState: {},
+    personalNotes: [],
     hiddenAutoTopics: []
   };
 }
@@ -90,6 +91,10 @@ export function normaliseData(raw) {
     lastPractisedAt: i.lastPractisedAt || "",
     createdAt: i.createdAt || ""
   })) : [];
+  const personalNotes = Array.isArray(raw.personalNotes) ? raw.personalNotes.filter(x=>x && ["doubts","self-notes"].includes(x.section) && String(x.text||"").trim()).map(x=>({
+    id:String(x.id||cryptoRandomId()), section:x.section, topicId:String(x.topicId||""), topicSlug:slugify(x.topicSlug||x.topicId||""),
+    text:String(x.text).trim(), cleared:Boolean(x.cleared), createdAt:x.createdAt||"", updatedAt:x.updatedAt||""
+  })) : [];
   const qaTopicIds = Array.isArray(raw.qa?.topicIds)
     ? raw.qa.topicIds.filter(id => topicIds.has(id))
     : base.qa.topicIds.filter(id => topicIds.has(id));
@@ -103,6 +108,7 @@ export function normaliseData(raw) {
       date: String(raw.qa?.date || "")
     },
     practiceHistory: Array.isArray(raw.practiceHistory) ? raw.practiceHistory : [],
+    personalNotes,
     seededState: (raw.seededState && typeof raw.seededState === "object" && !Array.isArray(raw.seededState)) ? raw.seededState : {},
     hiddenAutoTopics: Array.isArray(raw.hiddenAutoTopics)
       ? [...new Set(raw.hiddenAutoTopics.map(x => slugify(x)).filter(Boolean))]
@@ -308,6 +314,44 @@ export function personalNotesAddUrl(sectionId, topicName) {
   if (!sec || !topicName) return "";
   return `https://github.com/${GITHUB_REPO}/new/main/notes/${sec.folder}?filename=${slugify(topicName)}.md`;
 }
+
+// Step 3 (v20): add doubt/self note inside app. App-saved entries live in
+// data.personalNotes (immediate, included in backup); Download for Git
+// makes <topic>.md for notes/doubts/ or notes/self-notes/. GitHub raw
+// content is parsed and merged without duplicates (app copy wins, so a
+// cleared tick in app overrides the older Git copy of same text).
+export function personalEntryKey(text){return String(text||"").trim().toLowerCase().replace(/\s+/g," ");}
+export function parsePersonalMarkdown(text, sectionId, topicName){
+  const out=[]; let cur=null;
+  for(const line of String(text||"").split(/\r?\n/)){
+    const m=line.match(/^\s*[-*]\s+(?:\[([ xX])\]\s*)?(.*\S)\s*$/);
+    if(m){cur={id:`git:${sectionId}:${slugify(topicName)}:${out.length}`,section:sectionId,topicSlug:slugify(topicName),text:m[2].trim(),cleared:/x/i.test(m[1]||""),source:"git"};out.push(cur);}
+    else if(cur && /^\s{2,}\S/.test(line)){cur.text+="\n"+line.trim();}
+    else if(line.trim() && !line.trim().startsWith("#")){cur=null;}
+  }
+  return out.filter(x=>x.text);
+}
+export function mergePersonalEntries(appEntries, gitEntries){
+  const seen=new Map();
+  for(const e of [...(appEntries||[]),...(gitEntries||[])]){
+    const k=personalEntryKey(e.text); if(!k||seen.has(k)) continue;
+    seen.set(k,{...e,source:e.source||"app"});
+  }
+  return [...seen.values()];
+}
+export function personalMarkdown(sectionId, topicName, entries){
+  const sec=PERSONAL_SECTIONS.find(x=>x.id===sectionId);
+  const title=sec?`${sec.icon} ${sec.label}`:sectionId;
+  const lines=[`# ${title} — ${topicName}`,""];
+  for(const e of entries||[]){
+    const parts=String(e.text||"").trim().split(/\r?\n/); if(!parts[0]) continue;
+    lines.push(sectionId==="doubts"?`- [${e.cleared?"x":" "}] ${parts[0]}`:`- ${parts[0]}`);
+    for(const p of parts.slice(1)) lines.push(`  ${p}`);
+  }
+  return lines.join("\n")+"\n";
+}
+export function personalDownloadName(topicName){return `${slugify(topicName)}.md`;}
+
 export function notesVariantPath(learningPath, pillId) {
   if (!learningPath) return "";
   if (pillId === "learning") return learningPath;

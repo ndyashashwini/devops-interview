@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261222-15";
+export const APP_VERSION = "20261226-17";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -267,6 +267,21 @@ export function parseNotesMarkdown(md, { topicFolder = "", classDay = "" } = {})
 export function notesSectionsForTopic(sections, topicName) {
   const folder = slugify(topicName);
   return (sections || []).filter(sec => slugify(sec.topicFolder) === folder);
+}
+
+// Step 1 (v17): Notes tab pills inside a day.
+// Notes = detailed, Revision = summary cute fast glance,
+// Learning = learning points (current notes-icon content).
+export const NOTES_PILLS = [
+  { id: "notes", label: "Notes", hint: "detailed" },
+  { id: "revision", label: "Revision", hint: "summary cute" },
+  { id: "learning", label: "Learning", hint: "learning points" }
+];
+export const TOPIC_TABS = ["practice", "learn", "notes"];
+export function notesVariantPath(learningPath, pillId) {
+  if (!learningPath) return "";
+  if (pillId === "learning") return learningPath;
+  return learningPath.replace(/([^/]+)\.md$/, `${pillId}-$1.md`);
 }
 
 export function notesPathFor(sections, topicName, label) {

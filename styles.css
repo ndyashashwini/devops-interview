@@ -147,3 +147,12 @@ a{color:var(--accent-dark)}
 .topic-icon{display:flex;justify-content:center}
 .icon-choice .brand-icon{width:1.9rem;height:1.9rem}
 .notes-icon-btn .brand-icon{width:1.25rem;height:1.25rem}
+
+/* v17 step 1: Notes pills + floating side arrows */
+.notes-pills{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+.notes-pill{border:0;border-radius:24px;padding:12px 8px;font-weight:900;color:#fff;cursor:pointer;opacity:.55}
+.notes-pill.notes{background:#5db9f5}.notes-pill.revision{background:#ff9ecb}.notes-pill.learning{background:#7ed491}
+.notes-pill.active{opacity:1;box-shadow:0 4px 14px rgba(54,64,72,.22)}
+.side-arrow{position:fixed;top:45%;z-index:40;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:21px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(54,64,72,.18)}
+.side-arrow.left{left:8px}.side-arrow.right{right:8px}
+.side-arrow:disabled{opacity:.3;cursor:default}

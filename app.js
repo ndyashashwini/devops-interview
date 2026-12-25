@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -16,6 +16,11 @@ let session = null;
 let notesSections = [];
 let notesState = "loading"; // loading | ready | failed (offline fallback shows saved topics)
 let deferredInstall = null;
+let notesDay = "";        // open day inside Notes tab
+let notesPill = "learning";
+const notesTextCache = new Map(); // path -> text | null (null = not added yet)
+let navHistory = [{ name: "home" }];
+let navIndex = 0;
 
 const app = document.querySelector("#app");
 const modalRoot = document.querySelector("#modal-root");
@@ -132,6 +137,18 @@ function headerButtons() {
   </div>`;
 }
 
+function navigate(next) {
+  navHistory = navHistory.slice(0, navIndex + 1);
+  navHistory.push(next); navIndex++;
+  view = next; query = ""; searchOpen = false; filter = "all"; session = null;
+  render();
+}
+function sideArrows() {
+  if (view.name === "home") return "";
+  return `<button class="side-arrow left" data-action="nav-back" aria-label="Back" ${navIndex <= 0 ? "disabled" : ""}>←</button>
+  <button class="side-arrow right" data-action="nav-forward" aria-label="Forward" ${navIndex >= navHistory.length - 1 ? "disabled" : ""}>→</button>`;
+}
+
 function renderHome() {
   const qaTopics = shownTopics().filter(t => data.qa.topicIds.includes(t.id));
   const qaItems = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
@@ -184,11 +201,47 @@ function renderHome() {
   bindCommon();
 }
 
-function modeSwitch() {
+function modeSwitch(includeNotes = true) {
   return `<div class="switch" role="tablist">
-    <button class="${topicMode === "learn" ? "active" : ""}" data-action="mode" data-mode="learn">${brandIcon("learn","brand-icon sm")} Learn</button>
     <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">${brandIcon("brain","brand-icon sm")} Practice</button>
+    <button class="${topicMode === "learn" ? "active" : ""}" data-action="mode" data-mode="learn">${brandIcon("learn","brand-icon sm")} Learn</button>
+    ${includeNotes ? `<button class="${topicMode === "notes" ? "active" : ""}" data-action="mode" data-mode="notes">${brandIcon("notes","brand-icon sm")} Notes</button>` : ""}
   </div>`;
+}
+
+function notesTab(topic) {
+  const items = allItems().filter(i => i.topicId === topic.id);
+  const notesDays = notesSectionsForTopic(notesSections, topic.name);
+  const groups = groupItemsByDay(items, notesDays);
+  if (!groups.length) return `<div class="card empty"><div class="big">📝</div>No notes days yet. Push notes in GitHub, then tap 🔄 Refresh app.</div>`;
+  return groups.map(group => {
+    const open = notesDay === group.label;
+    const learningPath = notesPathFor(notesSections, topic.name, group.label);
+    let body = "";
+    if (open) {
+      const path = notesVariantPath(learningPath, notesPill);
+      const pill = NOTES_PILLS.find(x => x.id === notesPill);
+      if (!path) body = `<div class="card empty small">Not added yet.</div>`;
+      else if (!notesTextCache.has(path) || notesTextCache.get(path) === undefined) { if (!notesTextCache.has(path)) loadNotesText(path); body = `<div class="card empty small">Loading ${esc(pill.label)}…</div>`; }
+      else if (notesTextCache.get(path) === null) body = `<div class="card empty small">${notesPill === "notes" ? "📚 Detailed notes" : "🎨 Revision summary cute notes"} coming soon / not added yet for ${esc(group.label)}.</div>`;
+      else body = `<div class="card notes-body">${renderMarkdown(notesTextCache.get(path))}</div>`;
+    }
+    return `<section class="day-group">
+      <div class="day-head tap-bubble" data-action="toggle-notes-day" data-day="${esc(group.label)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)} notes">
+        <span class="day-toggle"><span>📁 <b>${esc(group.label)}</b><span class="muted small"> · ${group.items.length} point${group.items.length === 1 ? "" : "s"}</span></span></span>
+        <span class="day-head-right"><span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
+      </div>
+      ${open ? `<div class="notes-pills">${NOTES_PILLS.map(x => `<button class="notes-pill ${x.id} ${notesPill === x.id ? "active" : ""}" data-action="notes-pill" data-pill="${x.id}">${x.label}</button>`).join("")}</div>${body}` : ""}
+    </section>`;
+  }).join("");
+}
+async function loadNotesText(path) {
+  notesTextCache.set(path, undefined);
+  try {
+    const r = await fetch(`./${path}`);
+    notesTextCache.set(path, r.ok ? await r.text() : null);
+  } catch { notesTextCache.set(path, null); }
+  if (topicMode === "notes") render(true);
 }
 function filterChips() {
   const chips = [
@@ -395,7 +448,8 @@ function renderTopic(topicId) {
   if (!topic || (notesState === "ready" && !shownTopics().some(t => t.id === topicId))) { view = { name: "home" }; return renderHome(); }
   const s = topicStats(allItems(), topicId);
   app.innerHTML = `<main class="wrap">
-    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
+    <div class="row" style="justify-content:flex-end">${headerButtons()}</div>
+    ${sideArrows()}
     <div class="row between" style="margin-top:18px;align-items:flex-start">
       <div><h1 class="page-title">${topicIcon(topic,"brand-icon lg")} ${esc(topic.name)}</h1>
       <p class="muted">${statusText(topic)} · ${s.learnt} / ${s.total} learnt · ${s.practised} practised today · ❓ ${s.doubts} doubts</p></div>
@@ -404,10 +458,11 @@ function renderTopic(topicId) {
       </div>
     </div>
     ${modeSwitch()}
+    ${topicMode === "notes" ? notesTab(topic) : `
     ${topicMode === "practice" ? practiceControls([topicId]) + sessionCard() : ""}
     <div style="margin-bottom:4px"><b>${topicMode === "learn" ? brandIcon("learn","brand-icon sm") + " Learn list" : "☰ Quick glance list"}</b></div>
     ${filterChips()}
-    ${listSection([topicId])}
+    ${listSection([topicId])}`}
   </main>`;
   bindCommon();
 }
@@ -416,11 +471,12 @@ function renderQa() {
   const topics = shownTopics().filter(t => data.qa.topicIds.includes(t.id));
   const pool = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
   app.innerHTML = `<main class="wrap">
-    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
+    <div class="row" style="justify-content:flex-end">${headerButtons()}</div>
+    ${sideArrows()}
     <div style="margin-top:18px"><h1 class="page-title">${brandIcon("devops","brand-icon lg")} Interview Q/A Prep</h1>
     <p class="muted">${topics.map(t => `${topicIcon(t,"brand-icon sm")} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ")}${data.qa.date ? " · " + esc(data.qa.date) : ""} · ${pool.length} points</p></div>
     <div class="row"><button class="btn" data-action="edit-qa">✏️ Edit topics</button></div>
-    ${modeSwitch()}
+    ${modeSwitch(false)}
     ${topicMode === "practice" ? practiceControls(data.qa.topicIds, data.qa.mainTopicId) + sessionCard() : ""}
     ${filterChips()}
     ${listSection(data.qa.topicIds, true)}
@@ -434,7 +490,8 @@ function renderSummary() {
   const practised = allItems().filter(i => i.practisedToday).length;
   const doubts = allItems().filter(i => i.confidence === "doubt").length;
   app.innerHTML = `<main class="wrap">
-    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
+    <div class="row" style="justify-content:flex-end">${headerButtons()}</div>
+    ${sideArrows()}
     <h1 class="page-title" style="margin-top:18px">${brandIcon("summary","brand-icon lg")} Summary</h1>
     <p class="muted">Your progress across all topics.</p>
     <section class="summary-grid">

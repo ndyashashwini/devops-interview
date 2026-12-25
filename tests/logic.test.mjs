@@ -199,7 +199,7 @@ test("all day sections closed by default", () => {
   assert.equal(defaultOpenDayLabel([]), "");
 });
 
-import { syncAutoTopics, visibleTopics, refreshUrl, prettyTopicName, defaultStatusForFolder } from "../logic.js";
+import { syncAutoTopics, visibleTopics, refreshUrl, prettyTopicName, defaultStatusForFolder, APP_VERSION, TOPIC_TABS, NOTES_PILLS, notesVariantPath } from "../logic.js";
 
 const NOTES_SECTIONS = [
   { topicFolder: "linux", label: "Day 1", path: "notes/linux/day1.md", points: [] },
@@ -347,4 +347,19 @@ test("v15 course icons and blue DevOps infinity app icon", () => {
   assert.equal(byName["Azure"], "brand:azure");
   assert.equal(byName["Argo CD"], "brand:argocd");
   assert.equal(byName["Grafana"], "brand:grafana");
+});
+
+test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
+  assert.deepEqual(TOPIC_TABS, ["practice", "learn", "notes"]);
+  assert.deepEqual(NOTES_PILLS.map(p => p.label), ["Notes", "Revision", "Learning"]);
+  assert.equal(notesVariantPath("notes/linux/day7.md", "learning"), "notes/linux/day7.md");
+  assert.equal(notesVariantPath("notes/linux/day7.md", "notes"), "notes/linux/notes-day7.md");
+  assert.equal(notesVariantPath("notes/linux/day7.md", "revision"), "notes/linux/revision-day7.md");
+  assert.equal(notesVariantPath("", "notes"), "");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.ok(!app.includes("‹ Back"), "top Back removed");
+  assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
+  assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
+  assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
+  assert.equal(APP_VERSION, "20261226-17");
 });

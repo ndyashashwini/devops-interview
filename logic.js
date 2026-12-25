@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261226-18";
+export const APP_VERSION = "20261226-19";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -278,6 +278,36 @@ export const NOTES_PILLS = [
   { id: "learning", label: "Learning", hint: "learning points" }
 ];
 export const TOPIC_TABS = ["practice", "learn", "notes"];
+
+// Step 2 (v19): 5 folders inside notes/. These are NOT topics and must
+// never auto-create topic cards or points.
+export const RESERVED_NOTES_FOLDERS = ["notes", "revision", "learning", "doubts", "self-notes"];
+export function isReservedNotesFolder(folder) {
+  return RESERVED_NOTES_FOLDERS.includes(slugify(folder));
+}
+// My doubts / My self notes live in Git, below the Notes days list.
+// One file per topic: notes/doubts/<topic>.md, notes/self-notes/<topic>.md
+// Read straight from GitHub raw so a doubts/self-notes push shows after
+// Refresh with NO pipeline run.
+export const PERSONAL_SECTIONS = [
+  { id: "doubts", label: "My doubts", icon: "❓", folder: "doubts" },
+  { id: "self-notes", label: "My self notes", icon: "✍️", folder: "self-notes" }
+];
+export const GITHUB_REPO = "ndyashashwini/devops-interview";
+export function personalNotesPath(sectionId, topicName) {
+  const sec = PERSONAL_SECTIONS.find(x => x.id === sectionId);
+  if (!sec || !topicName) return "";
+  return `notes/${sec.folder}/${slugify(topicName)}.md`;
+}
+export function personalNotesRawUrl(sectionId, topicName) {
+  const path = personalNotesPath(sectionId, topicName);
+  return path ? `https://raw.githubusercontent.com/${GITHUB_REPO}/main/${path}` : "";
+}
+export function personalNotesAddUrl(sectionId, topicName) {
+  const sec = PERSONAL_SECTIONS.find(x => x.id === sectionId);
+  if (!sec || !topicName) return "";
+  return `https://github.com/${GITHUB_REPO}/new/main/notes/${sec.folder}?filename=${slugify(topicName)}.md`;
+}
 export function notesVariantPath(learningPath, pillId) {
   if (!learningPath) return "";
   if (pillId === "learning") return learningPath;
@@ -394,7 +424,7 @@ export function defaultStatusForFolder(folder) {
 // (data kept in backup). sections == null means notes not loaded yet.
 export function notesFolders(sections) {
   const order = ["linux", "shell-script", "docker", "git", "jenkins", "aws", "azure", "kubernetes", "terraform", "python", "yaml", "helm", "argo-cd", "argocd", "prometheus", "grafana", "github", "devops", "ci-cd"];
-  return [...new Set((sections || []).map(sec => slugify(sec.topicFolder)).filter(Boolean))]
+  return [...new Set((sections || []).map(sec => slugify(sec.topicFolder)).filter(f => f && !isReservedNotesFolder(f)))]
     .sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)) || a.localeCompare(b));
 }
 

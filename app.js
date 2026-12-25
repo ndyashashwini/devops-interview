@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -213,7 +213,7 @@ function notesTab(topic) {
   const items = allItems().filter(i => i.topicId === topic.id);
   const notesDays = notesSectionsForTopic(notesSections, topic.name);
   const groups = groupItemsByDay(items, notesDays);
-  if (!groups.length) return `<div class="card empty"><div class="big">📝</div>No notes days yet. Push notes in GitHub, then tap 🔄 Refresh app.</div>`;
+  if (!groups.length) return `<div class="card empty"><div class="big">📝</div>No notes days yet. Push notes in GitHub, then tap 🔄 Refresh app.</div>` + personalSections(topic);
   return groups.map(group => {
     const open = notesDay === group.label;
     const learningPath = notesPathFor(notesSections, topic.name, group.label);
@@ -233,7 +233,36 @@ function notesTab(topic) {
       </div>
       ${open ? `<div class="notes-pills">${NOTES_PILLS.map(x => `<button class="notes-pill ${x.id} ${notesPill === x.id ? "active" : ""}" data-action="notes-pill" data-pill="${x.id}">${x.label}</button>`).join("")}</div>${body}` : ""}
     </section>`;
+  }).join("") + personalSections(topic);
+}
+// Step 2: My doubts / My self notes below the Notes days list, separate
+// sections like Q/A. Content comes from Git (notes/doubts/<topic>.md,
+// notes/self-notes/<topic>.md) read via GitHub raw, so pushing them
+// needs no pipeline; tap Refresh app to see the latest.
+function personalSections(topic) {
+  return PERSONAL_SECTIONS.map(sec => {
+    const path = personalNotesPath(sec.id, topic.name);
+    const key = `raw:${path}`;
+    let body;
+    if (!notesTextCache.has(key) || notesTextCache.get(key) === undefined) {
+      if (!notesTextCache.has(key)) loadPersonalText(sec.id, topic.name);
+      body = `<div class="card empty small">Loading ${esc(sec.label)}…</div>`;
+    } else if (notesTextCache.get(key) === null) {
+      body = `<div class="card empty small">Nothing here yet.<br><a class="btn" href="${personalNotesAddUrl(sec.id, topic.name)}" target="_blank" rel="noopener">＋ Add in Git: ${esc(path)}</a><br><span class="muted small">Write there, push, then tap 🔄 Refresh app. No pipeline needed.</span></div>`;
+    } else {
+      body = `<div class="card notes-body">${renderMarkdown(notesTextCache.get(key))}</div>`;
+    }
+    return `<section class="day-group personal-section"><div class="day-head"><span class="day-toggle"><span>${sec.icon} <b>${esc(sec.label)}</b><span class="muted small"> · saved in Git</span></span></span></div>${body}</section>`;
   }).join("");
+}
+async function loadPersonalText(sectionId, topicName) {
+  const key = `raw:${personalNotesPath(sectionId, topicName)}`;
+  notesTextCache.set(key, undefined);
+  try {
+    const r = await fetch(personalNotesRawUrl(sectionId, topicName), { cache: "no-store" });
+    notesTextCache.set(key, r.ok ? await r.text() : null);
+  } catch { notesTextCache.set(key, null); }
+  if (topicMode === "notes") render(true);
 }
 async function loadNotesText(path) {
   notesTextCache.set(path, undefined);

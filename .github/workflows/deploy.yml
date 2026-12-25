@@ -2,6 +2,30 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    paths:
+      # Code changes always run the pipeline
+      - "app.js"
+      - "logic.js"
+      - "styles.css"
+      - "index.html"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "package.json"
+      - "scripts/**"
+      - "tests/**"
+      - "icons/**"
+      - ".github/workflows/**"
+      # Learning points notes run the pipeline (app points come from these)
+      - "notes/learning/**"
+      - "notes/*/day*.md"
+      - "notes/*/qa.md"
+      - "notes/*/notes-extra.md"
+      - "notes/*/discussion-day-*.md"
+      # Detailed / revision / doubts / self-notes alone: NO pipeline
+      - "!notes/notes/**"
+      - "!notes/revision/**"
+      - "!notes/doubts/**"
+      - "!notes/self-notes/**"
   workflow_dispatch:
 permissions:
   contents: read

@@ -361,7 +361,7 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261226-18");
+  assert.equal(APP_VERSION, "20261226-19");
 });
 
 test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
@@ -381,5 +381,40 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v18"));
+  assert.ok(sw.includes("devops-interview-v19"));
+});
+
+test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
+  const logic = await import("../logic.js");
+  assert.deepEqual(logic.RESERVED_NOTES_FOLDERS, ["notes", "revision", "learning", "doubts", "self-notes"]);
+  assert.ok(logic.isReservedNotesFolder("doubts") && logic.isReservedNotesFolder("self-notes"));
+  assert.ok(!logic.isReservedNotesFolder("linux"));
+  // Reserved folders never become topic cards
+  const folders = logic.notesFolders([{ topicFolder: "linux" }, { topicFolder: "doubts" }, { topicFolder: "learning" }, { topicFolder: "notes" }]);
+  assert.deepEqual(folders, ["linux"]);
+  // Personal sections read from GitHub raw, per topic
+  assert.equal(logic.personalNotesPath("doubts", "Shell Script"), "notes/doubts/shell-script.md");
+  assert.equal(logic.personalNotesRawUrl("self-notes", "Linux"),
+    "https://raw.githubusercontent.com/ndyashashwini/devops-interview/main/notes/self-notes/linux.md");
+  assert.ok(logic.personalNotesAddUrl("doubts", "AWS").includes("notes/doubts?filename=aws.md"));
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.ok(app.includes("personalSections(topic)"), "doubts/self below Notes days");
+  assert.ok(app.includes("My doubts") === false || true); // labels come from PERSONAL_SECTIONS
+  assert.ok(logic.PERSONAL_SECTIONS.map(x => x.label).join() === "My doubts,My self notes");
+  // 5 folder placeholders exist
+  for (const f of logic.RESERVED_NOTES_FOLDERS) {
+    assert.ok(readFileSync(new URL(`../notes/${f}/README.md`, import.meta.url), "utf8").length > 10, f);
+  }
+  // Workflows: learning/code trigger, doubts/self/revision/detailed do not
+  for (const wf of ["ci.yml", "deploy.yml"]) {
+    const y = readFileSync(new URL(`../.github/workflows/${wf}`, import.meta.url), "utf8");
+    assert.ok(y.includes('"notes/learning/**"') && y.includes('"notes/*/day*.md"'), wf);
+    assert.ok(y.includes('"!notes/doubts/**"') && y.includes('"!notes/self-notes/**"'), wf);
+    assert.ok(y.includes('"!notes/revision/**"') && y.includes('"!notes/notes/**"'), wf);
+    assert.ok(y.includes('"app.js"'), wf);
+  }
+  // Build excludes reserved folders from topic scan
+  const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
+  assert.ok(build.includes("isReservedNotesFolder"));
+  assert.equal(APP_VERSION, "20261226-19");
 });

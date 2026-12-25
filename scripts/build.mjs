@@ -1,12 +1,12 @@
 import { cp, mkdir, rm, readdir, readFile, writeFile } from "node:fs/promises";
-import { parseNotesMarkdown, sectionLabelForFile } from "../logic.js";
+import { parseNotesMarkdown, sectionLabelForFile, isReservedNotesFolder } from "../logic.js";
 
 // Scan notes/<topic>/*.md and generate notes-data.json so the app
 // auto-creates day sections + points. Push a new notes file -> pipeline
 // rebuilds -> app updates. No code change needed for new days/topics.
 const sections = [];
 let topicFolders = [];
-try { topicFolders = (await readdir("notes", { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name).sort(); } catch {}
+try { topicFolders = (await readdir("notes", { withFileTypes: true })).filter(d => d.isDirectory() && !isReservedNotesFolder(d.name)).map(d => d.name).sort(); } catch {} // 5 reserved folders are not topics
 for (const topicFolder of topicFolders) {
   const files = (await readdir(`notes/${topicFolder}`)).filter(f => f.endsWith(".md")).sort();
   for (const file of files) {

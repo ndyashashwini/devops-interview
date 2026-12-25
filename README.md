@@ -137,3 +137,9 @@ Practice icon changed from workout to 🧠 brain (learning + memorising) everywh
 - ⬇️ Download for Git gives `<topic>.md` (e.g. linux.md) ready to copy into `notes/doubts/` or `notes/self-notes/` and push. Doubts/self-notes push runs NO pipeline; tap Refresh app after push.
 - App-saved + GitHub copy merge without duplicates.
 - Code-only package, no notes/ folder.
+
+## Version 20261226-21 — Step 4 highlight + add my point
+- Notes tab: tap a line in Notes/Revision/Learning content → yellow highlight, saved in app data (in Backup); tap again removes. Highlights list in My self notes and included in its Download for Git file.
+- Learn tab: ＋ Add my point (name/one-line/answer/example), edit/delete own only; class points unchanged, no delete. My points come in Practice Smart mix.
+- ⬇️ Download my points for Git gives `<topic>-my-points.md` ready to copy into `notes/learning/` and push.
+- Code-only package, no notes/ folder.

@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, isHighlighted, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -19,6 +19,7 @@ let deferredInstall = null;
 let notesDay = "";        // open day inside Notes tab
 let notesPill = "learning";
 const notesTextCache = new Map(); // path -> text | null (null = not added yet)
+const highlightLines = new Map(); // hl id -> {text,path,day,pill,topicId,topicSlug}
 let navHistory = [{ name: "home" }];
 let navIndex = 0;
 
@@ -224,7 +225,7 @@ function notesTab(topic) {
       if (!path) body = `<div class="card empty small">Not added yet.</div>`;
       else if (!notesTextCache.has(path) || notesTextCache.get(path) === undefined) { if (!notesTextCache.has(path)) loadNotesText(path); body = `<div class="card empty small">Loading ${esc(pill.label)}…</div>`; }
       else if (notesTextCache.get(path) === null) body = `<div class="card empty small">${notesPill === "notes" ? "📚 Detailed notes" : "🎨 Revision summary cute notes"} coming soon / not added yet for ${esc(group.label)}.</div>`;
-      else body = `<div class="card notes-body">${renderMarkdown(notesTextCache.get(path))}</div>`;
+      else body = `<div class="muted small" style="margin:4px 2px 8px">🖍️ Tap a line to highlight yellow. Tap again to remove. Highlights show in My self notes below.</div><div class="card notes-body">${renderMarkdown(notesTextCache.get(path), { topic, day: group.label, pill: notesPill, path })}</div>`;
     }
     return `<section class="day-group">
       <div class="day-head tap-bubble notes-day-head" data-action="toggle-notes-day" data-day="${esc(group.label)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)} notes">
@@ -255,10 +256,13 @@ function personalSections(topic){
       <div class="personal-text ${e.cleared?"cleared":""}">${esc(e.text).replace(/\n/g,"<br>")}<div class="muted small">${e.source==="git"?"Saved in Git":"Saved in app · download for Git to keep in Git"}${e.cleared?" · ✓ Cleared":""}</div></div>
       ${e.source!=="git"?`<span class="row"><button class="btn" data-action="personal-edit" data-section="${sec.id}" data-topic="${topic.id}" data-id="${esc(e.id)}">✏️ Edit</button><button class="btn" data-action="personal-delete" data-section="${sec.id}" data-topic="${topic.id}" data-id="${esc(e.id)}">Delete</button></span>`:""}
     </div>`).join(""):`<div class="card empty small">Nothing here yet. Tap ＋ Add and write in your own words.</div>`;
+    const highlights = sec.id === "self-notes" ? highlightsForTopic(data, topic) : [];
+    const highlightList = highlights.length ? `<div class="muted small" style="margin:10px 2px 4px"><b>🖍️ Highlights (${highlights.length})</b> · included in Download for Git</div>` +
+      highlights.map(h => `<div class="card personal-entry highlight-entry"><div class="personal-text"><mark class="hl-mark">${esc(h.text)}</mark><div class="muted small">${esc(h.day)}${h.pill ? " · " + esc(h.pill) : ""} · Saved in app</div></div><button class="btn" data-action="highlight-remove" data-id="${esc(h.id)}">Remove</button></div>`).join("") : "";
     return `<section class="day-group personal-section"><div class="day-head"><span class="day-toggle"><span>${sec.icon} <b>${esc(sec.label)}</b><span class="muted small"> · ${entries.length} · saved in Git</span></span></span>
       <span class="row"><button class="btn primary" data-action="personal-add" data-section="${sec.id}" data-topic="${topic.id}">＋ Add</button>
       <button class="btn" data-action="personal-download" data-section="${sec.id}" data-topic="${topic.id}">⬇️ Download for Git</button></span></div>
-      ${loading?`<div class="muted small" style="margin:6px 2px">Checking Git copy…</div>`:""}${list}
+      ${loading?`<div class="muted small" style="margin:6px 2px">Checking Git copy…</div>`:""}${list}${highlightList}
       <div class="muted small" style="margin:6px 2px">Download gives <code>${esc(personalDownloadName(topic.name))}</code> — copy into <code>${esc(path.replace(/[^/]+$/,""))}</code> in repo and push. No pipeline runs.</div></section>`;
   }).join("");
 }
@@ -283,7 +287,7 @@ function personalModal(sectionId, topicId, entry=null){
 function downloadPersonal(sectionId, topicId){
   const topic=topicById(topicId), sec=PERSONAL_SECTIONS.find(x=>x.id===sectionId);
   const {entries}=personalMerged(sec,topic);
-  const blob=new Blob([personalMarkdown(sectionId,topic.name,entries)],{type:"text/markdown"});
+  const blob=new Blob([personalMarkdown(sectionId,topic.name,entries,sectionId==="self-notes"?highlightsForTopic(data,topic):[])],{type:"text/markdown"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=personalDownloadName(topic.name); a.click(); URL.revokeObjectURL(a.href);
   toast(`Downloaded ${a.download} ✓ Copy to notes/${sec.folder}/ and push — no pipeline`);
 }
@@ -350,6 +354,7 @@ function itemCard(item, { showTopic = false } = {}) {
     <div class="item-head">
       <button class="tick ${done ? "done" : ""}" data-action="tick" data-id="${item.id}" aria-label="Tick ${esc(item.name)}">${done ? "✓" : ""}</button>
       <span class="item-name">${esc(item.name)}</span>
+      ${isOwnPoint(item) ? '<span class="badge">✍️ My point</span>' : ""}
       ${item.mustKnow ? '<span class="badge">⭐ Must know</span>' : ""}
       ${askedBadge(item)}
       ${item.confidence === "doubt" ? '<span class="badge">❓ Doubt</span>' : ""}
@@ -368,7 +373,8 @@ function itemCard(item, { showTopic = false } = {}) {
       <div class="row" style="margin-top:11px">
         <button class="btn" data-action="asked-plus" data-id="${item.id}">+1 Asked today</button>
         <button class="btn" data-action="edit-item" data-id="${item.id}">✏️ Edit</button>
-        <span class="muted small">${item.seeded ? "📝 From notes file in Git" : "✍️ Added by you earlier"}</span>
+        ${isOwnPoint(item) ? `<button class="btn" data-action="delete-item" data-id="${item.id}">Delete my point</button>` : ""}
+        <span class="muted small">${item.seeded ? "📝 From notes file in Git · class point, no delete" : isOwnPoint(item) ? "✍️ My point · saved in app, download for Git in Learn" : "✍️ Added by you earlier"}</span>
       </div>
     </div>` : ""}
   </article>`;
@@ -460,12 +466,21 @@ function listSection(topicIds, showTopic = false) {
   return items.map(i => itemCard(i, { showTopic })).join("");
 }
 
-function renderMarkdown(md) {
+function renderMarkdown(md, hlCtx = null) {
   const inline = text => esc(text)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
   const out = [];
   let inList = false, inCode = false, codeLines = [];
+  const plain = t => String(t).replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
+  const hl = (tag, text, inner) => {
+    if (!hlCtx || !plain(text)) return `<${tag}>${inner}</${tag}>`;
+    const entry = { text: plain(text), path: hlCtx.path, day: hlCtx.day, pill: hlCtx.pill, topicId: hlCtx.topic.id, topicSlug: hlCtx.topic.name };
+    const id = highlightId(entry.path, entry.text);
+    highlightLines.set(id, entry);
+    const on = isHighlighted(data, entry.path, entry.text);
+    return `<${tag} class="hl-line ${on ? "highlighted" : ""}" data-action="toggle-highlight" data-id="${id}" title="Tap to ${on ? "remove highlight" : "highlight"}">${inner}</${tag}>`;
+  };
   const closeList = () => { if (inList) { out.push("</ul>"); inList = false; } };
   for (const raw of String(md).split(/\r?\n/)) {
     const line = raw.trimEnd();
@@ -476,11 +491,11 @@ function renderMarkdown(md) {
     }
     if (inCode) { codeLines.push(raw); continue; }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
-    if (heading) { closeList(); const level = Math.min(heading[1].length + 1, 4); out.push(`<h${level}>${inline(heading[2])}</h${level}>`); continue; }
+    if (heading) { closeList(); const level = Math.min(heading[1].length + 1, 4); out.push(hl(`h${level}`, heading[2], inline(heading[2]))); continue; }
     const bullet = line.match(/^\s*[-*]\s+(.*)$/);
-    if (bullet) { if (!inList) { out.push("<ul>"); inList = true; } out.push(`<li>${inline(bullet[1])}</li>`); continue; }
+    if (bullet) { if (!inList) { out.push("<ul>"); inList = true; } out.push(hl("li", bullet[1], inline(bullet[1]))); continue; }
     closeList();
-    if (line.trim()) out.push(`<p>${inline(line.trim())}</p>`);
+    if (line.trim()) out.push(hl("p", line.trim(), inline(line.trim())));
   }
   closeList();
   if (inCode) out.push(`<pre><code>${esc(codeLines.join("\n"))}</code></pre>`);
@@ -520,6 +535,7 @@ function renderTopic(topicId) {
     ${modeSwitch()}
     ${topicMode === "notes" ? notesTab(topic) : `
     ${topicMode === "practice" ? practiceControls([topicId]) + sessionCard() : ""}
+    ${topicMode === "learn" ? `<div class="row" style="margin-bottom:10px"><button class="btn primary" data-action="add-my-point" data-topic="${topic.id}">＋ Add my point</button>${data.items.some(i => i.topicId === topic.id && i.own) ? `<button class="btn" data-action="download-my-points" data-topic="${topic.id}">⬇️ Download my points for Git</button>` : ""}<span class="muted small">Your own point, like ^ symbol. Class points unchanged.</span></div>` : ""}
     <div style="margin-bottom:4px"><b>${topicMode === "learn" ? brandIcon("learn","brand-icon sm") + " Learn list" : "☰ Quick glance list"}</b></div>
     ${filterChips()}
     ${listSection([topicId])}`}
@@ -639,11 +655,11 @@ function editQaModal() {
   });
 }
 
-function itemModal(topicId, item) {
-  const isEdit = true;
-  const v = item;
-  openModal(`<h2>✏️ Edit item</h2>
-    <p class="muted">Only name + one-line meaning are compulsory. Fill other boxes slowly.</p>
+function itemModal(topicId, item = null) {
+  const isEdit = Boolean(item);
+  const v = item || { topicId, classDay: "My points", name: "", meaning: "", question: "", answer: "", usedFor: "", variations: "", example: "", followUp: "", source: "Added by me", sourceMark: "notes", mustKnow: false, askedCount: 0 };
+  openModal(`<h2>${isEdit ? "✏️ Edit item" : "＋ Add my point"}</h2>
+    <p class="muted">${isEdit ? "Only name + one-line meaning are compulsory. Fill other boxes slowly." : "Your own point, like ^ symbol. Name + one-line only compulsory. It will come in Practice Smart mix also."}</p>
     <form id="item-form" class="form">
       <div class="field"><label>Topic</label><select name="topicId">${shownTopics().map(t => `<option value="${t.id}" ${t.id === v.topicId ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div>
       <div class="field"><label>📅 Class day</label><input name="classDay" value="${esc(v.classDay || "")}" placeholder="Day 1 / Day 2 / 22 Dec"></div>
@@ -671,7 +687,7 @@ function itemModal(topicId, item) {
       </div>
       <label class="checkline"><input type="checkbox" name="mustKnow" ${v.mustKnow ? "checked" : ""}> ⭐ Must know</label>
       <div class="row"><button type="button" class="btn" style="flex:1" data-action="close-modal">Cancel</button>
-      <button class="btn primary" style="flex:1" type="submit">Save changes</button></div>
+      <button class="btn primary" style="flex:1" type="submit">${isEdit ? "Save changes" : "Save my point"}</button></div>
     </form>`);
   let asked = v.askedCount;
   const out = modalRoot.querySelector("#asked-out");
@@ -688,6 +704,16 @@ function itemModal(topicId, item) {
       source: String(fd.get("source")).trim(), sourceMark: String(fd.get("sourceMark")),
       mustKnow: fd.get("mustKnow") === "on", askedCount: asked
     };
+    if (!isEdit) {
+      const mine = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), ...values,
+        classDay: values.classDay || "My points", source: values.source || "Added by me",
+        own: true, learnt: false, practisedToday: false, confidence: "", lastPractisedAt: "",
+        createdAt: new Date().toISOString() };
+      data.items.push(mine);
+      openDays.add(`${mine.topicId}::${mine.classDay}`);
+      save("My point saved in app ✓ Download for Git in Learn when ready");
+      closeModal(); view = { name: "topic", topicId: mine.topicId }; topicMode = "learn"; render(true); return;
+    }
     if (isEdit && item.seeded) {
       updateItem(item, { askedCount: values.askedCount, mustKnow: values.mustKnow });
       save("Asked count / Must know saved ✓ (notes text updates from Git)");
@@ -707,6 +733,16 @@ function confirmModal(title, message, confirmLabel, onConfirm) {
     <div class="row" style="margin-top:18px"><button class="btn" style="flex:1" data-action="close-modal">Cancel</button>
     <button class="btn primary" style="flex:1" id="confirm-yes">${esc(confirmLabel)}</button></div>`);
   modalRoot.querySelector("#confirm-yes").onclick = () => { closeModal(); onConfirm(); };
+}
+
+function downloadMyPoints(topicId) {
+  const topic = topicById(topicId);
+  const mine = data.items.filter(i => i.topicId === topicId && i.own);
+  if (!mine.length) return toast("No my points yet — tap ＋ Add my point first");
+  const blob = new Blob([myPointsMarkdown(topic.name, mine)], { type: "text/markdown" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = myPointsDownloadName(topic.name); a.click(); URL.revokeObjectURL(a.href);
+  toast(`Downloaded ${a.download} ✓ Copy to notes/learning/ and push`);
 }
 
 function backup() {
@@ -862,6 +898,24 @@ function handleAction(el) {
     e.cleared=!e.cleared; e.updatedAt=new Date().toISOString(); save(e.cleared?"Doubt cleared ✓":"Doubt open again"); render(true);
   }
   else if (action === "personal-download") downloadPersonal(el.dataset.section, el.dataset.topic);
+  else if (action === "toggle-highlight") {
+    if (window.getSelection?.().toString().trim()) return; // selecting text, not tapping
+    const entry = highlightLines.get(id); if (!entry) return;
+    const on = toggleHighlight(data, entry);
+    save(on ? "🖍️ Highlighted ✓ Saved in app" : "Highlight removed"); render(true);
+  }
+  else if (action === "highlight-remove") {
+    data.highlights = (data.highlights || []).filter(x => x.id !== id);
+    save("Highlight removed"); render(true);
+  }
+  else if (action === "add-my-point") itemModal(el.dataset.topic, null);
+  else if (action === "download-my-points") downloadMyPoints(el.dataset.topic);
+  else if (action === "delete-item" && item && isOwnPoint(item)) {
+    confirmModal("Delete my point?", "Only your own point will delete. Class points will not be touched.", "Yes, delete", () => {
+      data.items = data.items.filter(i => i.id !== item.id); openItems.delete(item.id);
+      save("My point deleted ✓"); render(true);
+    });
+  }
   else if (action === "open-notes") openNotesModal(el.dataset.path, el.dataset.title);
   else if (action === "backup") backup();
 }

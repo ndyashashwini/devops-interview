@@ -162,3 +162,9 @@ a{color:var(--accent-dark)}
 .notes-day-head{cursor:pointer}
 
 .personal-entry{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.personal-text{flex:1;line-height:1.55;overflow-wrap:anywhere}.personal-text.cleared{opacity:.65;text-decoration:line-through}.personal-section .day-head{flex-wrap:wrap;gap:8px}
+
+/* v21 step4: highlight line + my point */
+.hl-line{cursor:pointer;border-radius:6px;padding:1px 3px;margin-left:-3px;-webkit-tap-highlight-color:transparent}
+.hl-line:hover{background:rgba(255,235,59,.35)}
+.hl-line.highlighted{background:#fff176;color:#26323c;box-shadow:0 0 0 2px #fff176}
+.hl-mark{background:#fff176;color:#26323c;border-radius:4px;padding:1px 3px}

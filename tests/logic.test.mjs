@@ -267,7 +267,9 @@ test("refresh URL cache-busts same page; no More topics/delete/add UI in app", (
   assert.ok(app.includes("🔄 Refresh app"));
   assert.ok(app.includes("Refreshing…"));
   assert.ok(!app.includes("More topics"));
-  assert.ok(!app.includes("delete-topic") && !app.includes("delete-item") && !app.includes("🗑"));
+  assert.ok(!app.includes("delete-topic") && !app.includes("🗑"));
+  // v21 step4: delete exists ONLY for own point, class points no delete
+  assert.ok(app.includes('action === "delete-item" && item && isOwnPoint(item)'));
   assert.ok(!app.includes('data-action="add-item"'));
   assert.ok(app.includes("caches.delete") && app.includes("unregister"));
   assert.ok(!app.includes("localStorage.clear") && !app.includes("localStorage.removeItem(STORAGE_KEY)"));
@@ -361,7 +363,7 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261226-20");
+  assert.equal(APP_VERSION, "20261226-21");
 });
 
 test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
@@ -381,7 +383,7 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v20"));
+  assert.ok(sw.includes("devops-interview-v21"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -416,7 +418,7 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
   // Build excludes reserved folders from topic scan
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes("isReservedNotesFolder"));
-  assert.equal(APP_VERSION, "20261226-20");
+  assert.equal(APP_VERSION, "20261226-21");
 });
 
 
@@ -438,5 +440,57 @@ test("v20 step3: add doubt/self in app, merge, download markdown", async () => {
   for (const a of ["personal-add","personal-edit","personal-delete","personal-clear","personal-download"])
     assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
   assert.ok(app.includes("Download for Git"));
-  assert.equal(APP_VERSION, "20261226-20");
+  assert.equal(APP_VERSION, "20261226-21");
+});
+
+test("v21 step4: highlight toggle, self-notes download, add own point", async () => {
+  const logic = await import("../logic.js");
+  const data = logic.createEmptyData();
+  const entry = { topicId: "linux", topicSlug: "Linux", day: "Day 1", pill: "learning",
+    path: "notes/linux/day1.md", text: "^ means start of line" };
+  assert.equal(logic.toggleHighlight(data, entry), true);
+  assert.ok(logic.isHighlighted(data, entry.path, entry.text));
+  assert.equal(logic.highlightsForTopic(data, { id: "linux", name: "Linux" }).length, 1);
+  // highlights included in self-notes download, and do not parse back as notes
+  const md = logic.personalMarkdown("self-notes", "Linux",
+    [{ text: "my note" }], logic.highlightsForTopic(data, { id: "linux", name: "Linux" }));
+  assert.ok(md.includes("## 🖍️ Highlights") && md.includes("- 🖍️ ^ means start of line (Day 1 · learning)"));
+  assert.deepEqual(logic.parsePersonalMarkdown(md, "self-notes", "Linux").map(x => x.text), ["my note"]);
+  // tap again removes
+  assert.equal(logic.toggleHighlight(data, entry), false);
+  assert.equal(data.highlights.length, 0);
+  // highlights + own flag survive normalise/backup round-trip
+  logic.toggleHighlight(data, entry);
+  data.items.push({ id: "mine1", topicId: "linux", classDay: "My points", name: "^ symbol",
+    meaning: "Start of line", question: "What does ^ mean in grep?", answer: "Start of line.",
+    example: "grep ^root /etc/passwd", own: true, mustKnow: true, askedCount: 0 });
+  const restored = logic.normaliseData(JSON.parse(JSON.stringify(data)));
+  assert.equal(restored.highlights.length, 1);
+  assert.equal(restored.items[0].own, true);
+  // own point included in Practice Smart mix pool
+  const mix = logic.smartMix(restored.items, { count: "all", random: () => 0.5 });
+  assert.ok(mix.some(i => i.id === "mine1"), "own point in Smart mix");
+  // own point not hidden by a seeded point with same name/day; class point not own
+  const sections = [{ topicFolder: "linux", label: "My points", path: "notes/linux/x.md",
+    points: [{ id: "seed:linux/my-points/symbol", name: "^ symbol", classDay: "My points",
+      meaning: "seeded", question: "", answer: "", example: "", mustKnow: false, askedCount: 0, seeded: true }] }];
+  const merged = logic.mergeSeededItems(restored, sections);
+  assert.ok(merged.some(i => i.id === "mine1") && merged.some(i => i.seeded));
+  assert.ok(logic.isOwnPoint(restored.items[0]));
+  assert.ok(!logic.isOwnPoint(merged.find(i => i.seeded)), "class point not deletable own");
+  // learning file download format parses back as points
+  assert.equal(logic.myPointsDownloadName("Shell Script"), "shell-script-my-points.md");
+  const learningMd = logic.myPointsMarkdown("Linux", restored.items);
+  const parsed = logic.parseNotesMarkdown(learningMd, { topicFolder: "linux", classDay: "My points" });
+  assert.equal(parsed.length, 1); assert.equal(parsed[0].name, "^ symbol");
+  assert.equal(parsed[0].meaning, "Start of line");
+  // app wiring: every new action rendered AND handled
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  for (const a of ["toggle-highlight", "highlight-remove", "add-my-point", "download-my-points", "delete-item"])
+    assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
+  assert.ok(app.includes("＋ Add my point") && app.includes("isOwnPoint(item)"));
+  assert.ok(app.includes("notes/learning/"), "download copy instruction");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.ok(css.includes(".hl-line.highlighted") && css.includes("#fff176"), "yellow highlight");
+  assert.equal(APP_VERSION, "20261226-21");
 });

@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261226-20";
+export const APP_VERSION = "20261226-21";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -53,6 +53,7 @@ export function createEmptyData() {
     practiceHistory: [],
     seededState: {},
     personalNotes: [],
+    highlights: [],
     hiddenAutoTopics: []
   };
 }
@@ -89,11 +90,16 @@ export function normaliseData(raw) {
     practisedToday: Boolean(i.practisedToday),
     confidence: ["confident", "doubt", ""].includes(i.confidence) ? i.confidence : "",
     lastPractisedAt: i.lastPractisedAt || "",
-    createdAt: i.createdAt || ""
+    createdAt: i.createdAt || "",
+    own: Boolean(i.own)
   })) : [];
   const personalNotes = Array.isArray(raw.personalNotes) ? raw.personalNotes.filter(x=>x && ["doubts","self-notes"].includes(x.section) && String(x.text||"").trim()).map(x=>({
     id:String(x.id||cryptoRandomId()), section:x.section, topicId:String(x.topicId||""), topicSlug:slugify(x.topicSlug||x.topicId||""),
     text:String(x.text).trim(), cleared:Boolean(x.cleared), createdAt:x.createdAt||"", updatedAt:x.updatedAt||""
+  })) : [];
+  const highlights = Array.isArray(raw.highlights) ? raw.highlights.filter(x=>x && String(x.text||"").trim()).map(x=>({
+    id:String(x.id||highlightId(x.path||"",x.text)), topicId:String(x.topicId||""), topicSlug:slugify(x.topicSlug||x.topicId||""),
+    day:String(x.day||""), pill:String(x.pill||""), path:String(x.path||""), text:String(x.text).trim(), createdAt:x.createdAt||""
   })) : [];
   const qaTopicIds = Array.isArray(raw.qa?.topicIds)
     ? raw.qa.topicIds.filter(id => topicIds.has(id))
@@ -109,6 +115,7 @@ export function normaliseData(raw) {
     },
     practiceHistory: Array.isArray(raw.practiceHistory) ? raw.practiceHistory : [],
     personalNotes,
+    highlights,
     seededState: (raw.seededState && typeof raw.seededState === "object" && !Array.isArray(raw.seededState)) ? raw.seededState : {},
     hiddenAutoTopics: Array.isArray(raw.hiddenAutoTopics)
       ? [...new Set(raw.hiddenAutoTopics.map(x => slugify(x)).filter(Boolean))]
@@ -322,8 +329,10 @@ export function personalNotesAddUrl(sectionId, topicName) {
 // cleared tick in app overrides the older Git copy of same text).
 export function personalEntryKey(text){return String(text||"").trim().toLowerCase().replace(/\s+/g," ");}
 export function parsePersonalMarkdown(text, sectionId, topicName){
-  const out=[]; let cur=null;
+  const out=[]; let cur=null; let inHighlights=false;
   for(const line of String(text||"").split(/\r?\n/)){
+    if(/^#{1,4}\s+/.test(line)){ inHighlights=/highlight/i.test(line); cur=null; continue; }
+    if(inHighlights) continue;
     const m=line.match(/^\s*[-*]\s+(?:\[([ xX])\]\s*)?(.*\S)\s*$/);
     if(m){cur={id:`git:${sectionId}:${slugify(topicName)}:${out.length}`,section:sectionId,topicSlug:slugify(topicName),text:m[2].trim(),cleared:/x/i.test(m[1]||""),source:"git"};out.push(cur);}
     else if(cur && /^\s{2,}\S/.test(line)){cur.text+="\n"+line.trim();}
@@ -339,7 +348,7 @@ export function mergePersonalEntries(appEntries, gitEntries){
   }
   return [...seen.values()];
 }
-export function personalMarkdown(sectionId, topicName, entries){
+export function personalMarkdown(sectionId, topicName, entries, highlights=[]){
   const sec=PERSONAL_SECTIONS.find(x=>x.id===sectionId);
   const title=sec?`${sec.icon} ${sec.label}`:sectionId;
   const lines=[`# ${title} — ${topicName}`,""];
@@ -348,9 +357,63 @@ export function personalMarkdown(sectionId, topicName, entries){
     lines.push(sectionId==="doubts"?`- [${e.cleared?"x":" "}] ${parts[0]}`:`- ${parts[0]}`);
     for(const p of parts.slice(1)) lines.push(`  ${p}`);
   }
+  if(sectionId==="self-notes" && (highlights||[]).length){
+    lines.push("", "## 🖍️ Highlights", "");
+    for(const h of highlights) lines.push(`- 🖍️ ${String(h.text||"").trim()}${h.day?` (${h.day}${h.pill?` · ${h.pill}`:""})`:""}`);
+  }
   return lines.join("\n")+"\n";
 }
 export function personalDownloadName(topicName){return `${slugify(topicName)}.md`;}
+
+
+// Step 4 (v21): highlight important line + add own point.
+// Highlights: tap a line in Notes/Learning content -> yellow, saved in
+// app data (data.highlights, in Backup), tap again removes. Listed in
+// My self notes and included in its Download for Git file.
+// Own points: added in Learn, edit/delete own only (class/seeded points
+// unchanged, no delete), included in Practice Smart mix, saved in app +
+// Download for Git learning file notes/learning/<topic>-my-points.md.
+export function highlightId(path, text){
+  const raw=`${path||""}|${String(text||"").trim().toLowerCase().replace(/\s+/g," ")}`;
+  let h=5381; for(let i=0;i<raw.length;i++) h=((h<<5)+h+raw.charCodeAt(i))>>>0;
+  return `hl:${h.toString(36)}`;
+}
+export function toggleHighlight(data, entry){
+  if(!Array.isArray(data.highlights)) data.highlights=[];
+  const id=highlightId(entry.path, entry.text);
+  const at=data.highlights.findIndex(x=>x.id===id);
+  if(at>=0){ data.highlights.splice(at,1); return false; }
+  data.highlights.push({id, topicId:entry.topicId||"", topicSlug:slugify(entry.topicSlug||entry.topicId||""),
+    day:entry.day||"", pill:entry.pill||"", path:entry.path||"", text:String(entry.text||"").trim(),
+    createdAt:new Date().toISOString()});
+  return true;
+}
+export function isHighlighted(data, path, text){
+  return (data.highlights||[]).some(x=>x.id===highlightId(path,text));
+}
+export function highlightsForTopic(data, topic){
+  const slug=slugify(topic?.name||topic||"");
+  return (data.highlights||[]).filter(x=>x.topicId===topic?.id || x.topicSlug===slug);
+}
+export function isOwnPoint(item){ return Boolean(item && item.own && !item.seeded); }
+export function myPointsDownloadName(topicName){ return `${slugify(topicName)}-my-points.md`; }
+export function myPointsMarkdown(topicName, items){
+  const lines=[`# ${topicName} My Points — Learning List`,"",
+    `Topic: ${topicName} · Class day: My points · Added by me in app`,""];
+  (items||[]).forEach((item,i)=>{
+    lines.push(`## ${i+1}. ${item.name}`);
+    if(item.meaning) lines.push(`- One-line: ${item.meaning}`);
+    if(item.question) lines.push(`- Interview Q: ${item.question}`);
+    if(item.answer) lines.push(`- Speak answer: ${item.answer}`);
+    if(item.usedFor) lines.push(`- Used for: ${item.usedFor}`);
+    if(item.variations) lines.push(`- Variations: ${item.variations}`);
+    if(item.example) lines.push(`- Example (mine): ${item.example}`);
+    if(item.followUp) lines.push(`- Follow-up: ${item.followUp}`);
+    lines.push(`- Must know: ${item.mustKnow?"Yes":"No"} · Asked: ${item.askedCount||0} · 📍 Added by me`);
+    lines.push("");
+  });
+  return lines.join("\n");
+}
 
 export function notesVariantPath(learningPath, pillId) {
   if (!learningPath) return "";
@@ -378,7 +441,7 @@ export function mergeSeededItems(data, sections) {
     if (!topic) continue;
     for (const point of sec.points || []) {
       const dup = manualByKey.get(`${topic.id}|${normaliseDayLabel(point.classDay)}|${slugify(point.name)}`);
-      if (dup) hiddenManualIds.add(dup.id);
+      if (dup && !dup.own) hiddenManualIds.add(dup.id); // own point always shows
       const st = state[point.id] || {};
       const fallback = dup || {};
       seeded.push({

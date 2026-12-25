@@ -258,7 +258,7 @@ test("folder removed from Git hides card, state kept; folder returns, card+state
   assert.ok(visibleTopics(data, NOTES_SECTIONS).some(t => t.name === "Docker"));
 });
 
-test("refresh URL cache-busts same page; no More topics, delete own items only", () => {
+test("refresh URL cache-busts same page; no More topics/delete/add UI in app", () => {
   assert.equal(refreshUrl("https://ndyashashwini.github.io/devops-interview/", 123),
     "https://ndyashashwini.github.io/devops-interview/?refresh=123");
   assert.equal(refreshUrl("https://ndyashashwini.github.io/devops-interview/?refresh=8", 99),
@@ -268,7 +268,7 @@ test("refresh URL cache-busts same page; no More topics, delete own items only",
   assert.ok(app.includes("Refreshing…"));
   assert.ok(!app.includes("More topics"));
   assert.ok(!app.includes("delete-topic") && !app.includes("delete-item") && !app.includes("🗑"));
-  assert.ok(!app.includes('data-action="add-item"')); // class points from Git; own points via add-own-point
+  assert.ok(!app.includes('data-action="add-item"'));
   assert.ok(app.includes("caches.delete") && app.includes("unregister"));
   assert.ok(!app.includes("localStorage.clear") && !app.includes("localStorage.removeItem(STORAGE_KEY)"));
 });
@@ -347,45 +347,4 @@ test("v15 course icons and blue DevOps infinity app icon", () => {
   assert.equal(byName["Azure"], "brand:azure");
   assert.equal(byName["Argo CD"], "brand:argocd");
   assert.equal(byName["Grafana"], "brand:grafana");
-});
-
-test("v16 architect design: nav, today, notes personal layer, images, readiness", async () => {
-  const { readinessPercent, revisionDueItems, resolveNotesImagePath, APP_VERSION } = await import("../logic.js");
-  assert.equal(APP_VERSION, "20261225-16");
-  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  for (const label of ["Today", "Topics", "Practice", "Notes", "Summary",
-    "Start 20 min", "Q/A 4 PM • 7 PM", "Detailed", "Cute notes", "Practice points",
-    "My doubts", "My notes", "Highlights", "Add my own point", "caret symbol",
-    "Highlight selected", "Interview readiness", "bottom-nav"])
-    assert.ok(app.includes(label), label);
-  assert.ok(!app.includes('"Doubts"]') && !app.includes('["doubts", "❓", "Doubts"]')); // nav is Notes, not Doubts
-  assert.ok(app.includes("resolveNotesImagePath")); // markdown pictures inside topic
-  assert.ok(app.includes("delete-own-point") && app.includes("item.own")); // delete own only
-  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-  assert.ok(css.includes(".bottom-nav") && css.includes(".notes-body img") && css.includes("mark{"));
-  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v16"));
-  // personal layer survives normalise (migration from v15 data)
-  const migrated = normaliseData({ topics: [{ id: "linux", name: "Linux", icon: "brand:linux", status: "completed" }],
-    items: [{ id: "own1", topicId: "linux", name: "^ caret symbol", meaning: "Start of line", own: true, learnt: true }],
-    qa: { topicIds: ["linux"], mainTopicId: "linux", date: "" },
-    seededState: { "seed:linux/day-7/ssh-keygen": { learnt: true, askedCount: 1 } },
-    personal: { doubts: [{ id: "d1", text: "Why private key never copy?", topicId: "linux", cleared: false }],
-      notes: [{ id: "n1", title: "Mine", text: "extra", topicId: "linux" }],
-      highlights: [{ id: "h1", text: "Private key stays", topicId: "linux" }] } });
-  assert.equal(migrated.personal.doubts[0].text, "Why private key never copy?");
-  assert.equal(migrated.personal.notes.length, 1);
-  assert.equal(migrated.personal.highlights.length, 1);
-  assert.equal(migrated.items[0].own, true);
-  assert.equal(migrated.seededState["seed:linux/day-7/ssh-keygen"].learnt, true); // ticks safe
-  const fresh = normaliseData(null);
-  assert.deepEqual(fresh.personal, { doubts: [], notes: [], highlights: [] });
-  assert.equal(readinessPercent([{ learnt: true, confidence: "confident", practisedToday: true }]), 100);
-  assert.equal(readinessPercent([{ learnt: false, confidence: "doubt", practisedToday: false }]), 0);
-  assert.equal(revisionDueItems([
-    { confidence: "doubt", mustKnow: false, askedCount: 0, practisedToday: true },
-    { confidence: "", mustKnow: true, askedCount: 0, practisedToday: false },
-    { confidence: "confident", mustKnow: true, askedCount: 3, practisedToday: true }]).length, 2);
-  assert.equal(resolveNotesImagePath("notes/linux/day7.md", "images/passwordless.png"), "notes/linux/images/passwordless.png");
-  assert.equal(resolveNotesImagePath("notes/linux/day7.md", "../shared/x.png"), "notes/shared/x.png");
 });

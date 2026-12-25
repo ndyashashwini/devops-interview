@@ -147,3 +147,31 @@ a{color:var(--accent-dark)}
 .topic-icon{display:flex;justify-content:center}
 .icon-choice .brand-icon{width:1.9rem;height:1.9rem}
 .notes-icon-btn .brand-icon{width:1.25rem;height:1.25rem}
+
+/* v16 architect design */
+.wrap{padding-bottom:110px}
+.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(920px,100%);display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--border);z-index:40;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.bottom-nav button{border:0;background:transparent;color:var(--muted);font-weight:900;font-size:12px;display:grid;gap:2px;justify-items:center;padding:7px 2px;border-radius:14px}
+.bottom-nav button span{font-size:20px;line-height:1}
+.bottom-nav button.active{background:var(--soft);color:var(--accent-dark)}
+#toast{bottom:92px}
+.today-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+@media(max-width:560px){.today-grid{grid-template-columns:1fr}}
+.today-card p{margin:8px 0;line-height:1.55}
+.big-num{font-size:30px;font-weight:900}
+.start-btn{font-size:19px;padding:16px;margin:4px 0 12px}
+.mode-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.mode-card{display:grid;gap:4px;text-align:center;color:var(--text)}
+.mode-card span{color:var(--muted);font-size:13px}
+.cute-card{background:linear-gradient(160deg,var(--surface),var(--soft))}
+.cute-steps{display:grid;gap:10px;margin:14px 0}
+.cute-step{display:flex;gap:11px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;line-height:1.5}
+.cute-step>span{font-size:20px}
+.notes-body img{max-width:100%;height:auto;border-radius:16px;display:block;margin:12px auto;box-shadow:var(--shadow)}
+.notes-body blockquote{margin:12px 0;padding:12px 14px;border-left:5px solid var(--accent);background:var(--soft);border-radius:0 14px 14px 0;line-height:1.65}
+mark{background:#ffe58a;color:#26323c;border-radius:5px;padding:1px 4px}
+.readiness-card{display:flex;gap:18px;align-items:center;margin:16px 0}
+.readiness-ring{--pct:0;width:104px;height:104px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--pct)*1%),var(--surface2) 0);position:relative}
+.readiness-ring::before{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--surface)}
+.readiness-ring b{position:relative;font-size:24px}
+@media(max-width:560px){.brand h1{font-size:25px}.topbar{flex-wrap:wrap}.refresh-btn{font-size:13px}}

@@ -1,5 +1,5 @@
-export const APP_VERSION = "20261222-15";
-export const DATA_VERSION = 2;
+export const APP_VERSION = "20261225-16";
+export const DATA_VERSION = 3;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
 // inline SVG in app.js (no external files, works offline).
@@ -52,7 +52,8 @@ export function createEmptyData() {
     qa: { topicIds: ["linux", "docker", "aws"], mainTopicId: "linux", date: "" },
     practiceHistory: [],
     seededState: {},
-    hiddenAutoTopics: []
+    hiddenAutoTopics: [],
+    personal: { doubts: [], notes: [], highlights: [] }
   };
 }
 
@@ -88,7 +89,8 @@ export function normaliseData(raw) {
     practisedToday: Boolean(i.practisedToday),
     confidence: ["confident", "doubt", ""].includes(i.confidence) ? i.confidence : "",
     lastPractisedAt: i.lastPractisedAt || "",
-    createdAt: i.createdAt || ""
+    createdAt: i.createdAt || "",
+    own: Boolean(i.own)
   })) : [];
   const qaTopicIds = Array.isArray(raw.qa?.topicIds)
     ? raw.qa.topicIds.filter(id => topicIds.has(id))
@@ -106,13 +108,51 @@ export function normaliseData(raw) {
     seededState: (raw.seededState && typeof raw.seededState === "object" && !Array.isArray(raw.seededState)) ? raw.seededState : {},
     hiddenAutoTopics: Array.isArray(raw.hiddenAutoTopics)
       ? [...new Set(raw.hiddenAutoTopics.map(x => slugify(x)).filter(Boolean))]
-      : []
+      : [],
+    personal: normalisePersonal(raw.personal)
   };
 }
 
 export function cryptoRandomId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+export function normalisePersonal(raw) {
+  const list = (value, fields) => Array.isArray(value) ? value.filter(x => x && typeof x === "object").map(x => {
+    const out = { id: String(x.id || cryptoRandomId()), createdAt: String(x.createdAt || "") };
+    for (const f of fields) out[f] = f === "cleared" ? Boolean(x[f]) : String(x[f] || "");
+    return out;
+  }) : [];
+  if (!raw || typeof raw !== "object") return { doubts: [], notes: [], highlights: [] };
+  return {
+    doubts: list(raw.doubts, ["text", "topicId", "topicName", "source", "cleared"]),
+    notes: list(raw.notes, ["title", "text", "topicId", "topicName", "source"]),
+    highlights: list(raw.highlights, ["text", "topicId", "topicName", "source"])
+  };
+}
+
+// Interview readiness: learnt + confident + practised, doubts pull it down.
+export function readinessPercent(items) {
+  if (!items.length) return 0;
+  const score = items.reduce((sum, i) => sum
+    + (i.learnt ? 0.45 : 0)
+    + (i.confidence === "confident" ? 0.35 : i.confidence === "doubt" ? -0.15 : 0)
+    + (i.practisedToday ? 0.2 : 0), 0);
+  return Math.max(0, Math.min(100, Math.round(score / items.length * 100)));
+}
+export function revisionDueItems(items) {
+  return items.filter(i => i.confidence === "doubt" || ((i.mustKnow || i.askedCount > 0) && !i.practisedToday));
+}
+export function resolveNotesImagePath(notesPath, imagePath) {
+  const img = String(imagePath || "").trim();
+  if (/^(https?:|data:)/i.test(img)) return img;
+  const dir = String(notesPath || "").split("/").slice(0, -1);
+  for (const part of img.replace(/^\.\//, "").split("/")) {
+    if (part === "..") dir.pop();
+    else if (part && part !== ".") dir.push(part);
+  }
+  return dir.join("/");
 }
 
 export function topicStats(items, topicId) {

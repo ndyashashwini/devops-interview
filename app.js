@@ -1,9 +1,15 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, mergeSeededItems, setSeededState, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, readinessPercent, revisionDueItems, resolveNotesImagePath, cryptoRandomId } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
 let data = loadData();
-let view = { name: "home" };
+let view = { name: "today" };
+let notesTab = "detailed";
+let notesTopicId = "";
+let notesPath = "";
+let notesHtml = "";
+let notesLoadedPath = "";
+let topicViewMode = "points";
 let topicMode = "learn";
 let practiceView = "cards";
 let practiceCount = 10;
@@ -115,7 +121,10 @@ function askedBadge(item) {
 
 function render(preserveScroll = false) {
   const y = preserveScroll ? window.scrollY : 0;
-  if (view.name === "home") renderHome();
+  if (view.name === "today" || view.name === "home") renderToday();
+  else if (view.name === "topics") renderTopics();
+  else if (view.name === "practice") renderPracticePage();
+  else if (view.name === "notes") renderNotesPage();
   else if (view.name === "topic") renderTopic(view.topicId);
   else if (view.name === "qa") renderQa();
   else if (view.name === "summary") renderSummary();
@@ -130,6 +139,277 @@ function headerButtons() {
     ${deferredInstall ? '<button class="btn" data-action="install">⬇️ Install app</button>' : ""}
     <button class="icon-btn" data-action="theme" aria-label="Change light or dark mode">${document.body.classList.contains("dark") ? "☀️" : "🌙"}</button>
   </div>`;
+}
+
+
+// --- v16 architect design: Today / Topics / Practice / Notes / Summary ---
+function bottomNav(active) {
+  const tabs = [["today", "🏠", "Today"], ["topics", "📚", "Topics"], ["practice", "🧠", "Practice"], ["notes", "📝", "Notes"], ["summary", "📈", "Summary"]];
+  return `<nav class="bottom-nav" aria-label="Main">${tabs.map(([id, icon, label]) =>
+    `<button class="${active === id ? "active" : ""}" data-action="nav" data-nav="${id}"><span>${icon}</span>${label}</button>`).join("")}</nav>`;
+}
+function pageShell(active, inner) {
+  return `<main class="wrap">
+    <div class="topbar"><div class="brand"><h1>${brandIcon("devops", "brand-icon lg")} DevOps Interview</h1><p>Learn • Practise • Crack it</p></div>${headerButtons()}</div>
+    ${inner}
+    <p class="footer-note">Version ${APP_VERSION} · Notes from GitHub · Your ticks, doubts, highlights and my notes saved in this app on this device.</p>
+  </main>${bottomNav(active)}`;
+}
+function personalDoubts() { return data.personal?.doubts || []; }
+function doubtCount() {
+  return allItems().filter(i => i.confidence === "doubt").length + personalDoubts().filter(d => !d.cleared).length;
+}
+function latestSection() {
+  const main = topicById(data.qa.mainTopicId);
+  const secs = main ? notesSectionsForTopic(notesSections, main.name) : notesSections;
+  const days = secs.filter(s => /^Day \d+$/.test(s.label)).sort((a, b) => Number(a.label.slice(4)) - Number(b.label.slice(4)));
+  return { topic: main, section: days[days.length - 1] || secs[secs.length - 1] || null };
+}
+function renderToday() {
+  const items = allItems();
+  const due = revisionDueItems(items);
+  const { topic, section } = latestSection();
+  const qaTopics = shownTopics().filter(t => data.qa.topicIds.includes(t.id));
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  app.innerHTML = pageShell("today", `
+    <h2 class="page-title">${greet} Yashashwini 💛</h2>
+    <section class="today-grid">
+      <div class="card today-card"><b>🎓 Today's class</b><p>${topic ? `${topicIcon(topic, "brand-icon sm")} ${esc(topic.name)}` : "DevOps"}${section ? ` · ${esc(section.label)}` : ""}</p>
+        ${section ? `<button class="btn" data-action="open-notes" data-path="${esc(section.path)}" data-title="${esc(topic?.name || "")} · ${esc(section.label)} notes">📖 Detailed notes</button>` : ""}</div>
+      <div class="card today-card"><b>🧠 Revision due</b><p><span class="big-num">${due.length}</span> points</p><p class="muted small">Doubts + must know + most asked, not practised today</p></div>
+      <div class="card today-card"><b>❓ My doubts</b><p><span class="big-num">${doubtCount()}</span> to clear</p><button class="btn" data-action="nav" data-nav="notes" data-notes-tab="doubts">See doubts</button></div>
+      <div class="card today-card"><b>🎙️ Q/A today</b><p>4 PM • 7 PM</p><p class="muted small">${qaTopics.map(t => esc(t.name)).join(" · ") || "Edit topics in Practice"}</p></div>
+    </section>
+    <button class="btn primary block start-btn" data-action="start-today">▶ Start 20 min</button>
+    <div class="mode-row">
+      <button class="card mode-card" data-action="nav" data-nav="notes" data-notes-tab="cute"><b>🎨 5 min</b><span>Cute glance</span></button>
+      <button class="card mode-card" data-action="start-today"><b>🧠 20 min</b><span>Practice</span></button>
+      <button class="card mode-card" data-action="nav" data-nav="notes" data-notes-tab="detailed"><b>📚 1 hour</b><span>Deep study</span></button>
+    </div>
+    <section class="card"><b>✅ Before Q/A checklist</b>
+      <p>☐ Cute notes glance &nbsp; ☐ Smart mix practice &nbsp; ☐ Doubts list &nbsp; ☐ 🔥 Most asked</p>
+      <p class="muted small">🔥 ${practiceStreak(data.practiceHistory)} day streak · ${items.filter(i => i.practisedToday).length} practised today · Readiness ${readinessPercent(items)}%</p>
+    </section>
+    ${session ? sessionCard() : ""}`);
+  bindCommon();
+}
+function renderTopics() {
+  app.innerHTML = pageShell("topics", `
+    <h2 class="page-title">📚 Topics</h2>
+    <input class="search" id="search" placeholder="Search topic or point…" value="${esc(query)}" style="margin:14px 0">
+    ${query.trim() ? `<div class="section-title"><h2>Matching points</h2></div>${filterItems(allItems(), { query }).slice(0, 30).map(i => itemCard(i, { showTopic: true })).join("") || '<div class="card empty">No points match.</div>'}` : ""}
+    <section class="topic-grid">
+      ${notesState === "loading" ? '<div class="card empty">Loading topics from notes…</div>' : ""}
+      ${shownTopics().map(topic => {
+        const s = topicStats(allItems(), topic.id);
+        const ready = readinessPercent(allItems().filter(i => i.topicId === topic.id));
+        return `<article class="topic-card-wrap">
+          <button class="topic-card ${topic.status === "in-progress" ? "learning" : ""}" data-action="open-topic" data-id="${topic.id}">
+            <div class="topic-icon">${topicIcon(topic, "brand-icon xl")}</div>
+            <div class="topic-name">${esc(topic.name)}</div>
+            <div class="muted small">${statusText(topic)}</div>
+            <div class="small" style="margin-top:8px">${s.total} points · ${s.learnt} learnt · Readiness ${ready}%</div>
+            <div class="progress"><div style="width:${ready}%"></div></div>
+          </button>
+          <div class="topic-card-actions"><button class="card-icon-btn" data-action="edit-topic" data-id="${topic.id}" aria-label="Edit ${esc(topic.name)}">✏️</button></div>
+        </article>`;
+      }).join("")}
+    </section>`);
+  bindCommon();
+}
+function renderPracticePage() {
+  const topics = shownTopics().filter(t => data.qa.topicIds.includes(t.id));
+  const pool = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
+  const most = [...pool].filter(i => i.askedCount > 0).sort((a, b) => b.askedCount - a.askedCount).slice(0, 5);
+  app.innerHTML = pageShell("practice", `
+    <h2 class="page-title">🧠 Practice</h2>
+    <section class="qa-card" style="margin-top:14px">
+      <div class="qa-head"><div class="qa-title">${brandIcon("devops")} Interview Q/A Prep</div><span class="pill accent">Q/A 4 PM • 7 PM</span></div>
+      <div class="qa-topics">${topics.map(t => `${topicIcon(t, "brand-icon sm")} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ") || "No topic selected"}</div>
+      <p class="muted small">🔥 Most asked · ⭐ Must know · 🎙️ Asked before · ${pool.length} points ready</p>
+      ${most.map(i => `<div class="row between small" style="padding:6px 0;border-top:1px solid var(--border)"><span>${esc(i.name)}</span>${askedBadge(i)}</div>`).join("")}
+      <div class="row" style="margin-top:12px"><button class="btn" data-action="edit-qa">✏️ Edit topics</button>
+      <button class="btn" data-action="open-qa">🎙️ Q/A list</button></div>
+    </section>
+    <div style="margin-top:14px">${practiceControls(data.qa.topicIds, data.qa.mainTopicId)}${sessionCard()}</div>
+    ${practiceView === "list" ? filterChips() + listSection(data.qa.topicIds, true) : ""}`);
+  bindCommon();
+}
+function notesTabs() {
+  const tabs = [["detailed", "📖 Detailed"], ["cute", "🎨 Cute notes"], ["mine", "✍️ My notes"], ["highlights", "🖍️ Highlights"], ["doubts", "❓ My doubts"]];
+  return `<div class="learn-bar">${tabs.map(([id, label]) => `<button class="chip ${notesTab === id ? "active" : ""}" data-action="notes-tab" data-tab="${id}">${label}</button>`).join("")}</div>`;
+}
+function sectionPicker() {
+  const topics = shownTopics();
+  if (!notesTopicId || !topics.some(t => t.id === notesTopicId)) notesTopicId = data.qa.mainTopicId || topics[0]?.id || "";
+  const topic = topicById(notesTopicId);
+  const secs = topic ? notesSectionsForTopic(notesSections, topic.name) : [];
+  if (!notesPath || !secs.some(s => s.path === notesPath)) notesPath = (secs.filter(s => /^Day/.test(s.label)).pop() || secs[0])?.path || "";
+  return `<div class="two">
+    <div class="field"><label>Topic</label><select id="notes-topic">${topics.map(t => `<option value="${t.id}" ${t.id === notesTopicId ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div>
+    <div class="field"><label>Day / section</label><select id="notes-section">${secs.map(s => `<option value="${esc(s.path)}" ${s.path === notesPath ? "selected" : ""}>${esc(s.label)} · ${s.points.length} points</option>`).join("")}</select></div>
+  </div>`;
+}
+function bindSectionPicker() {
+  document.querySelector("#notes-topic")?.addEventListener("change", e => { notesTopicId = e.target.value; notesPath = ""; notesHtml = ""; render(true); });
+  document.querySelector("#notes-section")?.addEventListener("change", e => { notesPath = e.target.value; notesHtml = ""; render(true); });
+}
+async function loadNotesInto(path) {
+  if (!path || notesLoadedPath === path) return;
+  notesLoadedPath = path;
+  try {
+    const r = await fetch(`./${path}`);
+    if (!r.ok) throw new Error("not found");
+    notesHtml = renderMarkdown(await r.text(), path);
+  } catch { notesHtml = `<p>Notes could not be loaded. Check internet once, then Refresh app.</p>`; }
+  if (view.name === "notes" || view.name === "topic") render(true);
+}
+function applyHighlights(root) {
+  const texts = (data.personal?.highlights || []).map(h => h.text).filter(t => t && t.length > 2);
+  if (!root || !texts.length) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    for (const text of texts) {
+      const idx = node.nodeValue.indexOf(text);
+      if (idx === -1) continue;
+      const mark = document.createElement("mark");
+      mark.textContent = text;
+      const after = node.splitText(idx);
+      after.splitText(text.length);
+      node.parentNode.replaceChild(mark, after);
+      break;
+    }
+  }
+}
+function detailedNotesBlock() {
+  const topic = topicById(notesTopicId);
+  const sec = notesSections.find(s => s.path === notesPath);
+  loadNotesInto(notesPath);
+  return `${sectionPicker()}
+    <div class="row" style="margin:12px 0">
+      <button class="btn" data-action="highlight-selection">🖍️ Highlight selected</button>
+      <button class="btn" data-action="add-my-note" data-topic="${notesTopicId}">✍️ My note</button>
+      <button class="btn" data-action="add-my-doubt" data-topic="${notesTopicId}">❓ Doubt</button>
+    </div>
+    <section class="card notes-body" id="detailed-notes"><h3>${topic ? esc(topic.name) : ""} · ${sec ? esc(sec.label) : ""}</h3>
+    ${notesHtml || '<p class="muted">Loading notes…</p>'}</section>`;
+}
+function cuteNotesBlock() {
+  const topic = topicById(notesTopicId);
+  const sec = notesSections.find(s => s.path === notesPath);
+  loadNotesInto(notesPath);
+  const points = (sec?.points || []).slice(0, 6);
+  const colours = ["🔵", "🟢", "🟠", "🟣", "🔴", "🟡"];
+  return `${sectionPicker()}
+    <section class="card cute-card" style="margin-top:12px">
+      <h3>🎨 ${topic ? esc(topic.name) : ""} · ${sec ? esc(sec.label) : ""} — cute glance</h3>
+      <div class="notes-body cute-images">${notesHtml ? "" : '<p class="muted">Loading picture notes…</p>'}</div>
+      <div class="cute-steps">${points.map((pt, i) => `<div class="cute-step"><span>${colours[i % colours.length]}</span><div><b>${esc(pt.name)}</b><br><span class="muted small">${esc(pt.meaning || pt.question || "")}</span></div></div>`).join("") || '<p class="muted">No points in this section yet.</p>'}</div>
+      <button class="btn primary block" data-action="practice-topic" data-id="${notesTopicId}">🧠 Practice this topic</button>
+    </section>`;
+}
+function personalList(kind) {
+  const rows = data.personal?.[kind] || [];
+  if (kind === "doubts") {
+    const pointDoubts = allItems().filter(i => i.confidence === "doubt");
+    return `<div class="row" style="margin-bottom:12px"><button class="btn primary" data-action="add-my-doubt">+ Add my doubt</button><span class="muted small">Saved in app, no Git push</span></div>
+      ${rows.map(d => `<article class="card item"><div class="item-head"><button class="tick ${d.cleared ? "done" : ""}" data-action="toggle-doubt-cleared" data-id="${d.id}">${d.cleared ? "✓" : ""}</button>
+        <span class="item-name" style="font-size:16px">${esc(d.text)}</span>${d.cleared ? '<span class="badge">Cleared ✓</span>' : ""}</div>
+        <div class="item-sub">${esc(d.topicName || "")}${d.source ? " · " + esc(d.source) : ""}</div>
+        <div class="row" style="margin:10px 0 0 40px"><button class="btn" data-action="edit-personal" data-kind="doubts" data-id="${d.id}">✏️ Edit</button>
+        <button class="btn danger" data-action="delete-personal" data-kind="doubts" data-id="${d.id}">Delete</button></div></article>`).join("")}
+      ${pointDoubts.length ? `<div class="section-title"><h2>❓ Still doubt points</h2></div>${pointDoubts.map(i => itemCard(i, { showTopic: true })).join("")}` : ""}
+      ${!rows.length && !pointDoubts.length ? '<div class="card empty">No doubts yet 🎉</div>' : ""}`;
+  }
+  if (kind === "highlights") {
+    return `<div class="row" style="margin-bottom:12px"><button class="btn primary" data-action="add-highlight">+ Add highlight</button><span class="muted small">Or select text in Detailed notes → Highlight selected</span></div>
+      ${rows.map(h => `<article class="card item"><p><mark>${esc(h.text)}</mark></p><p class="muted small">${esc(h.topicName || "")}${h.source ? " · " + esc(h.source) : ""}</p>
+        <div class="row"><button class="btn" data-action="edit-personal" data-kind="highlights" data-id="${h.id}">✏️ Edit</button>
+        <button class="btn danger" data-action="delete-personal" data-kind="highlights" data-id="${h.id}">Delete</button></div></article>`).join("") || '<div class="card empty">No highlights yet.</div>'}`;
+  }
+  const ownPoints = allItems().filter(i => i.own);
+  return `<div class="row" style="margin-bottom:12px">
+      <button class="btn primary" data-action="add-my-note">+ My extra note</button>
+      <button class="btn" data-action="add-own-point">+ Add my own point</button>
+      <span class="muted small">Example: ^ caret symbol · Saved in app, no Git push</span></div>
+    ${rows.map(n => `<article class="card item"><b>${esc(n.title || "My note")}</b><p style="line-height:1.65">${esc(n.text)}</p>
+      <p class="muted small">${esc(n.topicName || "")}${n.source ? " · " + esc(n.source) : ""}</p>
+      <div class="row"><button class="btn" data-action="edit-personal" data-kind="notes" data-id="${n.id}">✏️ Edit</button>
+      <button class="btn danger" data-action="delete-personal" data-kind="notes" data-id="${n.id}">Delete</button></div></article>`).join("")}
+    ${ownPoints.length ? `<div class="section-title"><h2>✍️ My own points</h2></div>${ownPoints.map(i => itemCard(i, { showTopic: true })).join("")}` : ""}
+    ${!rows.length && !ownPoints.length ? '<div class="card empty">No my notes yet. Add your first extra note.</div>' : ""}`;
+}
+function renderNotesPage() {
+  let body = "";
+  if (notesTab === "detailed") body = detailedNotesBlock();
+  else if (notesTab === "cute") body = cuteNotesBlock();
+  else if (notesTab === "mine") body = personalList("notes");
+  else if (notesTab === "highlights") body = personalList("highlights");
+  else body = personalList("doubts");
+  app.innerHTML = pageShell("notes", `<h2 class="page-title">📝 Notes</h2>${notesTabs()}${body}`);
+  bindCommon(); bindSectionPicker();
+  applyHighlights(document.querySelector("#detailed-notes"));
+  const cute = document.querySelector(".cute-images");
+  if (cute && notesHtml) {
+    const tmp = document.createElement("div"); tmp.innerHTML = notesHtml;
+    const imgs = tmp.querySelectorAll("img");
+    cute.innerHTML = imgs.length ? "" : '<p class="muted small">Picture diagram will show here when notes file has a picture. Cute steps below 👇</p>';
+    imgs.forEach(img => cute.appendChild(img));
+  }
+}
+function personalModal(kind, existing = null, topicId = "") {
+  const labels = { doubts: ["❓ My doubt", "Write your doubt in your words"], notes: ["✍️ My extra note", "Write extra note"], highlights: ["🖍️ Highlight", "Important line to highlight"] }[kind];
+  openModal(`<h2>${existing ? "✏️ Edit" : labels[0]}</h2><p class="muted">Saved in app on this device. No Git push.</p>
+    <form id="personal-form" class="form">
+      ${kind === "notes" ? `<div class="field"><label>Title</label><input name="title" value="${esc(existing?.title || "")}" placeholder="My note title"></div>` : ""}
+      <div class="field"><label>${labels[1]} *</label><textarea name="text" required placeholder="${kind === "doubts" ? "Why private key never copy?" : ""}">${esc(existing?.text || "")}</textarea></div>
+      <div class="field"><label>Topic</label><select name="topicId"><option value="">General</option>${shownTopics().map(t => `<option value="${t.id}" ${t.id === (existing?.topicId || topicId) ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div>
+      <div class="row"><button type="button" class="btn" style="flex:1" data-action="close-modal">Cancel</button>
+      <button class="btn primary" style="flex:1" type="submit">Save in app</button></div>
+    </form>`);
+  modalRoot.querySelector("#personal-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const tid = String(fd.get("topicId") || "");
+    const values = { text: String(fd.get("text")).trim(), title: String(fd.get("title") || "").trim(),
+      topicId: tid, topicName: topicById(tid)?.name || "General", source: existing?.source || "" };
+    if (!values.text) return;
+    if (!data.personal) data.personal = { doubts: [], notes: [], highlights: [] };
+    if (existing) Object.assign(existing, values);
+    else data.personal[kind].unshift({ id: cryptoRandomId(), createdAt: new Date().toISOString(), cleared: false, ...values });
+    save("Saved in app ✓"); closeModal();
+    view = { name: "notes" }; notesTab = kind === "notes" ? "mine" : kind;
+    render(true);
+  });
+}
+function ownPointModal(existing = null) {
+  const v = existing || { topicId: shownTopics()[0]?.id || "", name: "", meaning: "", question: "", answer: "", example: "", classDay: "My points" };
+  openModal(`<h2>${existing ? "✏️ Edit my point" : "✍️ Add my own point"}</h2>
+    <p class="muted">Your own point, saved in app. Example: ^ caret symbol.</p>
+    <form id="own-form" class="form">
+      <div class="field"><label>Topic</label><select name="topicId">${shownTopics().map(t => `<option value="${t.id}" ${t.id === v.topicId ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div>
+      <div class="two"><div class="field"><label>Point name *</label><input name="name" required value="${esc(v.name)}" placeholder="^ caret symbol"></div>
+      <div class="field"><label>One-line meaning *</label><input name="meaning" required value="${esc(v.meaning)}" placeholder="Start of line in grep"></div></div>
+      <div class="field"><label>Interview question</label><textarea name="question">${esc(v.question || "")}</textarea></div>
+      <div class="field"><label>Speak answer</label><textarea name="answer">${esc(v.answer || "")}</textarea></div>
+      <div class="field"><label>Example</label><input name="example" value="${esc(v.example || "")}" placeholder="grep '^error' app.log"></div>
+      <div class="row"><button type="button" class="btn" style="flex:1" data-action="close-modal">Cancel</button>
+      <button class="btn primary" style="flex:1" type="submit">Save in app</button></div>
+    </form>`);
+  modalRoot.querySelector("#own-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const values = { topicId: String(fd.get("topicId")), name: String(fd.get("name")).trim(), meaning: String(fd.get("meaning")).trim(),
+      question: String(fd.get("question")).trim(), answer: String(fd.get("answer")).trim(), example: String(fd.get("example")).trim() };
+    if (existing) Object.assign(data.items.find(i => i.id === existing.id) || existing, values);
+    else data.items.push({ id: cryptoRandomId(), classDay: "My points", usedFor: "", variations: "", followUp: "",
+      source: "Added by you in app", sourceMark: "notes", mustKnow: false, askedCount: 0, learnt: false,
+      practisedToday: false, confidence: "", lastPractisedAt: "", createdAt: new Date().toISOString(), own: true, ...values });
+    save("My point saved in app ✓"); closeModal(); view = { name: "notes" }; notesTab = "mine"; render(true);
+  });
 }
 
 function renderHome() {
@@ -254,7 +534,10 @@ function itemCard(item, { showTopic = false } = {}) {
       <div class="row" style="margin-top:11px">
         <button class="btn" data-action="asked-plus" data-id="${item.id}">+1 Asked today</button>
         <button class="btn" data-action="edit-item" data-id="${item.id}">✏️ Edit</button>
-        <span class="muted small">${item.seeded ? "📝 From notes file in Git" : "✍️ Added by you earlier"}</span>
+        ${item.own ? `<button class="btn danger" data-action="delete-own-point" data-id="${item.id}">Delete</button>` : ""}
+        <button class="btn" data-action="add-my-doubt" data-topic="${item.topicId}">❓ Doubt</button>
+        <button class="btn" data-action="add-my-note" data-topic="${item.topicId}">✍️ My note</button>
+        <span class="muted small">${item.seeded ? "📝 From notes file in Git" : "✍️ Added by you in app"}</span>
       </div>
     </div>` : ""}
   </article>`;
@@ -347,7 +630,7 @@ function listSection(topicIds, showTopic = false) {
   return items.map(i => itemCard(i, { showTopic })).join("");
 }
 
-function renderMarkdown(md) {
+function renderMarkdown(md, notesPath = "") {
   const inline = text => esc(text)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
@@ -362,6 +645,10 @@ function renderMarkdown(md) {
       continue;
     }
     if (inCode) { codeLines.push(raw); continue; }
+    const image = line.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (image) { closeList(); out.push(`<p><img src="${esc(resolveNotesImagePath(notesPath, image[2]))}" alt="${esc(image[1])}" loading="lazy"></p>`); continue; }
+    const quote = line.trim().match(/^>\s?(.*)$/);
+    if (quote) { closeList(); out.push(`<blockquote>${inline(quote[1])}</blockquote>`); continue; }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     if (heading) { closeList(); const level = Math.min(heading[1].length + 1, 4); out.push(`<h${level}>${inline(heading[2])}</h${level}>`); continue; }
     const bullet = line.match(/^\s*[-*]\s+(.*)$/);
@@ -376,14 +663,16 @@ function renderMarkdown(md) {
 
 async function openNotesModal(path, title) {
   openModal(`<div class="row between"><h2>${brandIcon("notes")} ${esc(title)}</h2><button class="btn" data-action="close-modal">Close</button></div>
-    <p class="muted small">Reference notes from Git. Commands/points are in the list below each day.</p>
+    <p class="muted small">Detailed notes from Git. Select text, then highlight it for your revision.</p>
+    <div class="row" style="margin-bottom:10px"><button class="btn" data-action="highlight-selection">🖍️ Highlight selected</button>
+    <button class="btn" data-action="add-my-note">✍️ My note</button><button class="btn" data-action="add-my-doubt">❓ Doubt</button></div>
     <div class="notes-body"><p class="muted">Loading notes…</p></div>`);
   try {
     const response = await fetch(`./${path}`);
     if (!response.ok) throw new Error("not found");
     const text = await response.text();
     const body = modalRoot.querySelector(".notes-body");
-    if (body) body.innerHTML = renderMarkdown(text);
+    if (body) body.innerHTML = renderMarkdown(text, path); applyHighlights(body);
   } catch {
     const body = modalRoot.querySelector(".notes-body");
     if (body) body.innerHTML = `<p>Notes could not be loaded. Check internet once, then try again. Notes are also in GitHub under <code>${esc(path)}</code>.</p>`;
@@ -392,39 +681,45 @@ async function openNotesModal(path, title) {
 
 function renderTopic(topicId) {
   const topic = topicById(topicId);
-  if (!topic || (notesState === "ready" && !shownTopics().some(t => t.id === topicId))) { view = { name: "home" }; return renderHome(); }
+  if (!topic || (notesState === "ready" && !shownTopics().some(t => t.id === topicId))) { view = { name: "topics" }; return renderTopics(); }
   const s = topicStats(allItems(), topicId);
-  app.innerHTML = `<main class="wrap">
-    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
-    <div class="row between" style="margin-top:18px;align-items:flex-start">
+  app.innerHTML = pageShell("topics", `
+    <button class="back" data-action="nav" data-nav="topics">‹ Topics</button>
+    <div class="row between" style="margin-top:14px;align-items:flex-start">
       <div><h1 class="page-title">${topicIcon(topic,"brand-icon lg")} ${esc(topic.name)}</h1>
-      <p class="muted">${statusText(topic)} · ${s.learnt} / ${s.total} learnt · ${s.practised} practised today · ❓ ${s.doubts} doubts</p></div>
+      <p class="muted">${statusText(topic)} · ${s.learnt} / ${s.total} learnt · Readiness ${readinessPercent(allItems().filter(i => i.topicId === topicId))}% · ❓ ${s.doubts} doubts</p></div>
       <div class="row">
         <button class="card-icon-btn" data-action="edit-topic" data-id="${topic.id}" aria-label="Edit ${esc(topic.name)}" title="Edit icon and status">✏️</button>
       </div>
     </div>
+    <div class="switch" role="tablist">
+      <button class="${topicViewMode === "detailed" ? "active" : ""}" data-action="topic-view" data-mode="detailed">📖 Detailed</button>
+      <button class="${topicViewMode === "cute" ? "active" : ""}" data-action="topic-view" data-mode="cute">🎨 Cute notes</button>
+      <button class="${topicViewMode === "points" ? "active" : ""}" data-action="topic-view" data-mode="points">🧠 Practice points</button>
+    </div>
+    ${topicViewMode === "detailed" ? detailedNotesBlock() : topicViewMode === "cute" ? cuteNotesBlock() : `
     ${modeSwitch()}
     ${topicMode === "practice" ? practiceControls([topicId]) + sessionCard() : ""}
-    <div style="margin-bottom:4px"><b>${topicMode === "learn" ? brandIcon("learn","brand-icon sm") + " Learn list" : "☰ Quick glance list"}</b></div>
     ${filterChips()}
-    ${listSection([topicId])}
-  </main>`;
-  bindCommon();
+    ${listSection([topicId])}`}
+  `);
+  bindCommon(); bindSectionPicker();
+  applyHighlights(document.querySelector("#detailed-notes"));
 }
 
 function renderQa() {
   const topics = shownTopics().filter(t => data.qa.topicIds.includes(t.id));
   const pool = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
-  app.innerHTML = `<main class="wrap">
-    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
-    <div style="margin-top:18px"><h1 class="page-title">${brandIcon("devops","brand-icon lg")} Interview Q/A Prep</h1>
+  app.innerHTML = pageShell("practice", `
+    <button class="back" data-action="nav" data-nav="practice">‹ Practice</button>
+    <div style="margin-top:14px"><h1 class="page-title">${brandIcon("devops","brand-icon lg")} Interview Q/A Prep</h1>
     <p class="muted">${topics.map(t => `${topicIcon(t,"brand-icon sm")} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ")}${data.qa.date ? " · " + esc(data.qa.date) : ""} · ${pool.length} points</p></div>
     <div class="row"><button class="btn" data-action="edit-qa">✏️ Edit topics</button></div>
     ${modeSwitch()}
     ${topicMode === "practice" ? practiceControls(data.qa.topicIds, data.qa.mainTopicId) + sessionCard() : ""}
     ${filterChips()}
     ${listSection(data.qa.topicIds, true)}
-  </main>`;
+  `);
   bindCommon();
 }
 
@@ -433,10 +728,13 @@ function renderSummary() {
   const learnt = allItems().filter(i => i.learnt).length;
   const practised = allItems().filter(i => i.practisedToday).length;
   const doubts = allItems().filter(i => i.confidence === "doubt").length;
-  app.innerHTML = `<main class="wrap">
-    <div class="row between"><button class="back" data-action="home">‹ Back</button>${headerButtons()}</div>
-    <h1 class="page-title" style="margin-top:18px">${brandIcon("summary","brand-icon lg")} Summary</h1>
-    <p class="muted">Your progress across all topics.</p>
+  const ready = readinessPercent(allItems());
+  app.innerHTML = pageShell("summary", `
+    <h1 class="page-title">${brandIcon("summary","brand-icon lg")} Summary</h1>
+    <p class="muted">Interview readiness across all topics.</p>
+    <section class="card readiness-card"><div class="readiness-ring" style="--pct:${ready}"><b>${ready}%</b></div>
+      <div><b>🎯 Interview readiness</b><p class="muted small">Learnt + confident + practised. Doubts pull it down, clearing doubts raises it.</p>
+      <button class="btn refresh-btn" data-action="refresh-app">${brandIcon("refresh","brand-icon sm")} Refresh app</button></div></section>
     <section class="summary-grid">
       <div class="stat"><b>${total}</b><span class="muted">Total points</span></div>
       <div class="stat"><b>${learnt}</b><span class="muted">Learnt</span></div>
@@ -446,7 +744,8 @@ function renderSummary() {
     <div class="section-title"><h2>Topics</h2></div>
     <section class="card">${shownTopics().map(t => {
       const s = topicStats(allItems(), t.id);
-      return `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--border)"><span>${topicIcon(t,"brand-icon sm")} <b>${esc(t.name)}</b></span><span class="muted small">${s.learnt}/${s.total} learnt · 🔥 ${s.mostAsked} most asked</span></div>`;
+      const r = readinessPercent(allItems().filter(i => i.topicId === t.id));
+      return `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div class="row between"><span>${topicIcon(t,"brand-icon sm")} <b>${esc(t.name)}</b></span><span class="muted small">${s.learnt}/${s.total} learnt · ${r}% ready · 🔥 ${s.mostAsked} most asked</span></div><div class="progress"><div style="width:${r}%"></div></div></div>`;
     }).join("")}</section>
     <div class="section-title"><h2>💾 Data & Backup</h2></div>
     <section class="card">
@@ -456,9 +755,9 @@ function renderSummary() {
         <label class="btn" for="restore-file">⬆️ Restore data</label>
         <input id="restore-file" type="file" accept="application/json,.json" class="hidden">
       </div>
-      <p class="muted small">Version ${APP_VERSION}</p>
+      <p class="muted small">Version ${APP_VERSION} · Backup includes ticks, doubts, highlights, my notes and my own points.</p>
     </section>
-  </main>`;
+  `);
   bindCommon();
   document.querySelector("#restore-file")?.addEventListener("change", restoreBackup);
 }
@@ -654,11 +953,63 @@ function handleAction(el) {
     document.body.classList.toggle("dark");
     localStorage.setItem(THEME_KEY, document.body.classList.contains("dark") ? "dark" : "light");
     render(true);
-  } else if (action === "refresh-app") refreshApp(el);
+  } else if (action === "nav") {
+    view = { name: el.dataset.nav }; query = ""; searchOpen = false; filter = "all";
+    if (el.dataset.notesTab) notesTab = el.dataset.notesTab;
+    if (view.name !== "practice" && view.name !== "today") session = null;
+    render();
+  }
+  else if (action === "notes-tab") { notesTab = el.dataset.tab; render(true); }
+  else if (action === "topic-view") {
+    topicViewMode = el.dataset.mode;
+    if (view.name === "topic") { notesTopicId = view.topicId; notesPath = ""; notesHtml = ""; notesLoadedPath = ""; }
+    render(true);
+  }
+  else if (action === "start-today") {
+    practiceCount = 20; practiceView = "cards";
+    const pool = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
+    const items = smartMix(pool, { count: 20, mainTopicId: data.qa.mainTopicId });
+    if (!items.length) return toast("No points yet — push notes in GitHub, then Refresh app");
+    session = { items, index: 0, revealed: false, confident: 0, doubts: 0 };
+    view = { name: "practice" }; render();
+  }
+  else if (action === "practice-topic") { view = { name: "topic", topicId: id }; topicViewMode = "points"; topicMode = "practice"; render(); }
+  else if (action === "add-my-doubt") personalModal("doubts", null, el.dataset.topic || "");
+  else if (action === "add-my-note") personalModal("notes", null, el.dataset.topic || "");
+  else if (action === "add-highlight") personalModal("highlights");
+  else if (action === "add-own-point") ownPointModal();
+  else if (action === "edit-personal") {
+    const existing = (data.personal?.[el.dataset.kind] || []).find(x => x.id === id);
+    if (existing) personalModal(el.dataset.kind, existing);
+  }
+  else if (action === "delete-personal") {
+    confirmModal("Delete this?", "Only your own saved item will be deleted. Class notes and points stay safe.", "Yes, delete", () => {
+      data.personal[el.dataset.kind] = data.personal[el.dataset.kind].filter(x => x.id !== id);
+      save("Deleted ✓"); render(true);
+    });
+  }
+  else if (action === "delete-own-point" && item?.own) {
+    confirmModal("Delete my point?", "Only your own point will be deleted. Class notes stay safe.", "Yes, delete", () => {
+      data.items = data.items.filter(i => i.id !== id); save("My point deleted ✓"); render(true);
+    });
+  }
+  else if (action === "toggle-doubt-cleared") {
+    const doubt = personalDoubts().find(d => d.id === id);
+    if (doubt) { doubt.cleared = !doubt.cleared; save(doubt.cleared ? "Doubt cleared ✓" : "Doubt open again"); render(true); }
+  }
+  else if (action === "highlight-selection") {
+    const text = window.getSelection?.().toString().trim();
+    if (!text) return toast("First select important text, then tap Highlight");
+    if (!data.personal) data.personal = { doubts: [], notes: [], highlights: [] };
+    if (!data.personal.highlights.some(h => h.text === text))
+      data.personal.highlights.unshift({ id: cryptoRandomId(), text, topicId: notesTopicId || "", topicName: topicById(notesTopicId)?.name || "", source: notesPath || "", createdAt: new Date().toISOString() });
+    save("Highlighted ✓ Saved in app"); closeModal(); render(true);
+  }
+  else if (action === "refresh-app") refreshApp(el);
   else if (action === "install" && deferredInstall) {
     deferredInstall.prompt();
-  } else if (action === "home") { view = { name: "home" }; query = ""; searchOpen = false; filter = "all"; session = null; render(); }
-  else if (action === "open-topic") { view = { name: "topic", topicId: id }; query = ""; searchOpen = false; filter = "all"; session = null; render(); }
+  } else if (action === "home") { view = { name: "today" }; query = ""; searchOpen = false; filter = "all"; session = null; render(); }
+  else if (action === "open-topic") { view = { name: "topic", topicId: id }; topicViewMode = "points"; notesTopicId = id; notesPath = ""; notesHtml = ""; notesLoadedPath = ""; query = ""; searchOpen = false; filter = "all"; session = null; render(); }
   else if (action === "open-qa") { view = { name: "qa" }; topicMode = "practice"; query = ""; searchOpen = false; filter = "all"; render(); }
   else if (action === "open-summary") { view = { name: "summary" }; render(); }
   else if (action === "edit-qa") editQaModal();
@@ -668,7 +1019,7 @@ function handleAction(el) {
   else if (action === "toggle-search") { searchOpen = !searchOpen; if (!searchOpen) query = ""; render(true); if (searchOpen) document.querySelector("#search")?.focus(); }
   else if (action === "practice-view") { practiceView = el.dataset.view; session = null; render(true); }
   else if (action === "practice-count") { practiceCount = el.dataset.count === "all" || el.dataset.count === "doubts" ? el.dataset.count : Number(el.dataset.count); render(true); }
-  else if (action === "edit-item" && item) itemModal(item.topicId, item);
+  else if (action === "edit-item" && item) item.own ? ownPointModal(item) : itemModal(item.topicId, item);
   else if (action === "edit-topic") { const topic = topicById(id); if (topic) editTopicModal(topic); }
   else if (action === "toggle-day") {
     const key = el.dataset.day;

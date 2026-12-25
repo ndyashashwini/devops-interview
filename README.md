@@ -1,6 +1,6 @@
 # DevOps Interview
 
-Everyday learn and practice app for DevOps interview Q/A. Version 1 — simple core.
+Everyday learn and practice app for DevOps interview Q/A. Version 20261225-16 — Today / Topics / Practice / Notes / Summary design: detailed + cute picture notes, Smart mix practice, my doubts / my notes / highlights / my own points saved in app, interview readiness, Refresh app preserves local data.
 
 ## What it does
 - First page with Interview Q/A Prep card and topic cards: Linux, Shell Script, Docker, Git, Jenkins, AWS, Summary, More topics.

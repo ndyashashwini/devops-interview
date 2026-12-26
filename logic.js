@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261226-22";
+export const APP_VERSION = "20261226-23";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -478,10 +478,113 @@ export function myPointsMarkdown(topicName, items){
   return lines.join("\n");
 }
 
+// v23: Detailed notes live in notes/notes/<topic>/dayN.md and Revision
+// cute summary in notes/revision/<topic>/dayN.md (the 5 folders).
+// Old beside-the-file names (notes/linux/notes-day1.md) still work as
+// fallback, so nothing already pushed breaks.
+export function notesVariantPaths(learningPath, pillId) {
+  if (!learningPath) return [];
+  if (pillId === "learning") return [learningPath];
+  const m = String(learningPath).match(/^notes\/([^/]+)\/([^/]+\.md)$/);
+  if (!m) return [learningPath.replace(/([^/]+)\.md$/, `${pillId}-$1.md`)];
+  return [`notes/${pillId}/${m[1]}/${m[2]}`, `notes/${m[1]}/${pillId}-${m[2]}`];
+}
 export function notesVariantPath(learningPath, pillId) {
-  if (!learningPath) return "";
-  if (pillId === "learning") return learningPath;
-  return learningPath.replace(/([^/]+)\.md$/, `${pillId}-$1.md`);
+  return notesVariantPaths(learningPath, pillId)[0] || "";
+}
+// Markdown picture ![alt](pic.png) inside a notes file: relative pictures
+// resolve beside that notes file; full web links stay as they are.
+export function markdownImageSrc(src, basePath = "") {
+  const raw = String(src || "").trim();
+  if (!raw || /^(https?:|data:|\/)/i.test(raw)) return raw;
+  const dir = String(basePath || "").split("/").slice(0, -1);
+  for (const part of raw.split("/")) {
+    if (part === "." || part === "") continue;
+    else if (part === "..") dir.pop();
+    else dir.push(part);
+  }
+  return dir.join("/");
+}
+
+// v23 Search all: one search over points, notes lines, doubts, self
+// notes and highlights. App builds entries; every result knows where
+// to open (topic + day/pill or point) when tapped.
+export function searchAll(query, entries, limit = 60) {
+  const q = String(query || "").trim().toLowerCase();
+  if (q.length < 2) return [];
+  const words = q.split(/\s+/);
+  const scored = [];
+  for (const e of entries || []) {
+    const title = String(e.title || "").toLowerCase();
+    const text = String(e.text || "").toLowerCase();
+    if (!words.every(w => title.includes(w) || text.includes(w))) continue;
+    let score = title.includes(q) ? 0 : title.includes(words[0]) ? 1 : 2;
+    if (e.type === "point") score -= 0.5;
+    const at = text.indexOf(words[0]);
+    const snippet = at >= 0 ? String(e.text).slice(Math.max(0, at - 40), at + 90).replace(/\s+/g, " ").trim() : String(e.text || "").slice(0, 110);
+    scored.push({ ...e, snippet, score });
+  }
+  return scored.sort((a, b) => a.score - b.score || String(a.title).localeCompare(String(b.title))).slice(0, limit);
+}
+
+// v23 Backup all, one button: one zip with app-data.json (restore file)
+// + doubts/self-notes markdown per topic (highlights inside self-notes)
+// + my-points markdown per topic. Token is NEVER in backup.
+export function backupFiles(data, topics, personalByTopic = {}) {
+  const files = [{ name: "app-data.json", text: JSON.stringify(data, null, 2) }];
+  for (const topic of topics || []) {
+    const slug = slugify(topic.name);
+    const mine = personalByTopic[topic.id] || {};
+    const doubts = mine.doubts || (data.personalNotes || []).filter(x => x.section === "doubts" && (x.topicId === topic.id || x.topicSlug === slug));
+    const self = mine["self-notes"] || (data.personalNotes || []).filter(x => x.section === "self-notes" && (x.topicId === topic.id || x.topicSlug === slug));
+    if (doubts.length) files.push({ name: `notes/doubts/${slug}.md`, text: personalMarkdown("doubts", topic.name, doubts) });
+    const highlights = highlightsForTopic(data, topic);
+    if (self.length || highlights.length) files.push({ name: `notes/self-notes/${slug}.md`, text: personalMarkdown("self-notes", topic.name, self, highlights) });
+    const own = (data.items || []).filter(i => i.topicId === topic.id && i.own);
+    if (own.length) files.push({ name: `notes/learning/${myPointsDownloadName(topic.name)}`, text: myPointsMarkdown(topic.name, own) });
+  }
+  if ((data.highlights || []).length) files.push({ name: "highlights.json", text: JSON.stringify(data.highlights, null, 2) });
+  return files;
+}
+const CRC_TABLE = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+export function crc32(bytes) { let c = 0xffffffff; for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+// Small stored (no-compression) zip writer, no library needed.
+export function makeZip(files) {
+  const enc = new TextEncoder(); const chunks = []; const central = []; let offset = 0;
+  const u16 = n => [n & 255, (n >> 8) & 255];
+  const u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  for (const f of files || []) {
+    const name = enc.encode(f.name); const body = enc.encode(f.text || ""); const crc = crc32(body);
+    const local = new Uint8Array([0x50,0x4b,3,4, 20,0, 0,8, 0,0, 0,0, 0,0, ...u32(crc), ...u32(body.length), ...u32(body.length), ...u16(name.length), 0,0, ...name]);
+    chunks.push(local, body);
+    central.push(new Uint8Array([0x50,0x4b,1,2, 20,0, 20,0, 0,8, 0,0, 0,0, 0,0, ...u32(crc), ...u32(body.length), ...u32(body.length), ...u16(name.length), 0,0, 0,0, 0,0, 0,0, 0,0,0,0, ...u32(offset), ...name]));
+    offset += local.length + body.length;
+  }
+  const centralSize = central.reduce((n, c) => n + c.length, 0);
+  const end = new Uint8Array([0x50,0x4b,5,6, 0,0, 0,0, ...u16(central.length), ...u16(central.length), ...u32(centralSize), ...u32(offset), 0,0]);
+  const out = new Uint8Array(offset + centralSize + end.length); let at = 0;
+  for (const c of [...chunks, ...central, end]) { out.set(c, at); at += c.length; }
+  return out;
+}
+
+// v23 Save to Git (auto): app writes doubts/self-notes (+highlights) and
+// my points straight to GitHub with HER token, pasted once and saved
+// only on this device (never in code, repo or backup). Doubts/self
+// paths run no pipeline (Step 2 rule); my-points in notes/learning/
+// runs pipeline once, same as a learning-notes push.
+export function githubContentsUrl(path) {
+  return `https://api.github.com/repos/${GITHUB_REPO}/contents/${String(path).split("/").map(encodeURIComponent).join("/")}`;
+}
+export function gitSavePlan(data, topics, personalByTopic = {}) {
+  return backupFiles(data, topics, personalByTopic)
+    .filter(f => f.name.startsWith("notes/"))
+    .map(f => ({ path: f.name, text: f.text }));
+}
+export function todaySummary(data, items) {
+  const openDoubts = (data.personalNotes || []).filter(x => x.section === "doubts" && !x.cleared).length;
+  const pointDoubts = (items || []).filter(i => i.confidence === "doubt").length;
+  return { doubts: openDoubts + pointDoubts, practised: (items || []).filter(i => i.practisedToday).length,
+    learnt: (items || []).filter(i => i.learnt).length, total: (items || []).length };
 }
 
 export function notesPathFor(sections, topicName, label) {

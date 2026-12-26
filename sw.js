@@ -1,4 +1,4 @@
-const CACHE = "devops-interview-v22";
+const CACHE = "devops-interview-v23";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./logic.js", "./manifest.webmanifest", "./notes-data.json", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -355,15 +355,15 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.deepEqual(TOPIC_TABS, ["practice", "learn", "notes"]);
   assert.deepEqual(NOTES_PILLS.map(p => p.label), ["Notes", "Revision", "Learning"]);
   assert.equal(notesVariantPath("notes/linux/day7.md", "learning"), "notes/linux/day7.md");
-  assert.equal(notesVariantPath("notes/linux/day7.md", "notes"), "notes/linux/notes-day7.md");
-  assert.equal(notesVariantPath("notes/linux/day7.md", "revision"), "notes/linux/revision-day7.md");
+  assert.equal(notesVariantPath("notes/linux/day7.md", "notes"), "notes/notes/linux/day7.md");
+  assert.equal(notesVariantPath("notes/linux/day7.md", "revision"), "notes/revision/linux/day7.md");
   assert.equal(notesVariantPath("", "notes"), "");
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.ok(!app.includes("‹ Back"), "top Back removed");
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261226-22");
+  assert.equal(APP_VERSION, "20261226-23");
 });
 
 test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
@@ -383,7 +383,7 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v22"));
+  assert.ok(sw.includes("devops-interview-v23"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -418,7 +418,7 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
   // Build excludes reserved folders from topic scan
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes("isReservedNotesFolder"));
-  assert.equal(APP_VERSION, "20261226-22");
+  assert.equal(APP_VERSION, "20261226-23");
 });
 
 
@@ -440,7 +440,7 @@ test("v20 step3: add doubt/self in app, merge, download markdown", async () => {
   for (const a of ["personal-add","personal-edit","personal-delete","personal-clear","personal-download"])
     assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
   assert.ok(app.includes("Download for Git"));
-  assert.equal(APP_VERSION, "20261226-22");
+  assert.equal(APP_VERSION, "20261226-23");
 });
 
 test("v21 step4: highlight toggle, self-notes download, add own point", async () => {
@@ -492,7 +492,7 @@ test("v21 step4: highlight toggle, self-notes download, add own point", async ()
   assert.ok(app.includes("notes/learning/"), "download copy instruction");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-line.highlighted") && css.includes("#fff176"), "yellow highlight");
-  assert.equal(APP_VERSION, "20261226-22");
+  assert.equal(APP_VERSION, "20261226-23");
 });
 
 test("v22 dynamic highlight: select only words, floating button, tap yellow removes", async () => {
@@ -545,5 +545,62 @@ test("v22 dynamic highlight: select only words, floating button, tap yellow remo
     assert.ok(app.includes(needle), needle);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-float") && css.includes("position:fixed"), "floating button css");
-  assert.equal(APP_VERSION, "20261226-22");
+  assert.equal(APP_VERSION, "20261226-23");
+});
+
+test("v23 all steps: search, backup zip, save to git plan, detailed/revision paths, today", async () => {
+  const logic = await import("../logic.js");
+  // detailed/revision new folders + old fallback
+  assert.deepEqual(logic.notesVariantPaths("notes/linux/day1.md", "notes"),
+    ["notes/notes/linux/day1.md", "notes/linux/notes-day1.md"]);
+  assert.deepEqual(logic.notesVariantPaths("notes/shell-script/day2.md", "revision"),
+    ["notes/revision/shell-script/day2.md", "notes/shell-script/revision-day2.md"]);
+  assert.deepEqual(logic.notesVariantPaths("notes/linux/day1.md", "learning"), ["notes/linux/day1.md"]);
+  // markdown pictures resolve beside the notes file
+  assert.equal(logic.markdownImageSrc("pic.png", "notes/notes/linux/day1.md"), "notes/notes/linux/pic.png");
+  assert.equal(logic.markdownImageSrc("../img/pic.png", "notes/notes/linux/day1.md"), "notes/notes/img/pic.png");
+  assert.equal(logic.markdownImageSrc("https://x.test/p.png", "notes/linux/day1.md"), "https://x.test/p.png");
+  // search all types, point first
+  const entries = [
+    { type: "notes", title: "chmod line", text: "chmod 755 gives permission", topicId: "linux", day: "Day 1", pill: "notes" },
+    { type: "point", title: "chmod", text: "Change permission", topicId: "linux", itemId: "i1" },
+    { type: "doubts", title: "why chmod?", text: "why chmod 755?", topicId: "linux" },
+    { type: "highlight", title: "chmod 755", text: "use chmod 755 here", topicId: "linux" },
+    { type: "point", title: "ls", text: "list files", topicId: "linux" }];
+  const found = logic.searchAll("chmod", entries);
+  assert.equal(found.length, 4); assert.equal(found[0].type, "point");
+  assert.equal(logic.searchAll("c", entries).length, 0, "too short");
+  // backup files + real zip bytes
+  const data = logic.createEmptyData();
+  data.personalNotes = [{ id: "d1", section: "doubts", topicId: "linux", topicSlug: "linux", text: "why ^ ?", cleared: false }];
+  data.items = [{ id: "m1", topicId: "linux", own: true, name: "^ caret", meaning: "start of line" }];
+  logic.addHighlight(data, { topicId: "linux", topicSlug: "Linux", day: "Day 1", pill: "learning", path: "notes/linux/day1.md", text: "chmod 755", line: "use chmod 755" });
+  const topics = data.topics.filter(t => t.id === "linux");
+  const files = logic.backupFiles(data, topics);
+  assert.deepEqual(files.map(f => f.name), ["app-data.json", "notes/doubts/linux.md", "notes/self-notes/linux.md",
+    "notes/learning/linux-my-points.md", "highlights.json"]);
+  assert.ok(files[2].text.includes("chmod 755"), "highlight inside self-notes");
+  const zip = logic.makeZip(files);
+  assert.deepEqual([...zip.slice(0, 2)], [0x50, 0x4b], "zip magic PK");
+  assert.ok(new TextDecoder().decode(zip).includes("app-data.json"));
+  // save-to-git plan: only notes/ paths, doubts/self no-pipeline paths
+  const plan = logic.gitSavePlan(data, topics);
+  assert.deepEqual(plan.map(f => f.path), ["notes/doubts/linux.md", "notes/self-notes/linux.md", "notes/learning/linux-my-points.md"]);
+  assert.equal(logic.githubContentsUrl("notes/doubts/linux.md"),
+    "https://api.github.com/repos/ndyashashwini/devops-interview/contents/notes/doubts/linux.md");
+  // today counts
+  const t = logic.todaySummary(data, [{ confidence: "doubt", practisedToday: true, learnt: true }, { confidence: "", practisedToday: false, learnt: false }]);
+  assert.deepEqual(t, { doubts: 2, practised: 1, learnt: 1, total: 2 });
+  // app wiring for every new action + token never in backup data
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  for (const a of ["backup-all", "save-to-git", "github-token", "github-token-remove", "open-search", "search-open"])
+    assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
+  for (const needle of ["🌤️ Today", "🔎 Search all", "notes-img", "TOKEN_KEY", "githubContentsUrl", "Backup all (one zip)"])
+    assert.ok(app.includes(needle), needle);
+  assert.ok(!JSON.stringify(data).includes("github_pat"), "no token in data/backup");
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  assert.ok(readme.includes("Fine-grained tokens") && readme.includes("Contents: Read and write"), "token steps in README");
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes("devops-interview-v23"));
+  assert.equal(APP_VERSION, "20261226-23");
 });

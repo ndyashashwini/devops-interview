@@ -1,7 +1,10 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, markdownImageSrc, searchAll, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
+const TOKEN_KEY = "devops-interview-github-token"; // her token, this device only, never in backup/repo
+let globalQuery = "";
+let searchIndexState = ""; // "" | loading | ready
 let data = loadData();
 let view = { name: "home" };
 let topicMode = "learn";
@@ -125,6 +128,7 @@ function render(preserveScroll = false) {
   else if (view.name === "topic") renderTopic(view.topicId);
   else if (view.name === "qa") renderQa();
   else if (view.name === "summary") renderSummary();
+  else if (view.name === "search") renderSearch();
   // Only navigation goes to top. In-place taps (dropdowns, ticks, filters)
   // keep the reader exactly where they are studying.
   window.scrollTo({ top: preserveScroll ? y : 0, behavior: "instant" });
@@ -159,6 +163,7 @@ function renderHome() {
       ${headerButtons()}
     </div>
 
+    ${todayCard()}
     <section class="qa-card">
       <div class="qa-head">
         <div class="qa-title">${brandIcon("devops")} Interview Q/A Prep</div>
@@ -202,6 +207,18 @@ function renderHome() {
   bindCommon();
 }
 
+function todayCard() {
+  const t = todaySummary(data, allItems());
+  const day = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  return `<section class="card today-card">
+    <div class="row between"><b>🌤️ Today</b><span class="muted small">${esc(day)}</span></div>
+    <p class="muted small" style="margin:8px 0">❓ ${t.doubts} doubt${t.doubts === 1 ? "" : "s"} open · ✓ ${t.practised} practised today · ${t.learnt}/${t.total} learnt</p>
+    <div class="row">
+      <button class="btn primary" data-action="open-qa" style="flex:1">🎯 Q/A Prep</button>
+      <button class="btn" data-action="open-search" style="flex:1">🔎 Search all</button>
+    </div>
+  </section>`;
+}
 function modeSwitch(includeNotes = true) {
   return `<div class="switch" role="tablist">
     <button class="${topicMode === "practice" ? "active" : ""}" data-action="mode" data-mode="practice">${brandIcon("brain","brand-icon sm")} Practice</button>
@@ -220,11 +237,14 @@ function notesTab(topic) {
     const learningPath = notesPathFor(notesSections, topic.name, group.label);
     let body = "";
     if (open) {
-      const path = notesVariantPath(learningPath, notesPill);
+      const paths = notesVariantPaths(learningPath, notesPill);
       const pill = NOTES_PILLS.find(x => x.id === notesPill);
-      if (!path) body = `<div class="card empty small">Not added yet.</div>`;
-      else if (!notesTextCache.has(path) || notesTextCache.get(path) === undefined) { if (!notesTextCache.has(path)) loadNotesText(path); body = `<div class="card empty small">Loading ${esc(pill.label)}…</div>`; }
-      else if (notesTextCache.get(path) === null) body = `<div class="card empty small">${notesPill === "notes" ? "📚 Detailed notes" : "🎨 Revision summary cute notes"} coming soon / not added yet for ${esc(group.label)}.</div>`;
+      const path = paths.find(x => typeof notesTextCache.get(x) === "string") || paths[0] || "";
+      const pending = paths.find(x => !notesTextCache.has(x));
+      const loadingPath = paths.some(x => notesTextCache.get(x) === undefined);
+      if (!paths.length) body = `<div class="card empty small">Not added yet.</div>`;
+      else if (typeof notesTextCache.get(path) !== "string" && (pending || loadingPath)) { if (pending && !loadingPath) loadNotesText(pending); body = `<div class="card empty small">Loading ${esc(pill.label)}…</div>`; }
+      else if (typeof notesTextCache.get(path) !== "string") body = `<div class="card empty small">${notesPill === "notes" ? "📚 Detailed notes" : "🎨 Revision summary cute notes"} coming soon / not added yet for ${esc(group.label)}.</div>`;
       else body = `<div class="muted small" style="margin:4px 2px 8px">🖍️ Select only your words, then tap <b>Highlight</b> — only those words turn yellow. Tap yellow words to remove. Or tap a full line to highlight the whole line. Highlights show in My self notes below.</div><div class="card notes-body" data-hl-path="${esc(path)}" data-hl-topic="${esc(topic.id)}" data-hl-day="${esc(group.label)}" data-hl-pill="${esc(notesPill)}">${renderMarkdown(notesTextCache.get(path), { topic, day: group.label, pill: notesPill, path })}</div>`;
     }
     return `<section class="day-group">
@@ -261,7 +281,8 @@ function personalSections(topic){
       highlights.map(h => `<div class="card personal-entry highlight-entry"><div class="personal-text"><mark class="hl-mark">${esc(h.text)}</mark><div class="muted small">${esc(h.day)}${h.pill ? " · " + esc(h.pill) : ""} · Saved in app</div></div><button class="btn" data-action="highlight-remove" data-id="${esc(h.id)}">Remove</button></div>`).join("") : "";
     return `<section class="day-group personal-section"><div class="day-head"><span class="day-toggle"><span>${sec.icon} <b>${esc(sec.label)}</b><span class="muted small"> · ${entries.length} · saved in Git</span></span></span>
       <span class="row"><button class="btn primary" data-action="personal-add" data-section="${sec.id}" data-topic="${topic.id}">＋ Add</button>
-      <button class="btn" data-action="personal-download" data-section="${sec.id}" data-topic="${topic.id}">⬇️ Download for Git</button></span></div>
+      <button class="btn" data-action="personal-download" data-section="${sec.id}" data-topic="${topic.id}">⬇️ Download for Git</button>
+      <button class="btn" data-action="save-to-git">☁️ Save to Git</button></span></div>
       ${loading?`<div class="muted small" style="margin:6px 2px">Checking Git copy…</div>`:""}${list}${highlightList}
       <div class="muted small" style="margin:6px 2px">Download gives <code>${esc(personalDownloadName(topic.name))}</code> — copy into <code>${esc(path.replace(/[^/]+$/,""))}</code> in repo and push. No pipeline runs.</div></section>`;
   }).join("");
@@ -495,6 +516,7 @@ function paintHighlightRanges(inner, ranges) {
 
 function renderMarkdown(md, hlCtx = null) {
   const inline = text => esc(text)
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, src) => `<img class="notes-img" src="${esc(markdownImageSrc(src.replace(/&amp;/g, "&"), hlCtx?.path || ""))}" alt="${alt}" loading="lazy">`)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
   const out = [];
@@ -615,9 +637,16 @@ function renderSummary() {
     <section class="card">
       <p class="muted" style="line-height:1.6">Your points are saved in this app on this device. Clearing browser/site data can remove them, so download a backup regularly. Restore brings the same data back.</p>
       <div class="row">
-        <button class="btn primary" data-action="backup">⬇️ Backup data</button>
+        <button class="btn primary" data-action="backup-all">⬇️ Backup all (one zip)</button>
         <label class="btn" for="restore-file">⬆️ Restore data</label>
         <input id="restore-file" type="file" accept="application/json,.json" class="hidden">
+      </div>
+      <p class="muted small">One zip: app data (restore file) + doubts + self notes + highlights + my points. Restore uses the <code>app-data.json</code> inside the zip.</p>
+      <div class="section-title"><h2>☁️ Save to Git</h2></div>
+      <p class="muted" style="line-height:1.6">Save doubts, self notes, highlights and my points straight to GitHub from the app — no download, no copy. Doubts/self notes run <b>no pipeline</b>. Your GitHub token is pasted once and saved only on this device.</p>
+      <div class="row">
+        <button class="btn primary" data-action="save-to-git">☁️ Save to Git</button>
+        <button class="btn" data-action="github-token">${localStorage.getItem(TOKEN_KEY) ? "🔑 Token saved ✓ Change" : "🔑 Paste GitHub token"}</button>
       </div>
       <p class="muted small">Version ${APP_VERSION}</p>
     </section>
@@ -795,6 +824,146 @@ async function restoreBackup(e) {
   } catch { toast("This backup file could not be read"); }
 }
 
+async function mergedPersonalByTopic() {
+  const out = {};
+  for (const topic of shownTopics()) {
+    out[topic.id] = {};
+    for (const sec of PERSONAL_SECTIONS) {
+      const path = personalNotesPath(sec.id, topic.name), key = `raw:${path}`;
+      if (!notesTextCache.has(key) || notesTextCache.get(key) === undefined) {
+        try { const r = await fetch(personalNotesRawUrl(sec.id, topic.name), { cache: "no-store" }); notesTextCache.set(key, r.ok ? await r.text() : null); }
+        catch { notesTextCache.set(key, null); }
+      }
+      out[topic.id][sec.id] = personalMerged(sec, topic).entries;
+    }
+  }
+  return out;
+}
+async function backupAll() {
+  toast("Making backup zip…");
+  const files = backupFiles(data, shownTopics(), await mergedPersonalByTopic());
+  const blob = new Blob([makeZip(files)], { type: "application/zip" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `devops-interview-backup-all-${new Date().toISOString().slice(0, 10)}.zip`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("Backup all downloaded ✓ One zip, everything inside");
+}
+function githubTokenModal(thenSave = false) {
+  openModal(`<h2>🔑 GitHub token</h2>
+    <p class="muted" style="line-height:1.6">One time only. On GitHub: your photo → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>. Repository access: only <b>devops-interview</b>. Permissions: <b>Contents → Read and write</b>. Generate, copy, paste here.</p>
+    <p class="muted small">Token saves only on this device. Never in code, repo or backup. Do not share it with anyone.</p>
+    <form id="token-form" class="form"><div class="field"><label>Token</label>
+    <input name="token" type="password" required placeholder="github_pat_…" autocomplete="off"></div>
+    <div class="row"><button type="button" class="btn" style="flex:1" data-action="close-modal">Cancel</button>
+    ${localStorage.getItem(TOKEN_KEY) ? '<button type="button" class="btn" style="flex:1" data-action="github-token-remove">Remove token</button>' : ""}
+    <button class="btn primary" style="flex:1" type="submit">Save token</button></div></form>`);
+  modalRoot.querySelector("#token-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const token = String(new FormData(e.currentTarget).get("token")).trim(); if (!token) return;
+    localStorage.setItem(TOKEN_KEY, token); closeModal(); toast("Token saved on this device ✓");
+    if (thenSave) saveToGit(); else render(true);
+  });
+}
+async function saveToGit() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) return githubTokenModal(true);
+  toast("Saving to Git…");
+  try {
+    const plan = gitSavePlan(data, shownTopics(), await mergedPersonalByTopic());
+    if (!plan.length) return toast("Nothing to save yet — add a doubt, self note or my point first");
+    let saved = 0;
+    for (const file of plan) {
+      const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+      let sha = "";
+      const got = await fetch(githubContentsUrl(file.path), { headers, cache: "no-store" });
+      if (got.ok) sha = (await got.json()).sha || "";
+      else if (got.status === 401 || got.status === 403) throw new Error("token");
+      const bytes = new TextEncoder().encode(file.text); let binary = "";
+      for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.slice(i, i + 8192));
+      const content = btoa(binary);
+      const put = await fetch(githubContentsUrl(file.path), { method: "PUT", headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: `Save ${file.path} from app`, content, ...(sha ? { sha } : {}) }) });
+      if (!put.ok) throw new Error(put.status === 401 || put.status === 403 ? "token" : `GitHub ${put.status}`);
+      saved++;
+      const key = `raw:${file.path}`; if (notesTextCache.has(key)) notesTextCache.set(key, file.text);
+    }
+    toast(`Saved to Git ✓ ${saved} file${saved === 1 ? "" : "s"} · doubts/self notes: no pipeline`);
+    render(true);
+  } catch (err) {
+    toast(err.message === "token" ? "Token not working — paste a new token (Contents read/write, devops-interview repo)" : "Save to Git failed — check internet, then try again. Your app data is safe");
+    if (err.message === "token") githubTokenModal(true);
+  }
+}
+
+// Search all: points + notes lines + doubts + self notes + highlights.
+async function ensureSearchIndex() {
+  if (searchIndexState) return;
+  searchIndexState = "loading";
+  const paths = new Set();
+  for (const sec of notesSections) {
+    paths.add(sec.path);
+    for (const pill of ["notes", "revision"]) for (const x of notesVariantPaths(sec.path, pill)) paths.add(x);
+  }
+  await Promise.all([...paths].filter(x => !notesTextCache.has(x)).map(async path => {
+    try { const r = await fetch(`./${path}`); notesTextCache.set(path, r.ok ? await r.text() : null); }
+    catch { notesTextCache.set(path, null); }
+  }));
+  searchIndexState = "ready";
+  if (view.name === "search") render(true);
+}
+function searchEntries() {
+  const entries = [];
+  const topicName = id => topicById(id)?.name || "";
+  for (const i of allItems()) entries.push({ type: "point", icon: "📌", title: i.name, text: [i.meaning, i.question, i.answer, i.example, i.usedFor, i.variations].filter(Boolean).join(" · "),
+    subtitle: `${topicName(i.topicId)} · ${i.classDay || "General"}`, topicId: i.topicId, itemId: i.id, day: i.classDay });
+  for (const e of data.personalNotes || []) entries.push({ type: e.section, icon: e.section === "doubts" ? "❓" : "✍️", title: e.text.split("\n")[0],
+    text: e.text, subtitle: `${topicName(e.topicId)} · ${e.section === "doubts" ? "My doubts" : "My self notes"}`, topicId: e.topicId });
+  for (const h of data.highlights || []) entries.push({ type: "highlight", icon: "🖍️", title: h.text, text: h.line || h.text,
+    subtitle: `${topicName(h.topicId)} · ${h.day} · Highlight`, topicId: h.topicId, day: h.day, pill: h.pill });
+  for (const sec of notesSections) {
+    const topic = shownTopics().find(t => t.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") === sec.topicFolder);
+    if (!topic) continue;
+    const variants = [["learning", sec.path], ["notes", notesVariantPaths(sec.path, "notes")[0]], ["revision", notesVariantPaths(sec.path, "revision")[0]],
+      ["notes", notesVariantPaths(sec.path, "notes")[1]], ["revision", notesVariantPaths(sec.path, "revision")[1]]];
+    const seenPill = new Set();
+    for (const [pill, path] of variants) {
+      const text = notesTextCache.get(path);
+      if (typeof text !== "string" || seenPill.has(pill)) continue;
+      seenPill.add(pill);
+      for (const line of text.split(/\r?\n/)) {
+        const clean = line.replace(/^#+\s*/, "").replace(/^[-*]\s*/, "").trim();
+        if (clean.length < 4) continue;
+        entries.push({ type: "notes", icon: pill === "notes" ? "📚" : pill === "revision" ? "🎨" : "📝", title: clean.slice(0, 80), text: clean,
+          subtitle: `${topic.name} · ${sec.label} · ${pill}`, topicId: topic.id, day: sec.label, pill });
+      }
+    }
+  }
+  return entries;
+}
+function renderSearch() {
+  ensureSearchIndex();
+  const results = searchAll(globalQuery, searchEntries());
+  app.innerHTML = `<main class="wrap">
+    <div class="row" style="justify-content:flex-end">${headerButtons()}</div>
+    ${sideArrows()}
+    <h1 class="page-title" style="margin-top:18px">🔎 Search all</h1>
+    <p class="muted">Points, detailed notes, revision, doubts, self notes, highlights — one search. Tap a result, it opens that place.</p>
+    <input class="search" id="global-search" placeholder="Type 2+ letters, e.g. chmod, ^, rsync…" value="${esc(globalQuery)}" style="margin-bottom:13px">
+    ${searchIndexState === "loading" ? '<p class="muted small">Loading notes for search… points/doubts already searchable.</p>' : ""}
+    ${globalQuery.trim().length < 2 ? '<div class="card empty">Type to search everything.</div>'
+      : results.length ? results.map((r, n) => `<button class="card search-result" data-action="search-open" data-n="${n}">
+          <span>${r.icon} <b>${esc(r.title)}</b></span>
+          <span class="muted small">${esc(r.subtitle)}</span>
+          <span class="small">${esc(r.snippet)}</span></button>`).join("")
+      : '<div class="card empty">Nothing found. Try another word.</div>'}
+  </main>`;
+  window.__searchResults = results;
+  bindCommon();
+  const input = document.querySelector("#global-search");
+  input?.addEventListener("input", () => { globalQuery = input.value; const pos = input.selectionStart; render(true);
+    const next = document.querySelector("#global-search"); next?.focus(); next?.setSelectionRange(pos, pos); });
+  if (!globalQuery) input?.focus();
+}
 function bindCommon(root = document) {
   root.querySelectorAll("[data-action]").forEach(el => {
     if (el.dataset.bound) return;
@@ -950,6 +1119,17 @@ function handleAction(el) {
   }
   else if (action === "open-notes") openNotesModal(el.dataset.path, el.dataset.title);
   else if (action === "backup") backup();
+  else if (action === "backup-all") backupAll();
+  else if (action === "save-to-git") saveToGit();
+  else if (action === "github-token") githubTokenModal(false);
+  else if (action === "github-token-remove") { localStorage.removeItem(TOKEN_KEY); closeModal(); toast("Token removed from this device"); render(true); }
+  else if (action === "open-search") navigate({ name: "search" });
+  else if (action === "search-open") {
+    const r = (window.__searchResults || [])[Number(el.dataset.n)]; if (!r) return;
+    if (r.type === "point") { topicMode = "learn"; openItems.add(r.itemId); if (r.day) openDays.add(`${r.topicId}::${r.day}`); }
+    else { topicMode = "notes"; notesDay = r.day || ""; notesPill = r.pill || "learning"; }
+    navigate({ name: "topic", topicId: r.topicId });
+  }
 }
 
 // 🔄 Refresh app: get latest version + notes from GitHub. Clears only the

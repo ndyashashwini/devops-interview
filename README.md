@@ -149,3 +149,21 @@ Practice icon changed from workout to 🧠 brain (learning + memorising) everywh
 - Full-line tap still highlights the whole line as fallback; selecting text never toggles the line.
 - Highlights saved in app data (in Backup), listed in My self notes, included in its Download for Git file. Old full-line highlights keep working.
 - Code-only package, no notes/ folder.
+
+
+## Version 20261226-23 — All remaining steps in one update
+- 🌤️ **Today card** on first page: doubts open, practised today, learnt/total, Q/A Prep + Search all shortcuts. Old app feel kept.
+- 🔎 **Search all**: points + detailed notes + revision + learning notes + doubts + self notes + highlights in one search. Tap a result and it opens that topic/day/pill/point.
+- ⬇️ **Backup all (one zip)** in Summary: `app-data.json` (restore file) + `notes/doubts/<topic>.md` + `notes/self-notes/<topic>.md` (highlights inside) + `notes/learning/<topic>-my-points.md` + `highlights.json`. Restore uses `app-data.json` from inside the zip.
+- 📚 **Detailed / Revision display**: Notes pill reads `notes/notes/<topic>/dayN.md`, Revision pill reads `notes/revision/<topic>/dayN.md`; old `notes/<topic>/notes-dayN.md` / `revision-dayN.md` still work as fallback. Markdown pictures `![alt](pic.png)` render inside notes; relative picture path is beside the notes file, full web link also works.
+- ☁️ **Save to Git** (Summary + My doubts/My self notes): saves doubts, self notes, highlights and my points straight to GitHub from the app. No download/copy/push by hand. Doubts/self-notes files run **no pipeline**; my-points in `notes/learning/` runs pipeline once like a learning-notes push.
+
+### GitHub token — one time only (for Save to Git)
+1. GitHub → your profile photo → **Settings**.
+2. **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+3. Name: `DevOps Interview app`. Expiration: choose what you like (longer = paste again less often).
+4. Repository access: **Only select repositories** → `ndyashashwini/devops-interview`.
+5. Permissions → Repository permissions → **Contents: Read and write**. Nothing else needed.
+6. **Generate token**, copy it, open app → Summary → **🔑 Paste GitHub token**, paste, Save.
+Token is saved only on that device (browser storage). It is never in app code, never in the repo, never in backup. Do not share it. Remove anytime: Summary → Token saved ✓ Change → Remove token. If token expires, paste a new one the same way.
+- Code-only package, no notes/ folder. Notes, points, ✓ Learnt/Practised marks, doubts, highlights, asked counts and uninstall unchanged.

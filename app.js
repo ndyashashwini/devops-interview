@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, isHighlighted, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -225,7 +225,7 @@ function notesTab(topic) {
       if (!path) body = `<div class="card empty small">Not added yet.</div>`;
       else if (!notesTextCache.has(path) || notesTextCache.get(path) === undefined) { if (!notesTextCache.has(path)) loadNotesText(path); body = `<div class="card empty small">Loading ${esc(pill.label)}…</div>`; }
       else if (notesTextCache.get(path) === null) body = `<div class="card empty small">${notesPill === "notes" ? "📚 Detailed notes" : "🎨 Revision summary cute notes"} coming soon / not added yet for ${esc(group.label)}.</div>`;
-      else body = `<div class="muted small" style="margin:4px 2px 8px">🖍️ Tap a line to highlight yellow. Tap again to remove. Highlights show in My self notes below.</div><div class="card notes-body">${renderMarkdown(notesTextCache.get(path), { topic, day: group.label, pill: notesPill, path })}</div>`;
+      else body = `<div class="muted small" style="margin:4px 2px 8px">🖍️ Select only your words, then tap <b>Highlight</b> — only those words turn yellow. Tap yellow words to remove. Or tap a full line to highlight the whole line. Highlights show in My self notes below.</div><div class="card notes-body" data-hl-path="${esc(path)}" data-hl-topic="${esc(topic.id)}" data-hl-day="${esc(group.label)}" data-hl-pill="${esc(notesPill)}">${renderMarkdown(notesTextCache.get(path), { topic, day: group.label, pill: notesPill, path })}</div>`;
     }
     return `<section class="day-group">
       <div class="day-head tap-bubble notes-day-head" data-action="toggle-notes-day" data-day="${esc(group.label)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(group.label)} notes">
@@ -466,6 +466,33 @@ function listSection(topicIds, showTopic = false) {
   return items.map(i => itemCard(i, { showTopic })).join("");
 }
 
+// Paint only the selected words yellow inside one rendered line.
+// inner is HTML (code/bold tags); ranges are plain-text offsets, so walk
+// text segments outside tags and wrap the matching pieces in <mark>.
+// Tap a yellow <mark> removes that highlight (highlight-remove action).
+function paintHighlightRanges(inner, ranges) {
+  if (!ranges.length) return inner;
+  const decode = t => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  let cursor = 0;
+  return String(inner).split(/(<[^>]+>)/g).map(part => {
+    if (!part || part.startsWith("<")) return part;
+    const text = decode(part);
+    const segStart = cursor, segEnd = cursor + text.length;
+    cursor = segEnd;
+    const hits = ranges.filter(r => r.start < segEnd && r.end > segStart);
+    if (!hits.length) return part;
+    let out = "", at = segStart;
+    for (const r of hits) {
+      const from = Math.max(r.start, segStart), to = Math.min(r.end, segEnd);
+      if (from > at) out += esc(text.slice(at - segStart, from - segStart));
+      out += `<mark class="hl-mark" data-action="highlight-remove" data-id="${esc(r.id)}" title="Tap to remove highlight">${esc(text.slice(from - segStart, to - segStart))}</mark>`;
+      at = to;
+    }
+    if (at < segEnd) out += esc(text.slice(at - segStart));
+    return out;
+  }).join("");
+}
+
 function renderMarkdown(md, hlCtx = null) {
   const inline = text => esc(text)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -475,11 +502,14 @@ function renderMarkdown(md, hlCtx = null) {
   const plain = t => String(t).replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
   const hl = (tag, text, inner) => {
     if (!hlCtx || !plain(text)) return `<${tag}>${inner}</${tag}>`;
-    const entry = { text: plain(text), path: hlCtx.path, day: hlCtx.day, pill: hlCtx.pill, topicId: hlCtx.topic.id, topicSlug: hlCtx.topic.name };
-    const id = highlightId(entry.path, entry.text);
+    const lineText = plain(text);
+    const entry = { text: lineText, line: lineText, path: hlCtx.path, day: hlCtx.day, pill: hlCtx.pill, topicId: hlCtx.topic.id, topicSlug: hlCtx.topic.name };
+    const id = highlightId(entry.path, entry.text, entry.line);
     highlightLines.set(id, entry);
-    const on = isHighlighted(data, entry.path, entry.text);
-    return `<${tag} class="hl-line ${on ? "highlighted" : ""}" data-action="toggle-highlight" data-id="${id}" title="Tap to ${on ? "remove highlight" : "highlight"}">${inner}</${tag}>`;
+    const lineHighlights = highlightsForLine(data, entry.path, lineText);
+    const on = lineHighlights.some(h => isFullLineHighlight(h, lineText));
+    const ranges = highlightRangesInLine(lineText, lineHighlights);
+    return `<${tag} class="hl-line ${on ? "highlighted" : ""}" data-action="toggle-highlight" data-id="${id}" title="Select words and tap Highlight, or tap line for whole line">${paintHighlightRanges(inner, ranges)}</${tag}>`;
   };
   const closeList = () => { if (inList) { out.push("</ul>"); inList = false; } };
   for (const raw of String(md).split(/\r?\n/)) {
@@ -770,6 +800,8 @@ function bindCommon(root = document) {
     if (el.dataset.bound) return;
     el.dataset.bound = "1";
     el.addEventListener("click", event => {
+      // Tap yellow words removes only that highlight, never the line.
+      if (el.classList.contains("hl-line") && event.target.closest("mark.hl-mark")) return;
       // Tap-anywhere bubbles: inner controls (tick, 📝, +1 Asked, edit,
       // links/buttons in info) do their own job and must not toggle.
       if (el.classList.contains("tap-bubble")) {
@@ -941,6 +973,92 @@ async function refreshApp(el) {
   } catch {}
   location.replace(refreshUrl(location.href));
 }
+
+// --- Dynamic highlight (v22): select only your words in Notes /
+// Revision / Learning content -> floating Highlight button -> only
+// those words yellow. Full-line tap (toggle-highlight) stays fallback;
+// a text selection never toggles the line (guard in handleAction).
+const hlFloat = document.createElement("button");
+hlFloat.type = "button";
+hlFloat.className = "hl-float";
+hlFloat.textContent = "🖍️ Highlight";
+hlFloat.hidden = true;
+document.body.appendChild(hlFloat);
+let hlPending = null; // {segments:[entry...], remove:boolean}
+
+function hlSelectionSegments() {
+  const sel = window.getSelection?.();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const range = sel.getRangeAt(0);
+  const anchorEl = range.commonAncestorContainer.nodeType === 1
+    ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+  const body = anchorEl?.closest?.(".notes-body[data-hl-path]");
+  if (!body || !body.contains(range.startContainer) || !body.contains(range.endContainer)) return null;
+  if (!sel.toString().trim()) return null;
+  const topic = topicById(body.dataset.hlTopic);
+  const segments = [];
+  body.querySelectorAll(".hl-line").forEach(lineEl => {
+    if (!range.intersectsNode(lineEl)) return;
+    const lineRange = document.createRange();
+    lineRange.selectNodeContents(lineEl);
+    const seg = document.createRange();
+    seg.setStart(range.startContainer, range.startOffset);
+    seg.setEnd(range.endContainer, range.endOffset);
+    if (seg.compareBoundaryPoints(Range.START_TO_START, lineRange) < 0)
+      seg.setStart(lineRange.startContainer, lineRange.startOffset);
+    if (seg.compareBoundaryPoints(Range.END_TO_END, lineRange) > 0)
+      seg.setEnd(lineRange.endContainer, lineRange.endOffset);
+    const raw = seg.toString();
+    const text = raw.replace(/\s+/g, " ").trim();
+    if (!text) return;
+    const pre = document.createRange();
+    pre.selectNodeContents(lineEl);
+    pre.setEnd(seg.startContainer, seg.startOffset);
+    const start = pre.toString().length + (raw.length - raw.trimStart().length);
+    segments.push({ text, line: lineEl.textContent, start,
+      path: body.dataset.hlPath, day: body.dataset.hlDay, pill: body.dataset.hlPill,
+      topicId: body.dataset.hlTopic, topicSlug: topic?.name || "" });
+  });
+  return segments.length ? { segments, range } : null;
+}
+function hideHlFloat() { hlFloat.hidden = true; hlPending = null; }
+function updateHlFloat() {
+  const found = hlSelectionSegments();
+  if (!found) { hideHlFloat(); return; }
+  const remove = found.segments.every(seg => isHighlighted(data, seg.path, seg.text, seg.line));
+  hlPending = { segments: found.segments, remove };
+  hlFloat.textContent = remove ? "🖍️ Remove highlight" : "🖍️ Highlight";
+  const rect = found.range.getBoundingClientRect();
+  hlFloat.hidden = false;
+  const width = hlFloat.offsetWidth || 150;
+  hlFloat.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2))}px`;
+  hlFloat.style.top = `${rect.top > 70 ? rect.top - 52 : rect.bottom + 10}px`;
+}
+let hlFloatTimer = null;
+document.addEventListener("selectionchange", () => {
+  clearTimeout(hlFloatTimer);
+  hlFloatTimer = setTimeout(updateHlFloat, 120);
+});
+window.addEventListener("scroll", () => { if (!hlFloat.hidden) updateHlFloat(); }, { passive: true });
+window.addEventListener("resize", () => { if (!hlFloat.hidden) updateHlFloat(); });
+// Keep the selection alive while tapping the button (mouse + touch).
+hlFloat.addEventListener("pointerdown", event => event.preventDefault());
+hlFloat.addEventListener("click", () => {
+  if (!hlPending) return;
+  const { segments, remove } = hlPending;
+  if (remove) {
+    const ids = new Set(segments.map(seg => highlightId(seg.path, seg.text, seg.line)));
+    data.highlights = (data.highlights || []).filter(x => !ids.has(x.id));
+    save("Highlight removed");
+  } else {
+    let added = 0;
+    for (const seg of segments) if (addHighlight(data, seg)) added++;
+    save(added ? "🖍️ Highlighted ✓ Saved in app" : "Already highlighted ✓");
+  }
+  window.getSelection?.().removeAllRanges();
+  hideHlFloat();
+  render(true);
+});
 
 render();
 fetch("./notes-data.json", { cache: "no-cache" })

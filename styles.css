@@ -168,3 +168,9 @@ a{color:var(--accent-dark)}
 .hl-line:hover{background:rgba(255,235,59,.35)}
 .hl-line.highlighted{background:#fff176;color:#26323c;box-shadow:0 0 0 2px #fff176}
 .hl-mark{background:#fff176;color:#26323c;border-radius:4px;padding:1px 3px}
+
+/* v22 dynamic highlight: select only your words */
+.hl-float{position:fixed;z-index:80;border:0;border-radius:999px;padding:10px 18px;background:#fff176;color:#26323c;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(54,64,72,.35);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.hl-float[hidden]{display:none}
+.notes-body mark.hl-mark{cursor:pointer}
+.notes-body ::selection{background:rgba(255,235,59,.55)}

@@ -143,3 +143,9 @@ Practice icon changed from workout to 🧠 brain (learning + memorising) everywh
 - Learn tab: ＋ Add my point (name/one-line/answer/example), edit/delete own only; class points unchanged, no delete. My points come in Practice Smart mix.
 - ⬇️ Download my points for Git gives `<topic>-my-points.md` ready to copy into `notes/learning/` and push.
 - Code-only package, no notes/ folder.
+
+## Version 20261226-22 — Dynamic highlight fix
+- Notes/Revision/Learning content: select only your words → floating 🖍️ Highlight button → only those words turn yellow. Tap yellow words to remove; selecting already-yellow words offers Remove highlight.
+- Full-line tap still highlights the whole line as fallback; selecting text never toggles the line.
+- Highlights saved in app data (in Backup), listed in My self notes, included in its Download for Git file. Old full-line highlights keep working.
+- Code-only package, no notes/ folder.

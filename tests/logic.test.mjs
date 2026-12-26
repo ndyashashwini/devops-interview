@@ -363,7 +363,7 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261226-21");
+  assert.equal(APP_VERSION, "20261226-22");
 });
 
 test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
@@ -383,7 +383,7 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v21"));
+  assert.ok(sw.includes("devops-interview-v22"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -418,7 +418,7 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
   // Build excludes reserved folders from topic scan
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes("isReservedNotesFolder"));
-  assert.equal(APP_VERSION, "20261226-21");
+  assert.equal(APP_VERSION, "20261226-22");
 });
 
 
@@ -440,7 +440,7 @@ test("v20 step3: add doubt/self in app, merge, download markdown", async () => {
   for (const a of ["personal-add","personal-edit","personal-delete","personal-clear","personal-download"])
     assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
   assert.ok(app.includes("Download for Git"));
-  assert.equal(APP_VERSION, "20261226-21");
+  assert.equal(APP_VERSION, "20261226-22");
 });
 
 test("v21 step4: highlight toggle, self-notes download, add own point", async () => {
@@ -492,5 +492,58 @@ test("v21 step4: highlight toggle, self-notes download, add own point", async ()
   assert.ok(app.includes("notes/learning/"), "download copy instruction");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-line.highlighted") && css.includes("#fff176"), "yellow highlight");
-  assert.equal(APP_VERSION, "20261226-21");
+  assert.equal(APP_VERSION, "20261226-22");
+});
+
+test("v22 dynamic highlight: select only words, floating button, tap yellow removes", async () => {
+  const logic = await import("../logic.js");
+  const data = logic.createEmptyData();
+  const line = "Use chmod 755 to give read and execute permission";
+  const seg = { topicId: "linux", topicSlug: "Linux", day: "Day 1", pill: "learning",
+    path: "notes/linux/day1.md", text: "chmod 755", line, start: line.indexOf("chmod 755") };
+  // only selected words saved, with line context + offset
+  assert.equal(logic.addHighlight(data, seg), true);
+  assert.equal(logic.addHighlight(data, seg), false, "no duplicate highlight");
+  assert.equal(data.highlights.length, 1);
+  assert.ok(logic.isHighlighted(data, seg.path, "chmod 755", line));
+  assert.ok(!logic.isHighlighted(data, seg.path, line, line), "whole line is NOT highlighted");
+  // range paints exactly the selected words, nothing else
+  const ranges = logic.highlightRangesInLine(line, logic.highlightsForLine(data, seg.path, line));
+  assert.deepEqual(ranges.map(r => [r.start, r.end]), [[4, 13]]);
+  assert.equal(line.slice(ranges[0].start, ranges[0].end), "chmod 755");
+  // same words in a different line of same file: separate highlight
+  const line2 = "Again chmod 755 here";
+  assert.equal(logic.highlightsForLine(data, seg.path, line2).length, 0);
+  // second selection in same line, overlapping selection does not break ranges
+  logic.addHighlight(data, { ...seg, text: "read and execute", start: line.indexOf("read") });
+  logic.addHighlight(data, { ...seg, text: "755 to give", start: line.indexOf("755") });
+  const ranges2 = logic.highlightRangesInLine(line, logic.highlightsForLine(data, seg.path, line));
+  assert.equal(ranges2.length, 2, "overlap merged away");
+  assert.ok(ranges2[0].end <= ranges2[1].start, "ranges sorted, non-overlapping");
+  // old v21 full-line highlight still works beside dynamic ones
+  const old = { topicId: "linux", topicSlug: "Linux", day: "Day 1", pill: "learning",
+    path: "notes/linux/day1.md", text: "Old full line" };
+  assert.equal(logic.toggleHighlight(data, old), true);
+  assert.ok(logic.isHighlighted(data, old.path, old.text), "v21 id form still matches");
+  assert.ok(logic.highlightsForLine(data, old.path, "Old full line")
+    .some(h => logic.isFullLineHighlight(h, "Old full line")));
+  assert.equal(logic.toggleHighlight(data, old), false, "tap line again removes");
+  // dynamic highlights survive normalise/backup + list + download
+  const restored = logic.normaliseData(JSON.parse(JSON.stringify(data)));
+  assert.equal(restored.highlights.length, 3);
+  assert.equal(restored.highlights[0].line, line);
+  assert.equal(restored.highlights[0].start, 4);
+  const md = logic.personalMarkdown("self-notes", "Linux", [],
+    logic.highlightsForTopic(restored, { id: "linux", name: "Linux" }));
+  assert.ok(md.includes("- 🖍️ chmod 755 (Day 1 · learning)"), "selected words in download");
+  // app wiring: floating button, selection, mark tap-remove, fallback kept
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  for (const needle of ["hl-float", "selectionchange", "data-hl-path", "paintHighlightRanges",
+    "addHighlight(data, seg)", "Remove highlight", "Select only your words",
+    'data-action="highlight-remove"', 'data-action="toggle-highlight"',
+    'event.target.closest("mark.hl-mark")'])
+    assert.ok(app.includes(needle), needle);
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.ok(css.includes(".hl-float") && css.includes("position:fixed"), "floating button css");
+  assert.equal(APP_VERSION, "20261226-22");
 });

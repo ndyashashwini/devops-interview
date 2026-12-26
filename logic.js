@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261226-21";
+export const APP_VERSION = "20261226-22";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -98,8 +98,10 @@ export function normaliseData(raw) {
     text:String(x.text).trim(), cleared:Boolean(x.cleared), createdAt:x.createdAt||"", updatedAt:x.updatedAt||""
   })) : [];
   const highlights = Array.isArray(raw.highlights) ? raw.highlights.filter(x=>x && String(x.text||"").trim()).map(x=>({
-    id:String(x.id||highlightId(x.path||"",x.text)), topicId:String(x.topicId||""), topicSlug:slugify(x.topicSlug||x.topicId||""),
-    day:String(x.day||""), pill:String(x.pill||""), path:String(x.path||""), text:String(x.text).trim(), createdAt:x.createdAt||""
+    id:String(x.id||highlightId(x.path||"",x.text,x.line||"")), topicId:String(x.topicId||""), topicSlug:slugify(x.topicSlug||x.topicId||""),
+    day:String(x.day||""), pill:String(x.pill||""), path:String(x.path||""), text:cleanHighlightText(x.text),
+    line:String(x.line||""), start:Number.isFinite(Number(x.start))&&x.start!==""&&x.start!=null?Number(x.start):-1,
+    createdAt:x.createdAt||""
   })) : [];
   const qaTopicIds = Array.isArray(raw.qa?.topicIds)
     ? raw.qa.topicIds.filter(id => topicIds.has(id))
@@ -366,30 +368,91 @@ export function personalMarkdown(sectionId, topicName, entries, highlights=[]){
 export function personalDownloadName(topicName){return `${slugify(topicName)}.md`;}
 
 
-// Step 4 (v21): highlight important line + add own point.
-// Highlights: tap a line in Notes/Learning content -> yellow, saved in
-// app data (data.highlights, in Backup), tap again removes. Listed in
-// My self notes and included in its Download for Git file.
+// Step 4 (v21) + dynamic highlight fix (v22): highlight only the words
+// she selects in Notes/Revision/Learning content -> floating Highlight
+// button -> only those words yellow, saved in app data (data.highlights,
+// in Backup), tap yellow words removes. Tap a full line still highlights
+// the whole line as fallback. Listed in My self notes and included in
+// its Download for Git file. A dynamic entry keeps the full line it came
+// from (line) + offset (start) so only the selected words re-render
+// yellow after Refresh/reopen, even if the same words appear elsewhere.
 // Own points: added in Learn, edit/delete own only (class/seeded points
 // unchanged, no delete), included in Practice Smart mix, saved in app +
 // Download for Git learning file notes/learning/<topic>-my-points.md.
-export function highlightId(path, text){
-  const raw=`${path||""}|${String(text||"").trim().toLowerCase().replace(/\s+/g," ")}`;
+export function cleanHighlightText(text){
+  return String(text||"").replace(/\s+/g," ").trim();
+}
+export function highlightId(path, text, line=""){
+  const clean=cleanHighlightText(text).toLowerCase();
+  const ctx=cleanHighlightText(line).toLowerCase();
+  // Old v21 full-line ids were path|text; keep that form when the line
+  // is the text itself so saved full-line highlights still match.
+  const raw=ctx && ctx!==clean ? `${path||""}|${ctx}|${clean}` : `${path||""}|${clean}`;
   let h=5381; for(let i=0;i<raw.length;i++) h=((h<<5)+h+raw.charCodeAt(i))>>>0;
   return `hl:${h.toString(36)}`;
 }
-export function toggleHighlight(data, entry){
+export function addHighlight(data, entry){
   if(!Array.isArray(data.highlights)) data.highlights=[];
-  const id=highlightId(entry.path, entry.text);
-  const at=data.highlights.findIndex(x=>x.id===id);
-  if(at>=0){ data.highlights.splice(at,1); return false; }
+  const text=cleanHighlightText(entry.text);
+  if(!text) return false;
+  const line=String(entry.line||"");
+  const id=highlightId(entry.path, text, line);
+  if(data.highlights.some(x=>x.id===id)) return false; // already yellow
   data.highlights.push({id, topicId:entry.topicId||"", topicSlug:slugify(entry.topicSlug||entry.topicId||""),
-    day:entry.day||"", pill:entry.pill||"", path:entry.path||"", text:String(entry.text||"").trim(),
+    day:entry.day||"", pill:entry.pill||"", path:entry.path||"", text, line,
+    start:Number.isFinite(Number(entry.start))&&entry.start!==""&&entry.start!=null?Number(entry.start):-1,
     createdAt:new Date().toISOString()});
   return true;
 }
-export function isHighlighted(data, path, text){
-  return (data.highlights||[]).some(x=>x.id===highlightId(path,text));
+export function toggleHighlight(data, entry){
+  if(!Array.isArray(data.highlights)) data.highlights=[];
+  const id=highlightId(entry.path, entry.text, entry.line||"");
+  const at=data.highlights.findIndex(x=>x.id===id);
+  if(at>=0){ data.highlights.splice(at,1); return false; }
+  return addHighlight(data, entry);
+}
+export function isHighlighted(data, path, text, line=""){
+  return (data.highlights||[]).some(x=>x.id===highlightId(path,text,line));
+}
+// Highlights that belong to one rendered line of one notes file.
+// Full-line (v21) entries have no line, or line === text.
+export function highlightsForLine(data, path, lineText){
+  const line=String(lineText||"");
+  return (data.highlights||[]).filter(x=>x.path===path &&
+    (x.line ? x.line===line : cleanHighlightText(x.text)===cleanHighlightText(line)));
+}
+export function isFullLineHighlight(entry, lineText){
+  return !entry.line || cleanHighlightText(entry.text)===cleanHighlightText(lineText);
+}
+// Plain-text ranges to paint yellow inside one line. Uses the saved
+// offset when it still points at the same words, else finds the words.
+// Overlapping ranges are merged away so marks never nest/break.
+export function highlightRangesInLine(lineText, entries){
+  const line=String(lineText||"");
+  const ranges=[];
+  for(const entry of entries||[]){
+    if(isFullLineHighlight(entry,line)) continue;
+    const text=cleanHighlightText(entry.text);
+    if(!text) continue;
+    let start=-1;
+    if(Number.isFinite(entry.start) && entry.start>=0 &&
+       cleanHighlightText(line.slice(entry.start,entry.start+text.length))===text) start=entry.start;
+    else {
+      // find first occurrence not already covered by another range
+      let from=0;
+      while(from<=line.length-text.length){
+        const at=line.indexOf(text,from);
+        if(at<0) break;
+        if(!ranges.some(r=>at<r.end && at+text.length>r.start)){ start=at; break; }
+        from=at+1;
+      }
+    }
+    if(start<0) continue;
+    const end=start+text.length;
+    if(ranges.some(r=>start<r.end && end>r.start)) continue;
+    ranges.push({start,end,id:entry.id,text});
+  }
+  return ranges.sort((a,b)=>a.start-b.start);
 }
 export function highlightsForTopic(data, topic){
   const slug=slugify(topic?.name||topic||"");

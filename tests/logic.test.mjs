@@ -112,10 +112,17 @@ test("extra notes group is last after days, before general, and merges label var
   assert.equal(normaliseDayLabel("Notes extra"), "Extra notes");
 });
 
+// v24: learning notes in notes/learning/<topic>/ (old path fallback pre-migration)
+function readLearning(topic, file) {
+  for (const p of [`../notes/learning/${topic}/${file}`, `../notes/${topic}/${file}`]) {
+    try { return readFileSync(new URL(p, import.meta.url), "utf8"); } catch {}
+  }
+  throw new Error(`missing learning notes ${topic}/${file}`);
+}
 const SECTIONS = [
-  { topicFolder: "linux", label: "Day 1", path: "notes/linux/day1.md", points: parseNotesMarkdown(readFileSync(new URL("../notes/linux/day1.md", import.meta.url), "utf8"), { topicFolder: "linux", classDay: "Day 1" }) },
-  { topicFolder: "linux", label: "Extra notes", path: "notes/linux/notes-extra.md", points: parseNotesMarkdown(readFileSync(new URL("../notes/linux/notes-extra.md", import.meta.url), "utf8"), { topicFolder: "linux", classDay: "Extra notes" }) },
-  { topicFolder: "shell-script", label: "Day 1", path: "notes/shell-script/day1.md", points: [] }
+  { topicFolder: "linux", label: "Day 1", path: "notes/learning/linux/day1.md", points: parseNotesMarkdown(readLearning("linux", "day1.md"), { topicFolder: "linux", classDay: "Day 1" }) },
+  { topicFolder: "linux", label: "Extra notes", path: "notes/learning/linux/notes-extra.md", points: parseNotesMarkdown(readLearning("linux", "notes-extra.md"), { topicFolder: "linux", classDay: "Extra notes" }) },
+  { topicFolder: "shell-script", label: "Day 1", path: "notes/learning/shell-script/day1.md", points: [] }
 ];
 
 test("parser reads real Linux Day 1 and notes-extra, excluding edit-old-item section", () => {
@@ -146,7 +153,7 @@ test("file names map to sections; Q/A before Extra notes, extra last", () => {
 test("notes sections are data-driven and match topic names incl. Shell Script", () => {
   assert.deepEqual(notesSectionsForTopic(SECTIONS, "Linux").map(x => x.label), ["Day 1", "Extra notes"]);
   assert.equal(notesSectionsForTopic(SECTIONS, "Shell Script").length, 1);
-  assert.equal(notesPathFor(SECTIONS, "LINUX", "Notes extra"), "notes/linux/notes-extra.md");
+  assert.equal(notesPathFor(SECTIONS, "LINUX", "Notes extra"), "notes/learning/linux/notes-extra.md");
   assert.equal(notesPathFor(SECTIONS, "AWS", "Day 1"), "");
 });
 
@@ -354,7 +361,7 @@ test("v15 course icons and blue DevOps infinity app icon", () => {
 test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.deepEqual(TOPIC_TABS, ["practice", "learn", "notes"]);
   assert.deepEqual(NOTES_PILLS.map(p => p.label), ["Notes", "Revision", "Learning"]);
-  assert.equal(notesVariantPath("notes/linux/day7.md", "learning"), "notes/linux/day7.md");
+  assert.equal(notesVariantPath("notes/linux/day7.md", "learning"), "notes/learning/linux/day7.md");
   assert.equal(notesVariantPath("notes/linux/day7.md", "notes"), "notes/notes/linux/day7.md");
   assert.equal(notesVariantPath("notes/linux/day7.md", "revision"), "notes/revision/linux/day7.md");
   assert.equal(notesVariantPath("", "notes"), "");
@@ -363,7 +370,7 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261226-23");
+  assert.equal(APP_VERSION, "20261226-24");
 });
 
 test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
@@ -376,14 +383,14 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   assert.ok(app.includes('action === "notes-pill"'));
   assert.ok(app.includes('action === "nav-back"') && app.includes('action === "nav-forward"'));
   // Learning pill = current notes file content
-  assert.equal(notesVariantPath("notes/linux/day1.md", "learning"), "notes/linux/day1.md");
+  assert.equal(notesVariantPath("notes/linux/day1.md", "learning"), "notes/learning/linux/day1.md");
   // No notes icon in Learn day rows; notes only in Notes tab
   assert.ok(!app.includes("notes-icon-btn"), "Learn notes icon removed");
   assert.ok(!app.includes('data-action="open-notes" data-path'), "no notes icon button");
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v23"));
+  assert.ok(sw.includes("devops-interview-v24"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -410,7 +417,7 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
   // Workflows: learning/code trigger, doubts/self/revision/detailed do not
   for (const wf of ["ci.yml", "deploy.yml"]) {
     const y = readFileSync(new URL(`../.github/workflows/${wf}`, import.meta.url), "utf8");
-    assert.ok(y.includes('"notes/learning/**"') && y.includes('"notes/*/day*.md"'), wf);
+    assert.ok(y.includes('"notes/learning/**"') && !y.includes('"notes/*/day*.md"'), wf);
     assert.ok(y.includes('"!notes/doubts/**"') && y.includes('"!notes/self-notes/**"'), wf);
     assert.ok(y.includes('"!notes/revision/**"') && y.includes('"!notes/notes/**"'), wf);
     assert.ok(y.includes('"app.js"'), wf);
@@ -418,7 +425,7 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
   // Build excludes reserved folders from topic scan
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes("isReservedNotesFolder"));
-  assert.equal(APP_VERSION, "20261226-23");
+  assert.equal(APP_VERSION, "20261226-24");
 });
 
 
@@ -440,7 +447,7 @@ test("v20 step3: add doubt/self in app, merge, download markdown", async () => {
   for (const a of ["personal-add","personal-edit","personal-delete","personal-clear","personal-download"])
     assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
   assert.ok(app.includes("Download for Git"));
-  assert.equal(APP_VERSION, "20261226-23");
+  assert.equal(APP_VERSION, "20261226-24");
 });
 
 test("v21 step4: highlight toggle, self-notes download, add own point", async () => {
@@ -492,7 +499,7 @@ test("v21 step4: highlight toggle, self-notes download, add own point", async ()
   assert.ok(app.includes("notes/learning/"), "download copy instruction");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-line.highlighted") && css.includes("#fff176"), "yellow highlight");
-  assert.equal(APP_VERSION, "20261226-23");
+  assert.equal(APP_VERSION, "20261226-24");
 });
 
 test("v22 dynamic highlight: select only words, floating button, tap yellow removes", async () => {
@@ -545,7 +552,7 @@ test("v22 dynamic highlight: select only words, floating button, tap yellow remo
     assert.ok(app.includes(needle), needle);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-float") && css.includes("position:fixed"), "floating button css");
-  assert.equal(APP_VERSION, "20261226-23");
+  assert.equal(APP_VERSION, "20261226-24");
 });
 
 test("v23 all steps: search, backup zip, save to git plan, detailed/revision paths, today", async () => {
@@ -555,7 +562,7 @@ test("v23 all steps: search, backup zip, save to git plan, detailed/revision pat
     ["notes/notes/linux/day1.md", "notes/linux/notes-day1.md"]);
   assert.deepEqual(logic.notesVariantPaths("notes/shell-script/day2.md", "revision"),
     ["notes/revision/shell-script/day2.md", "notes/shell-script/revision-day2.md"]);
-  assert.deepEqual(logic.notesVariantPaths("notes/linux/day1.md", "learning"), ["notes/linux/day1.md"]);
+  assert.deepEqual(logic.notesVariantPaths("notes/linux/day1.md", "learning"), ["notes/learning/linux/day1.md", "notes/linux/day1.md"]);
   // markdown pictures resolve beside the notes file
   assert.equal(logic.markdownImageSrc("pic.png", "notes/notes/linux/day1.md"), "notes/notes/linux/pic.png");
   assert.equal(logic.markdownImageSrc("../img/pic.png", "notes/notes/linux/day1.md"), "notes/notes/img/pic.png");
@@ -601,6 +608,68 @@ test("v23 all steps: search, backup zip, save to git plan, detailed/revision pat
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   assert.ok(readme.includes("Fine-grained tokens") && readme.includes("Contents: Read and write"), "token steps in README");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v23"));
-  assert.equal(APP_VERSION, "20261226-23");
+  assert.ok(sw.includes("devops-interview-v24"));
+  assert.equal(APP_VERSION, "20261226-24");
+});
+
+test("v24: learning inside notes/learning/<topic>, revision loading fix", async () => {
+  const logic = await import("../logic.js");
+  // Variant paths from new and old learning locations
+  assert.deepEqual(logic.notesVariantPaths("notes/learning/git/day1.md", "revision"),
+    ["notes/revision/git/day1.md", "notes/git/revision-day1.md"]);
+  assert.deepEqual(logic.notesVariantPaths("notes/learning/git/day1.md", "notes"),
+    ["notes/notes/git/day1.md", "notes/git/notes-day1.md"]);
+  assert.deepEqual(logic.notesVariantPaths("notes/learning/git/day1.md", "learning"),
+    ["notes/learning/git/day1.md", "notes/git/day1.md"]);
+  assert.deepEqual(logic.notesVariantPaths("notes/git/day1.md", "learning"),
+    ["notes/learning/git/day1.md", "notes/git/day1.md"]);
+  // Loading bug: not-started paths must be returned as toLoad (v23 never fetched)
+  const paths = logic.notesVariantPaths("notes/learning/git/day1.md", "revision");
+  const cache = new Map();
+  let st = logic.notesPillState(cache, paths);
+  assert.equal(st.status, "loading"); assert.deepEqual(st.toLoad, paths);
+  cache.set(paths[0], undefined); // fetch running
+  st = logic.notesPillState(cache, paths);
+  assert.equal(st.status, "loading"); assert.deepEqual(st.toLoad, [paths[1]]);
+  cache.set(paths[0], "# Revision"); cache.set(paths[1], null);
+  st = logic.notesPillState(cache, paths);
+  assert.equal(st.status, "ready"); assert.equal(st.path, "notes/revision/git/day1.md");
+  cache.set(paths[0], null);
+  assert.equal(logic.notesPillState(cache, paths).status, "missing");
+  // Build plan: learning wins over old copy, qa/extra/discussion kept,
+  // variant/README/reserved excluded, no duplicates
+  const plan = logic.planLearningSections([
+    { topicFolder: "git", file: "day1.md", path: "notes/git/day1.md", source: "old" },
+    { topicFolder: "git", file: "day1.md", path: "notes/learning/git/day1.md", source: "learning" },
+    { topicFolder: "git", file: "qa.md", path: "notes/learning/git/qa.md", source: "learning" },
+    { topicFolder: "docker", file: "discussion-day-1.md", path: "notes/docker/discussion-day-1.md", source: "old" },
+    { topicFolder: "docker", file: "notes-extra.md", path: "notes/learning/docker/notes-extra.md", source: "learning" },
+    { topicFolder: "linux", file: "notes-day7.md", path: "notes/linux/notes-day7.md", source: "old" },
+    { topicFolder: "linux", file: "notes-extra.md", path: "notes/learning/linux/notes-extra.md", source: "learning" },
+    { topicFolder: "linux", file: "README.md", path: "notes/learning/linux/README.md", source: "learning" },
+    { topicFolder: "doubts", file: "linux.md", path: "notes/doubts/linux.md", source: "old" }
+  ]);
+  assert.deepEqual(plan.map(x => x.path), [
+    "notes/docker/discussion-day-1.md", "notes/learning/docker/notes-extra.md",
+    "notes/learning/git/day1.md", "notes/learning/git/qa.md", "notes/learning/linux/notes-extra.md"]);
+  // Point IDs identical before/after move -> ticks safe
+  const md = "# Git Day 1\n## 1. git init\n- One-line: Start repo\n- Must know: Yes · Asked: 0 · 📍 class\n";
+  const before = logic.parseNotesMarkdown(md, { topicFolder: "git", classDay: "Day 1" });
+  const after = logic.parseNotesMarkdown(md, { topicFolder: "git", classDay: "Day 1" });
+  assert.equal(before[0].id, after[0].id);
+  // Highlights survive path move
+  const data = logic.createEmptyData();
+  logic.toggleHighlight(data, { path: "notes/git/day1.md", text: "git init", topicId: "git" });
+  assert.ok(logic.isHighlighted(data, "notes/learning/git/day1.md", "git init"));
+  assert.equal(logic.highlightsForLine(data, "notes/learning/git/day1.md", "git init").length, 1);
+  // App wiring: pill state + timeout + raw fallback
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.ok(app.includes("notesPillState(notesTextCache, paths)"));
+  assert.ok(app.includes("state.toLoad.forEach(p => loadNotesText(p))"));
+  assert.ok(app.includes("raw.githubusercontent.com/ndyashashwini/devops-interview/main/"));
+  assert.ok(app.includes("AbortController"));
+  const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
+  assert.ok(build.includes('scanTopicFolders("notes/learning", "learning")'));
+  assert.ok(build.includes("planLearningSections"));
+  assert.equal(APP_VERSION, "20261226-24");
 });

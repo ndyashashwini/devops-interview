@@ -167,3 +167,10 @@ Practice icon changed from workout to 🧠 brain (learning + memorising) everywh
 6. **Generate token**, copy it, open app → Summary → **🔑 Paste GitHub token**, paste, Save.
 Token is saved only on that device (browser storage). It is never in app code, never in the repo, never in backup. Do not share it. Remove anytime: Summary → Token saved ✓ Change → Remove token. If token expires, paste a new one the same way.
 - Code-only package, no notes/ folder. Notes, points, ✓ Learnt/Practised marks, doubts, highlights, asked counts and uninstall unchanged.
+
+## Version 20261226-24 — Learning notes inside learning folder + Revision loading fix
+- Learning-points notes now live inside `notes/learning/<topic>/dayN.md` (also `qa.md`, `notes-extra.md`, `discussion-day-N.md`), same as detailed `notes/notes/<topic>/`, revision `notes/revision/<topic>/`, doubts and self-notes in their folders. Nothing learning stays outside.
+- Old `notes/<topic>/dayN.md` still works as fallback during migration; same file in both places = learning copy wins, no duplicate points. Point IDs unchanged, so ✓ Learnt/Practised marks, asked counts and highlights stay matched after the move.
+- Pipeline runs only for code + `notes/learning/**`. Detailed/revision/doubts/self-notes-only pushes run no pipeline (app reads those from GitHub raw after Refresh).
+- Fixed: Notes/Revision/Learning pills stuck on "Loading…" forever (fetch never started). Now fetch starts, 10-second timeout, GitHub raw fallback, clear "coming soon / not added yet" message if file truly missing.
+- Migration: run `move-learning-notes.sh` from the migration zip inside repo folder once, check `git status`, push. Code zip itself has no notes/ folder.

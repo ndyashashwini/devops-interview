@@ -1,21 +1,31 @@
 import { cp, mkdir, rm, readdir, readFile, writeFile } from "node:fs/promises";
-import { parseNotesMarkdown, sectionLabelForFile, isReservedNotesFolder } from "../logic.js";
+import { parseNotesMarkdown, sectionLabelForFile, isReservedNotesFolder, planLearningSections } from "../logic.js";
 
-// Scan notes/<topic>/*.md and generate notes-data.json so the app
-// auto-creates day sections + points. Push a new notes file -> pipeline
-// rebuilds -> app updates. No code change needed for new days/topics.
-const sections = [];
-let topicFolders = [];
-try { topicFolders = (await readdir("notes", { withFileTypes: true })).filter(d => d.isDirectory() && !isReservedNotesFolder(d.name)).map(d => d.name).sort(); } catch {} // 5 reserved folders are not topics
-for (const topicFolder of topicFolders) {
-  const files = (await readdir(`notes/${topicFolder}`)).filter(f => f.endsWith(".md")).sort();
-  for (const file of files) {
-    const label = sectionLabelForFile(file);
-    const md = await readFile(`notes/${topicFolder}/${file}`, "utf8");
-    const points = parseNotesMarkdown(md, { topicFolder, classDay: label });
-    sections.push({ topicFolder, label, path: `notes/${topicFolder}/${file}`, points });
-    console.log(`notes/${topicFolder}/${file}: ${points.length} points (${label})`);
+// v24: learning-points notes live in notes/learning/<topic>/*.md.
+// Old notes/<topic>/*.md still scanned as fallback during migration;
+// same topic+file in both -> learning copy wins, no duplicate points,
+// point IDs unchanged so her ✓ Learnt/Practised marks stay matched.
+// Detailed (notes/notes/), revision, doubts, self-notes never make points.
+const entries = [];
+async function scanTopicFolders(base, source) {
+  let folders = [];
+  try { folders = (await readdir(base, { withFileTypes: true })).filter(d => d.isDirectory() && !isReservedNotesFolder(d.name)).map(d => d.name).sort(); } catch {}
+  for (const topicFolder of folders) {
+    let files = [];
+    try { files = (await readdir(`${base}/${topicFolder}`)).filter(f => f.endsWith(".md")).sort(); } catch {}
+    for (const file of files) entries.push({ topicFolder, file, path: `${base}/${topicFolder}/${file}`, source });
   }
+}
+await scanTopicFolders("notes/learning", "learning");
+await scanTopicFolders("notes", "old");
+
+const sections = [];
+for (const { topicFolder, file, path } of planLearningSections(entries)) {
+  const label = sectionLabelForFile(file);
+  const md = await readFile(path, "utf8");
+  const points = parseNotesMarkdown(md, { topicFolder, classDay: label });
+  sections.push({ topicFolder, label, path, points });
+  console.log(`${path}: ${points.length} points (${label})`);
 }
 const notesData = JSON.stringify({ generatedAt: new Date().toISOString(), sections });
 

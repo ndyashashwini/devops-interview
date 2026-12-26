@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261226-23";
+export const APP_VERSION = "20261226-24";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -382,12 +382,17 @@ export function personalDownloadName(topicName){return `${slugify(topicName)}.md
 export function cleanHighlightText(text){
   return String(text||"").replace(/\s+/g," ").trim();
 }
+// v24: learning notes moved notes/<topic>/dayN.md -> notes/learning/<topic>/dayN.md.
+// Canonical form treats both as same file, so saved highlights survive the move.
+export function canonicalNotesPath(path){
+  return String(path||"").replace(/^notes\/learning\/([^/]+)\//, "notes/$1/");
+}
 export function highlightId(path, text, line=""){
   const clean=cleanHighlightText(text).toLowerCase();
   const ctx=cleanHighlightText(line).toLowerCase();
   // Old v21 full-line ids were path|text; keep that form when the line
   // is the text itself so saved full-line highlights still match.
-  const raw=ctx && ctx!==clean ? `${path||""}|${ctx}|${clean}` : `${path||""}|${clean}`;
+  const p=canonicalNotesPath(path); const raw=ctx && ctx!==clean ? `${p}|${ctx}|${clean}` : `${p}|${clean}`;
   let h=5381; for(let i=0;i<raw.length;i++) h=((h<<5)+h+raw.charCodeAt(i))>>>0;
   return `hl:${h.toString(36)}`;
 }
@@ -418,7 +423,7 @@ export function isHighlighted(data, path, text, line=""){
 // Full-line (v21) entries have no line, or line === text.
 export function highlightsForLine(data, path, lineText){
   const line=String(lineText||"");
-  return (data.highlights||[]).filter(x=>x.path===path &&
+  return (data.highlights||[]).filter(x=>canonicalNotesPath(x.path)===canonicalNotesPath(path) &&
     (x.line ? x.line===line : cleanHighlightText(x.text)===cleanHighlightText(line)));
 }
 export function isFullLineHighlight(entry, lineText){
@@ -482,12 +487,49 @@ export function myPointsMarkdown(topicName, items){
 // cute summary in notes/revision/<topic>/dayN.md (the 5 folders).
 // Old beside-the-file names (notes/linux/notes-day1.md) still work as
 // fallback, so nothing already pushed breaks.
+// v24: learning notes live in notes/learning/<topic>/dayN.md (old
+// notes/<topic>/dayN.md still accepted during migration). Detailed =
+// notes/notes/<topic>/dayN.md, Revision = notes/revision/<topic>/dayN.md.
 export function notesVariantPaths(learningPath, pillId) {
   if (!learningPath) return [];
-  if (pillId === "learning") return [learningPath];
-  const m = String(learningPath).match(/^notes\/([^/]+)\/([^/]+\.md)$/);
-  if (!m) return [learningPath.replace(/([^/]+)\.md$/, `${pillId}-$1.md`)];
-  return [`notes/${pillId}/${m[1]}/${m[2]}`, `notes/${m[1]}/${pillId}-${m[2]}`];
+  const m = String(learningPath).match(/^notes\/(?:learning\/)?([^/]+)\/([^/]+\.md)$/);
+  if (!m) return [learningPath];
+  const [, topic, file] = m;
+  if (pillId === "learning") return [`notes/learning/${topic}/${file}`, `notes/${topic}/${file}`];
+  return [`notes/${pillId}/${topic}/${file}`, `notes/${topic}/${pillId}-${file}`];
+}
+// v24 fix: pill loading state. Cache Map: missing key = not started,
+// undefined value = fetch running, string = loaded, null = not found/error.
+// (v23 bug: .get()===undefined was also true for not-started, so the fetch
+// never started and Revision/Notes/Learning sat on "Loading…" forever.)
+export function notesPillState(cache, paths) {
+  const list = paths || [];
+  const ready = list.find(p => typeof cache.get(p) === "string");
+  if (ready) return { status: "ready", path: ready, toLoad: [] };
+  const toLoad = list.filter(p => !cache.has(p));
+  const running = list.some(p => cache.has(p) && cache.get(p) === undefined);
+  if (toLoad.length || running) return { status: "loading", path: list[0] || "", toLoad };
+  return { status: "missing", path: list[0] || "", toLoad: [] };
+}
+// v24: which files inside a topic folder are learning-points files.
+// Detailed/revision beside-the-file variants and README are not points.
+export function isLearningNotesFile(file) {
+  const f = String(file || "").toLowerCase();
+  return f.endsWith(".md") && f !== "readme.md" && !/^(notes|revision)-day\d/.test(f); // notes-extra.md IS learning
+}
+// v24 build plan: notes/learning/<topic>/*.md first, old notes/<topic>/*.md
+// fallback; same topic+file in both -> learning copy wins, no duplicates,
+// point IDs unchanged (topicFolder + day label + name), ticks safe.
+export function planLearningSections(entries) {
+  const byKey = new Map();
+  for (const e of entries || []) {
+    if (!e || !isLearningNotesFile(e.file) || isReservedNotesFolder(e.topicFolder)) continue;
+    const key = `${slugify(e.topicFolder)}/${String(e.file).toLowerCase()}`;
+    const prev = byKey.get(key);
+    if (!prev || (prev.source !== "learning" && e.source === "learning")) byKey.set(key, e);
+  }
+  return [...byKey.values()].sort((a, b) =>
+    slugify(a.topicFolder).localeCompare(slugify(b.topicFolder)) || a.file.localeCompare(b.file, undefined, { numeric: true }));
 }
 export function notesVariantPath(learningPath, pillId) {
   return notesVariantPaths(learningPath, pillId)[0] || "";

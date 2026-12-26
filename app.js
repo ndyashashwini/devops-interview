@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, markdownImageSrc, searchAll, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -239,12 +239,11 @@ function notesTab(topic) {
     if (open) {
       const paths = notesVariantPaths(learningPath, notesPill);
       const pill = NOTES_PILLS.find(x => x.id === notesPill);
-      const path = paths.find(x => typeof notesTextCache.get(x) === "string") || paths[0] || "";
-      const pending = paths.find(x => !notesTextCache.has(x));
-      const loadingPath = paths.some(x => notesTextCache.get(x) === undefined);
+      const state = notesPillState(notesTextCache, paths);
+      const path = state.path;
       if (!paths.length) body = `<div class="card empty small">Not added yet.</div>`;
-      else if (typeof notesTextCache.get(path) !== "string" && (pending || loadingPath)) { if (pending && !loadingPath) loadNotesText(pending); body = `<div class="card empty small">Loading ${esc(pill.label)}…</div>`; }
-      else if (typeof notesTextCache.get(path) !== "string") body = `<div class="card empty small">${notesPill === "notes" ? "📚 Detailed notes" : "🎨 Revision summary cute notes"} coming soon / not added yet for ${esc(group.label)}.</div>`;
+      else if (state.status === "loading") { state.toLoad.forEach(p => loadNotesText(p)); body = `<div class="card empty small">Loading ${esc(pill.label)}…</div>`; }
+      else if (state.status === "missing") body = `<div class="card empty small">${notesPill === "learning" ? "📝 Learning notes" : notesPill === "notes" ? "📚 Detailed notes" : "🎨 Revision summary cute notes"} coming soon / not added yet for ${esc(group.label)}. If you just pushed it, tap 🔄 Refresh app once.</div>`;
       else body = `<div class="muted small" style="margin:4px 2px 8px">🖍️ Select only your words, then tap <b>Highlight</b> — only those words turn yellow. Tap yellow words to remove. Or tap a full line to highlight the whole line. Highlights show in My self notes below.</div><div class="card notes-body" data-hl-path="${esc(path)}" data-hl-topic="${esc(topic.id)}" data-hl-day="${esc(group.label)}" data-hl-pill="${esc(notesPill)}">${renderMarkdown(notesTextCache.get(path), { topic, day: group.label, pill: notesPill, path })}</div>`;
     }
     return `<section class="day-group">
@@ -316,18 +315,33 @@ async function loadPersonalText(sectionId, topicName) {
   const key = `raw:${personalNotesPath(sectionId, topicName)}`;
   notesTextCache.set(key, undefined);
   try {
-    const r = await fetch(personalNotesRawUrl(sectionId, topicName), { cache: "no-store" });
+    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 10000);
+    const r = await fetch(personalNotesRawUrl(sectionId, topicName), { cache: "no-store", signal: ctrl.signal });
+    clearTimeout(timer);
     notesTextCache.set(key, r.ok ? await r.text() : null);
   } catch { notesTextCache.set(key, null); }
   if (topicMode === "notes") render(true);
 }
+// Fetch a notes file: deployed copy first, then GitHub raw (so a
+// detailed/revision push with no pipeline still shows after Refresh).
+// 10s timeout: never sit on "Loading…" forever.
+async function fetchNotesText(path) {
+  for (const url of [`./${path}`, `https://raw.githubusercontent.com/ndyashashwini/devops-interview/main/${path}`]) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 10000);
+      const r = await fetch(url, { cache: "no-cache", signal: ctrl.signal });
+      clearTimeout(timer);
+      if (r.ok) return await r.text();
+    } catch {}
+  }
+  return null;
+}
 async function loadNotesText(path) {
-  notesTextCache.set(path, undefined);
-  try {
-    const r = await fetch(`./${path}`);
-    notesTextCache.set(path, r.ok ? await r.text() : null);
-  } catch { notesTextCache.set(path, null); }
-  if (topicMode === "notes") render(true);
+  if (notesTextCache.has(path)) return;
+  notesTextCache.set(path, undefined); // fetch running
+  notesTextCache.set(path, await fetchNotesText(path));
+  if (topicMode === "notes" || view.name === "search") render(true);
 }
 function filterChips() {
   const chips = [
@@ -904,9 +918,9 @@ async function ensureSearchIndex() {
     paths.add(sec.path);
     for (const pill of ["notes", "revision"]) for (const x of notesVariantPaths(sec.path, pill)) paths.add(x);
   }
-  await Promise.all([...paths].filter(x => !notesTextCache.has(x)).map(async path => {
-    try { const r = await fetch(`./${path}`); notesTextCache.set(path, r.ok ? await r.text() : null); }
-    catch { notesTextCache.set(path, null); }
+  await Promise.all([...paths].map(async path => {
+    if (!notesTextCache.has(path)) { notesTextCache.set(path, undefined); notesTextCache.set(path, await fetchNotesText(path)); }
+    while (notesTextCache.has(path) && notesTextCache.get(path) === undefined) await new Promise(r => setTimeout(r, 200));
   }));
   searchIndexState = "ready";
   if (view.name === "search") render(true);

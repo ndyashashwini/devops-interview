@@ -370,7 +370,7 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261228-25");
+  assert.equal(APP_VERSION, "20261228-26");
 });
 
 test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
@@ -390,7 +390,7 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v25"));
+  assert.ok(sw.includes("devops-interview-v26"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -425,7 +425,7 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
   // Build excludes reserved folders from topic scan
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes("isReservedNotesFolder"));
-  assert.equal(APP_VERSION, "20261228-25");
+  assert.equal(APP_VERSION, "20261228-26");
 });
 
 
@@ -447,7 +447,7 @@ test("v20 step3: add doubt/self in app, merge, download markdown", async () => {
   for (const a of ["personal-add","personal-edit","personal-delete","personal-clear","personal-download"])
     assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
   assert.ok(app.includes("Download for Git"));
-  assert.equal(APP_VERSION, "20261228-25");
+  assert.equal(APP_VERSION, "20261228-26");
 });
 
 test("v21 step4: highlight toggle, self-notes download, add own point", async () => {
@@ -499,7 +499,7 @@ test("v21 step4: highlight toggle, self-notes download, add own point", async ()
   assert.ok(app.includes("notes/learning/"), "download copy instruction");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-line.highlighted") && css.includes("#fff176"), "yellow highlight");
-  assert.equal(APP_VERSION, "20261228-25");
+  assert.equal(APP_VERSION, "20261228-26");
 });
 
 test("v22 dynamic highlight: select only words, floating button, tap yellow removes", async () => {
@@ -552,7 +552,7 @@ test("v22 dynamic highlight: select only words, floating button, tap yellow remo
     assert.ok(app.includes(needle), needle);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-float") && css.includes("position:fixed"), "floating button css");
-  assert.equal(APP_VERSION, "20261228-25");
+  assert.equal(APP_VERSION, "20261228-26");
 });
 
 test("v23 all steps: search, backup zip, save to git plan, detailed/revision paths, today", async () => {
@@ -608,8 +608,8 @@ test("v23 all steps: search, backup zip, save to git plan, detailed/revision pat
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   assert.ok(readme.includes("Fine-grained tokens") && readme.includes("Contents: Read and write"), "token steps in README");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v25"));
-  assert.equal(APP_VERSION, "20261228-25");
+  assert.ok(sw.includes("devops-interview-v26"));
+  assert.equal(APP_VERSION, "20261228-26");
 });
 
 test("v24: learning inside notes/learning/<topic>, revision loading fix", async () => {
@@ -671,7 +671,7 @@ test("v24: learning inside notes/learning/<topic>, revision loading fix", async 
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes('scanTopicFolders("notes/learning", "learning")'));
   assert.ok(build.includes("planLearningSections"));
-  assert.equal(APP_VERSION, "20261228-25");
+  assert.equal(APP_VERSION, "20261228-26");
 });
 
 test("v25 Q/A Interview topic sections, asked sort, no most-asked", async () => {
@@ -697,4 +697,16 @@ test("v25 Q/A Interview topic sections, asked sort, no most-asked", async () => 
   logic.syncAutoTopics(data, sections);
   const t = data.topics.find(x => x.id === "qa-interview");
   assert.equal(t.name, "Q/A Interview"); assert.equal(t.icon, "🎙️"); assert.equal(t.status, "in-progress");
+});
+
+test("v26 Q/A Interview simple page, no tabs/filters/add", async () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.ok(app.includes("function renderQaInterviewTopic(topic)"));
+  assert.ok(app.includes("if (isQaInterview(topic)) return renderQaInterviewTopic(topic);"));
+  const fn = app.slice(app.indexOf("function renderQaInterviewTopic"), app.indexOf("function renderTopic"));
+  for (const label of ["Scenario questions","Commands","Theory"]) assert.ok(fn.includes(label), label);
+  for (const bad of ["modeSwitch","filterChips","add-my-point","practiceControls","notesTab"]) assert.ok(!fn.includes(bad), bad);
+  assert.ok(app.includes("itemCard(i,{simple:true})"));
+  assert.ok(app.includes("isQaInterview(topicById(item.topicId))"));
+  assert.equal(APP_VERSION, "20261228-26");
 });

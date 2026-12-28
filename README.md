@@ -175,6 +175,6 @@ Token is saved only on that device (browser storage). It is never in app code, n
 - Fixed: Notes/Revision/Learning pills stuck on "Loading…" forever (fetch never started). Now fetch starts, 10-second timeout, GitHub raw fallback, clear "coming soon / not added yet" message if file truly missing.
 - Migration: run `move-learning-notes.sh` from the migration zip inside repo folder once, check `git status`, push. Code zip itself has no notes/ folder.
 
-## Version 20261228-25 — Q/A Interview topic, no Most asked filter
+## Version 20261228-26 — Q/A Interview topic, no Most asked filter
 - Removed 🔥 Most asked filter/badge everywhere; 🎙️ Asked count badge only, 🎙️ Asked filter shows every asked point (even Asked 1×), highest first.
 - New separate topic from notes/learning/qa-interview/ with scenario.md, commands.md, theory.md sections, sorted by asked count. Future Q/A recordings go only there; old topic Q/A unchanged.

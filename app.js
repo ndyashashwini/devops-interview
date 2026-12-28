@@ -381,19 +381,20 @@ function bindIconPicker(root, nameInput = null) {
   mark();
 }
 
-function itemCard(item, { showTopic = false } = {}) {
-  const done = topicMode === "learn" ? item.learnt : item.practisedToday;
+function isQaInterview(topic){return !!topic && (topic.slug==="qa-interview"||topic.name==="Q/A Interview");}
+function itemCard(item, { showTopic = false, simple = false } = {}) {
+  const done = simple || topicMode === "learn" ? item.learnt : item.practisedToday;
   const open = openItems.has(item.id);
   const topic = topicById(item.topicId);
   return `<article class="card item tap-bubble" data-action="toggle-item" data-id="${item.id}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(item.name)} info">
     <div class="item-head">
       <button class="tick ${done ? "done" : ""}" data-action="tick" data-id="${item.id}" aria-label="Tick ${esc(item.name)}">${done ? "✓" : ""}</button>
       <span class="item-name">${esc(item.name)}</span>
-      ${isOwnPoint(item) ? '<span class="badge">✍️ My point</span>' : ""}
-      ${item.mustKnow ? '<span class="badge">⭐ Must know</span>' : ""}
+      ${simple ? "" : isOwnPoint(item) ? '<span class="badge">✍️ My point</span>' : ""}
+      ${simple ? "" : item.mustKnow ? '<span class="badge">⭐ Must know</span>' : ""}
       ${askedBadge(item)}
-      ${item.confidence === "doubt" ? '<span class="badge">❓ Doubt</span>' : ""}
-      ${topicMode === "practice" && item.learnt ? '<span class="badge">Learnt ✓</span>' : ""}
+      ${simple ? "" : item.confidence === "doubt" ? '<span class="badge">❓ Doubt</span>' : ""}
+      ${!simple && topicMode === "practice" && item.learnt ? '<span class="badge">Learnt ✓</span>' : ""}
       <span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span>
     </div>
     <div class="item-sub">${showTopic && topic ? `${topicIcon(topic,"brand-icon sm")} ${esc(topic.name)} · ` : ""}${item.classDay ? `📅 ${esc(item.classDay)} · ` : ""}${esc(item.meaning || item.question || "")}</div>
@@ -405,12 +406,12 @@ function itemCard(item, { showTopic = false } = {}) {
       ${item.example ? `<p><b>Example:</b> <code>${esc(item.example)}</code></p>` : ""}
       ${item.followUp ? `<p><b>Follow-up:</b> ${esc(item.followUp)}</p>` : ""}
       <p class="muted small">${sourceLabel(item.sourceMark)}${item.source ? " · 📍 " + esc(item.source) : ""}</p>
-      <div class="row" style="margin-top:11px">
+      ${simple ? "" : `<div class="row" style="margin-top:11px">
         <button class="btn" data-action="asked-plus" data-id="${item.id}">+1 Asked today</button>
         <button class="btn" data-action="edit-item" data-id="${item.id}">✏️ Edit</button>
         ${isOwnPoint(item) ? `<button class="btn" data-action="delete-item" data-id="${item.id}">Delete my point</button>` : ""}
         <span class="muted small">${item.seeded ? "📝 From notes file in Git · class point, no delete" : isOwnPoint(item) ? "✍️ My point · saved in app, download for Git in Learn" : "✍️ Added by you earlier"}</span>
-      </div>
+      </div>`}
     </div>` : ""}
   </article>`;
 }
@@ -584,9 +585,28 @@ async function openNotesModal(path, title) {
   }
 }
 
+
+function renderQaInterviewTopic(topic){
+  const s=topicStats(allItems(),topic.id);
+  const items=allItems().filter(i=>i.topicId===topic.id);
+  const groups=groupItemsByDay(items,notesSectionsForTopic(notesSections,topic.name));
+  const icons={"Scenario questions":"🎭","Commands":"⌨️","Theory":"📖"};
+  const order=["Scenario questions","Commands","Theory"];
+  const shown=order.map(label=>groups.find(g=>g.label===label)||{label,items:[],learnt:0});
+  app.innerHTML=`<main class="wrap">
+    <div class="row" style="justify-content:flex-end">${headerButtons()}</div>
+    ${sideArrows()}
+    <div style="margin-top:18px"><h1 class="page-title">${topicIcon(topic,"brand-icon lg")} ${esc(topic.name)}</h1>
+    <p class="muted">${s.learnt} / ${s.total} learnt · tap a question to see answer</p></div>
+    ${shown.map(g=>`<section class="day-group"><div class="day-head"><span class="day-toggle"><span>${icons[g.label]} <b>${esc(g.label)}</b><span class="muted small"> · ${g.items.length} point${g.items.length===1?"":"s"}</span></span></span></div>
+    <div class="day-items">${g.items.length?g.items.map(i=>itemCard(i,{simple:true})).join(""):`<div class="card empty small">No questions yet.</div>`}</div></section>`).join("")}
+  </main>`;
+  bindCommon();
+}
 function renderTopic(topicId) {
   const topic = topicById(topicId);
   if (!topic || (notesState === "ready" && !shownTopics().some(t => t.id === topicId))) { view = { name: "home" }; return renderHome(); }
+  if (isQaInterview(topic)) return renderQaInterviewTopic(topic);
   const s = topicStats(allItems(), topicId);
   app.innerHTML = `<main class="wrap">
     <div class="row" style="justify-content:flex-end">${headerButtons()}</div>
@@ -1052,7 +1072,7 @@ function handleAction(el) {
     render(true);
   }
   else if (action === "tick" && item) {
-    if (topicMode === "learn") updateItem(item, { learnt: !item.learnt });
+    if (topicMode === "learn" || isQaInterview(topicById(item.topicId))) updateItem(item, { learnt: !item.learnt });
     else updateItem(item, { practisedToday: !item.practisedToday, ...(item.practisedToday ? {} : { lastPractisedAt: new Date().toISOString() }) });
     save(); render(true);
   }

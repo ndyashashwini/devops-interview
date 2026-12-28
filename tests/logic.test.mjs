@@ -389,7 +389,7 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v37"));
+  assert.ok(sw.includes("devops-interview-v38"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -603,7 +603,7 @@ test("v23 all steps: search, backup zip, save to git plan, detailed/revision pat
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   assert.ok(readme.includes("Fine-grained tokens") && readme.includes("Contents: Read and write"), "token steps in README");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v37"));
+  assert.ok(sw.includes("devops-interview-v38"));
 });
 
 test("v24: learning inside notes/learning/<topic>, revision loading fix", async () => {
@@ -688,7 +688,7 @@ test("v25 Q/A Interview topic sections, asked sort, no most-asked", async () => 
   const data = logic.createEmptyData();
   const sections = [{ topicFolder: "qa-interview", label: "Scenario questions", path: "notes/learning/qa-interview/scenario.md", points: [] }];
   logic.syncAutoTopics(data, sections);
-  const t = data.topics.find(x => x.id === "qa-interview");
+  const t = data.topics.find(x => x.id === "qa-class");
   assert.equal(t.name, "QA Class"); assert.equal(t.icon, "🎙️"); assert.equal(t.status, "in-progress");
 });
 
@@ -751,7 +751,7 @@ test("v29/v32 Today counts + Q/A preparation + Edit topics, small Search near Re
   for (const good of ['data-action="open-qa"', "🎯 Q/A preparation", 'data-action="edit-qa"', "✏️ Edit topics"]) assert.ok(today.includes(good), "Today has " + good);
   for (const bad of ["open-search", "Search all"]) assert.ok(!today.includes(bad), "Today has no " + bad + " (Search stays near Refresh)");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v37"));
+  assert.ok(sw.includes("devops-interview-v38"));
 });
 
 test("v30 search tap opens exact command/point, line, doubt section", async () => {
@@ -787,7 +787,7 @@ test("v30 search tap opens exact command/point, line, doubt section", async () =
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".search-flash") && css.includes("@keyframes searchFlash") && css.includes("scroll-margin-top"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v37"));
+  assert.ok(sw.includes("devops-interview-v38"));
 });
 
 
@@ -813,7 +813,7 @@ test("v31 QA Interview Scenario/Commands/Theory tabs, same switch UI, one sectio
   assert.ok(app.includes('qaTab = "Scenario questions"; navigate'));
   assert.ok(app.includes('["Scenario questions","Commands","Theory","Sets"].includes(target.day)) qaTab = target.day'));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v37"));
+  assert.ok(sw.includes("devops-interview-v38"));
 });
 
 test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust", async () => {
@@ -826,13 +826,13 @@ test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust"
   assert.ok(app.includes('action === "open-qa"') && app.includes('action === "edit-qa"'));
   const header = app.slice(app.indexOf("function headerButtons"), app.indexOf("function navigate"));
   assert.ok(header.indexOf("open-search") < header.indexOf("refresh-app"), "Search near Refresh kept");
-  // QA Class display everywhere, folder stays qa-interview
+  // QA Class display everywhere; v38 folder is notes/qa-class
   assert.equal(logic.prettyTopicName("qa-interview"), "QA Class");
   assert.equal(logic.prettyTopicName("qa-class"), "QA Class");
   assert.equal(logic.suggestedIconForTopic("QA Class"), "🎙️");
-  assert.equal(logic.topicFolderSlug("QA Class"), "qa-interview");
-  assert.equal(logic.topicFolderSlug("Q/A Class"), "qa-interview");
-  assert.equal(logic.topicFolderSlug("QA Interview"), "qa-interview");
+  assert.equal(logic.topicFolderSlug("QA Class"), "qa-class");
+  assert.equal(logic.topicFolderSlug("Q/A Class"), "qa-class");
+  assert.equal(logic.topicFolderSlug("QA Interview"), "qa-class");
   assert.equal(logic.isQaClassTopic({ id: "topic-123", name: "QA Class" }), true);
   assert.equal(logic.isQaInterviewTopic({ name: "Q/A Class" }), true);
   assert.equal(logic.isQaClassTopic({ id: "linux", name: "Linux" }), false);
@@ -845,7 +845,7 @@ test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust"
   const sections = [{ topicFolder: "qa-interview", label: "Commands", path: "notes/learning/qa-interview/commands.md",
     points: [{ id: "seed:qa-interview/commands/chmod", name: "chmod", classDay: "Commands", askedCount: 1 }] }];
   const res = logic.syncAutoTopics(data, sections);
-  const qa = data.topics.filter(t => logic.topicFolderSlug(t.name) === "qa-interview");
+  const qa = data.topics.filter(t => logic.topicFolderSlug(t.name) === "qa-class");
   assert.equal(qa.length, 1, "no duplicate QA topic");
   assert.equal(qa[0].id, "topic-123"); assert.equal(qa[0].name, "QA Class"); assert.equal(res.changed, true);
   assert.ok(logic.visibleTopics(data, sections).some(t => t.id === "topic-123"), "QA Class card visible");
@@ -853,7 +853,7 @@ test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust"
   const merged = logic.mergeSeededItems(data, sections);
   assert.ok(merged.some(i => i.name === "chmod" && i.topicId === "topic-123"), "points keep topic id/ticks");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v37"));
+  assert.ok(sw.includes("devops-interview-v38"));
 });
 
 test("v33 AWS Assessment separate topic auto-creates with AWS icon", async () => {
@@ -898,7 +898,7 @@ test("v34 QA Class Sets tab after Theory, Set 1-15 points parse in order", async
   assert.deepEqual(groups.map(g => g.label), ["Scenario questions", "Commands", "Theory", "Sets"]);
   assert.deepEqual(groups[3].items.map(i => i.name), ["b", "a"], "Sets keep Set order");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v37"));
+  assert.ok(sw.includes("devops-interview-v38"));
 });
 
 test("v35 Sets each Set collapsible bubble closed default, tap open/close, arrow, scroll preserve", async () => {
@@ -915,7 +915,7 @@ test("v35 Sets each Set collapsible bubble closed default, tap open/close, arrow
   assert.ok(app.includes('action === "toggle-set"') && app.includes("openSets.has(set) ? openSets.delete(set) : openSets.add(set); render(true);"), "toggle + scroll preserve render(true)");
   assert.ok(app.includes("if (set) openSets.add(set);"), "search opens containing set");
   assert.ok(css.includes(".set-head{"));
-  assert.ok(sw.includes("devops-interview-v37"));
+  assert.ok(sw.includes("devops-interview-v38"));
 });
 
 test("v36 Refresh one tap gets latest: no HTTP-cache stale app.js/sw.js, marks untouched", async () => {
@@ -923,9 +923,9 @@ test("v36 Refresh one tap gets latest: no HTTP-cache stale app.js/sw.js, marks u
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   // Versioned asset URLs: fresh index can never pair with stale cached code
-  assert.ok(index.includes('styles.css?v=20261229-37') && index.includes('app.js?v=20261229-37'), "index assets versioned");
-  assert.ok(app.includes('from "./logic.js?v=20261229-37"'), "logic import versioned");
-  assert.ok(sw.includes("app.js?v=20261229-37") && sw.includes("logic.js?v=20261229-37") && sw.includes("styles.css?v=20261229-37"), "sw precache matches versioned URLs");
+  assert.ok(index.includes('styles.css?v=20261229-38') && index.includes('app.js?v=20261229-38'), "index assets versioned");
+  assert.ok(app.includes('from "./logic.js?v=20261229-38"'), "logic import versioned");
+  assert.ok(sw.includes("app.js?v=20261229-38") && sw.includes("logic.js?v=20261229-38") && sw.includes("styles.css?v=20261229-38"), "sw precache matches versioned URLs");
   // SW update check bypasses HTTP cache; new controller reloads open app once
   assert.ok(app.includes('register(`./sw.js?v=${APP_VERSION}`, { updateViaCache: "none" })'), "sw.js check never HTTP-cached");
   assert.ok(app.includes("reg.update()") && app.includes('"controllerchange"') && app.includes("hadController"), "update check + auto reload on takeover");
@@ -945,7 +945,7 @@ test("v36 Refresh one tap gets latest: no HTTP-cache stale app.js/sw.js, marks u
   assert.ok(fn.includes('fetch(url, { cache: "reload" })'), "refresh fetches bypass HTTP cache");
   assert.ok(fn.includes("location.replace(refreshUrl(location.href))"), "reload with fresh stamp");
   assert.ok(!fn.includes("localStorage.removeItem") && !fn.includes("localStorage.clear"), "marks/data never erased");
-  assert.ok(sw.includes("devops-interview-v37"));
+  assert.ok(sw.includes("devops-interview-v38"));
 });
 
 test("v37 topic qa.md hidden, QA Class keeps all Q/A", () => {
@@ -956,4 +956,50 @@ test("v37 topic qa.md hidden, QA Class keeps all Q/A", () => {
     {topicFolder:"qa-interview",file:"scenario.md",path:"notes/learning/qa-interview/scenario.md",source:"learning"},
     {topicFolder:"qa-interview",file:"sets.md",path:"notes/learning/qa-interview/sets.md",source:"learning"}]);
   assert.deepEqual(plan.map(e=>e.path), ["notes/learning/linux/day1.md","notes/learning/qa-interview/scenario.md","notes/learning/qa-interview/sets.md"]);
+});
+
+test("v38 QA Class folder notes/qa-class, not learning/qa-interview", async () => {
+  const logic = await import("../logic.js");
+  assert.equal(logic.APP_VERSION, "20261229-38");
+  assert.equal(logic.topicFolderSlug("qa-interview"), "qa-class");
+  assert.equal(logic.prettyTopicName("qa-class"), "QA Class");
+  assert.equal(logic.defaultStatusForFolder("qa-class"), "in-progress");
+  // Build plan: new notes/qa-class wins over old learning/qa-interview, no dup
+  const plan = logic.planLearningSections([
+    {topicFolder:"qa-interview",file:"scenario.md",path:"notes/learning/qa-interview/scenario.md",source:"learning"},
+    {topicFolder:"qa-class",file:"scenario.md",path:"notes/qa-class/scenario.md",source:"qa-class"},
+    {topicFolder:"qa-class",file:"commands.md",path:"notes/qa-class/commands.md",source:"qa-class"},
+    {topicFolder:"qa-class",file:"theory.md",path:"notes/qa-class/theory.md",source:"qa-class"},
+    {topicFolder:"qa-class",file:"sets.md",path:"notes/qa-class/sets.md",source:"qa-class"},
+    {topicFolder:"linux",file:"qa.md",path:"notes/learning/linux/qa.md",source:"learning"}]);
+  assert.deepEqual(plan.map(e=>e.path),
+    ["notes/qa-class/commands.md","notes/qa-class/scenario.md","notes/qa-class/sets.md","notes/qa-class/theory.md"]);
+  // Point IDs keep old qa-interview form: ticks/asked stay matched
+  assert.equal(logic.seededPointId("qa-class","Commands","chmod"), "seed:qa-interview/commands/chmod");
+  const pts = logic.parseNotesMarkdown("## 1. chmod\n- One-line: x\n", { topicFolder: "qa-class", classDay: "Commands" });
+  assert.equal(pts[0].id, "seed:qa-interview/commands/chmod");
+  // Saved topic (old name/id) still one QA Class card, sections match
+  const data = logic.createEmptyData();
+  data.topics.push({ id: "qa-interview", name: "QA Interview", icon: "🎙️", status: "in-progress" });
+  const sections = [{ topicFolder: "qa-class", label: "Sets", path: "notes/qa-class/sets.md", points: [] }];
+  logic.syncAutoTopics(data, sections);
+  assert.equal(data.topics.filter(x => logic.topicFolderSlug(x.name) === "qa-class").length, 1);
+  assert.equal(data.topics.find(x => x.id === "qa-interview").name, "QA Class");
+  assert.ok(logic.visibleTopics(data, sections).some(x => x.id === "qa-interview"));
+  assert.equal(logic.notesSectionsForTopic(sections, "QA Class").length, 1);
+  assert.equal(logic.isQaClassTopic({ name: "QA Class" }, sections), true);
+  // Learning pill + highlights canonicalise old/new QA paths
+  assert.deepEqual(logic.notesVariantPaths("notes/qa-class/sets.md", "learning"),
+    ["notes/qa-class/sets.md", "notes/learning/qa-interview/sets.md"]);
+  assert.equal(logic.canonicalNotesPath("notes/learning/qa-interview/sets.md"), "notes/qa-class/sets.md");
+  // Build scans notes/qa-class; both pipelines trigger on it
+  const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
+  assert.ok(build.includes('readdir("notes/qa-class")') && build.includes('source: "qa-class"'));
+  for (const wf of ["ci.yml", "deploy.yml"]) {
+    const y = readFileSync(new URL(`../.github/workflows/${wf}`, import.meta.url), "utf8");
+    assert.ok(y.includes('"notes/qa-class/**"'), wf + " triggers on notes/qa-class");
+    assert.ok(y.includes('"notes/learning/**"'), wf + " learning trigger kept");
+  }
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes("devops-interview-v38"));
 });

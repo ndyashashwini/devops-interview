@@ -17,6 +17,8 @@ on:
       - ".github/workflows/**"
       # v24: learning notes inside notes/learning/<topic>/ run the pipeline
       - "notes/learning/**"
+      # v38: QA Class notes/qa-class/** also run the pipeline
+      - "notes/qa-class/**"
       # Detailed / revision / doubts / self-notes alone: NO pipeline
       - "!notes/notes/**"
       - "!notes/revision/**"

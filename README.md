@@ -200,3 +200,9 @@ Q/A Interview simple page robust match: saved topic named "QA Interview" (no sla
 ## v32 (20261229-32)
 - 🌤️ Today card: 🎯 Q/A preparation button and ✏️ Edit topics button are back. 🔎 Search stays small in the top header, near Refresh app.
 - 🎙️ Topic display renamed QA Interview → **QA Class** everywhere (card, page, tabs). Git folder stays `notes/learning/qa-interview/` — no notes move, no point/tick change; old and new spellings both match.
+
+## v38 (20261229-38)
+- 🎙️ QA Class folder moved in Git: `notes/qa-class/` with `scenario.md`, `commands.md`, `theory.md`, `sets.md` — directly inside `notes/`, NOT inside `notes/learning/` and no longer `qa-interview`.
+- Code reads `notes/qa-class/` as the QA Class topic; old `notes/learning/qa-interview/` copy is only a transition fallback (new copy wins, no duplicate points). Point IDs keep their old form, so ✓ Learnt/Practised marks and asked counts stay matched.
+- Pipeline (CI + Deploy) now also triggers on `notes/qa-class/**`, same as `notes/learning/**`.
+- Move in repo: `git mv notes/learning/qa-interview notes/qa-class` (or copy the notes zip), then commit + push together with this code.

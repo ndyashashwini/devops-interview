@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261229-37";
+export const APP_VERSION = "20261229-38";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -225,12 +225,13 @@ export function slugify(text) {
   return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-// v32: QA Class is the display name; folder stays qa-interview in Git.
-// Every old/new spelling maps to that one folder, so renaming the saved
-// topic never hides its card, sections, points or ticks (id unchanged).
+// v38: QA Class folder is notes/qa-class/ in Git (directly inside
+// notes/, NOT inside notes/learning/, and not qa-interview anymore).
+// Every old/new spelling maps to that one folder, so the saved topic
+// never hides its card, sections, points or ticks (topic id unchanged).
 export function topicFolderSlug(value) {
   const s = slugify(value);
-  return ["qa-interview","q-a-interview","qa-class","q-a-class","qaclass","qainterview"].includes(s) ? "qa-interview" : s;
+  return ["qa-interview","q-a-interview","qa-class","q-a-class","qaclass","qainterview"].includes(s) ? "qa-class" : s;
 }
 
 export function sectionLabelForFile(fileName) {
@@ -247,7 +248,11 @@ export function sectionLabelForFile(fileName) {
 }
 
 export function seededPointId(topicFolder, classDay, name) {
-  return `seed:${slugify(topicFolder)}/${slugify(classDay)}/${slugify(name)}`;
+  // v38: QA Class moved qa-interview -> qa-class folder, but point IDs
+  // keep the old qa-interview form so her ✓ Learnt/Practised marks and
+  // asked counts stay matched after the folder move.
+  const folder = topicFolderSlug(topicFolder) === "qa-class" ? "qa-interview" : slugify(topicFolder);
+  return `seed:${folder}/${slugify(classDay)}/${slugify(name)}`;
 }
 
 const FIELD_MAP = [
@@ -398,7 +403,11 @@ export function cleanHighlightText(text){
 // v24: learning notes moved notes/<topic>/dayN.md -> notes/learning/<topic>/dayN.md.
 // Canonical form treats both as same file, so saved highlights survive the move.
 export function canonicalNotesPath(path){
-  return String(path||"").replace(/^notes\/learning\/([^/]+)\//, "notes/$1/");
+  // v38: QA Class old paths (notes/learning/qa-interview/, notes/qa-interview/)
+  // and new notes/qa-class/ are the same file for saved highlights.
+  return String(path||"")
+    .replace(/^notes\/(?:learning\/)?qa-(?:interview|class)\//, "notes/qa-class/")
+    .replace(/^notes\/learning\/([^/]+)\//, "notes/$1/");
 }
 export function highlightId(path, text, line=""){
   const clean=cleanHighlightText(text).toLowerCase();
@@ -508,6 +517,12 @@ export function notesVariantPaths(learningPath, pillId) {
   const m = String(learningPath).match(/^notes\/(?:learning\/)?([^/]+)\/([^/]+\.md)$/);
   if (!m) return [learningPath];
   const [, topic, file] = m;
+  // v38: QA Class files live in notes/qa-class/ (old learning/qa-interview
+  // path kept as fallback during the move).
+  if (topicFolderSlug(topic) === "qa-class") {
+    if (pillId === "learning") return [`notes/qa-class/${file}`, `notes/learning/qa-interview/${file}`];
+    return [`notes/${pillId}/qa-class/${file}`, `notes/qa-class/${pillId}-${file}`];
+  }
   if (pillId === "learning") return [`notes/learning/${topic}/${file}`, `notes/${topic}/${file}`];
   return [`notes/${pillId}/${topic}/${file}`, `notes/${topic}/${pillId}-${file}`];
 }
@@ -538,13 +553,17 @@ export function planLearningSections(entries) {
   for (const e of entries || []) {
     if (!e || !isLearningNotesFile(e.file) || isReservedNotesFolder(e.topicFolder)) continue;
     // v37: all Q/A lives in QA Class; topic qa.md never makes a Q/A section
-    if (/^(qa|q-a|qa-questions)\.md$/i.test(e.file) && topicFolderSlug(e.topicFolder) !== "qa-interview") continue;
-    const key = `${slugify(e.topicFolder)}/${String(e.file).toLowerCase()}`;
+    if (/^(qa|q-a|qa-questions)\.md$/i.test(e.file) && topicFolderSlug(e.topicFolder) !== "qa-class") continue;
+    // v38: canonical key, so notes/qa-class/scenario.md and the old
+    // notes/learning/qa-interview/scenario.md are ONE section, never
+    // duplicates; the new qa-class copy wins during the move.
+    const key = `${topicFolderSlug(e.topicFolder)}/${String(e.file).toLowerCase()}`;
+    const rank = s => s === "qa-class" ? 3 : s === "learning" ? 2 : 1;
     const prev = byKey.get(key);
-    if (!prev || (prev.source !== "learning" && e.source === "learning")) byKey.set(key, e);
+    if (!prev || rank(e.source) > rank(prev.source)) byKey.set(key, e);
   }
   return [...byKey.values()].sort((a, b) =>
-    slugify(a.topicFolder).localeCompare(slugify(b.topicFolder)) || a.file.localeCompare(b.file, undefined, { numeric: true }));
+    topicFolderSlug(a.topicFolder).localeCompare(topicFolderSlug(b.topicFolder)) || a.file.localeCompare(b.file, undefined, { numeric: true }));
 }
 export function notesVariantPath(learningPath, pillId) {
   return notesVariantPaths(learningPath, pillId)[0] || "";
@@ -768,7 +787,7 @@ export function prettyTopicName(folder) {
 export function defaultStatusForFolder(folder) {
   const slug = slugify(folder);
   if (COMPLETED_FOLDERS.has(slug)) return "completed";
-  if (slug === "aws" || slug === "aws-assessment" || slug === "qa-interview") return "in-progress";
+  if (slug === "aws" || slug === "aws-assessment" || slug === "qa-class" || slug === "qa-interview") return "in-progress";
   return "yet-to-start";
 }
 
@@ -778,8 +797,8 @@ export function defaultStatusForFolder(folder) {
 // return. Manual topics with no notes folder are hidden the same way
 // (data kept in backup). sections == null means notes not loaded yet.
 export function notesFolders(sections) {
-  const order = ["qa-interview", "linux", "shell-script", "docker", "git", "jenkins", "aws", "aws-assessment", "azure", "kubernetes", "terraform", "python", "yaml", "helm", "argo-cd", "argocd", "prometheus", "grafana", "github", "devops", "ci-cd"];
-  return [...new Set((sections || []).map(sec => slugify(sec.topicFolder)).filter(f => f && !isReservedNotesFolder(f)))]
+  const order = ["qa-class", "linux", "shell-script", "docker", "git", "jenkins", "aws", "aws-assessment", "azure", "kubernetes", "terraform", "python", "yaml", "helm", "argo-cd", "argocd", "prometheus", "grafana", "github", "devops", "ci-cd"];
+  return [...new Set((sections || []).map(sec => topicFolderSlug(sec.topicFolder)).filter(f => f && !isReservedNotesFolder(f)))]
     .sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)) || a.localeCompare(b));
 }
 
@@ -819,7 +838,7 @@ export function syncAutoTopics(data, sections) {
     const existing = data.topics.find(t => topicFolderSlug(t.name) === folder || topicFolderSlug(t.id) === folder);
     if (existing) {
       // Display-only rename QA Interview -> QA Class; id/ticks untouched.
-      if (folder === "qa-interview" && existing.name !== "QA Class") { existing.name = "QA Class"; renamed = true; }
+      if (folder === "qa-class" && existing.name !== "QA Class") { existing.name = "QA Class"; renamed = true; }
       continue;
     }
     const name = prettyTopicName(folder);
@@ -883,7 +902,7 @@ export function isQaInterviewTopic(topic, related = []) {
   for (const v of values) {
     if (!v) continue;
     if (wanted.has(norm(v)) || compact(v) === "qainterview" || compact(v) === "qaclass") return true;
-    // source paths like notes/learning/qa-interview/scenario.md
+    // source paths like notes/qa-class/scenario.md (old qa-interview too)
     if (norm(v).split("-").join("/").includes("qa/interview") || norm(v).split("-").join("/").includes("qa/class") || String(v).toLowerCase().includes("qa-interview") || String(v).toLowerCase().includes("qa-class")) return true;
   }
   // Strong content signal: the three Q/A sections together.
@@ -892,5 +911,5 @@ export function isQaInterviewTopic(topic, related = []) {
   return false;
 }
 
-// v32 name for the same robust match (QA Class, folder qa-interview).
+// v32 name for the same robust match (QA Class, folder notes/qa-class since v38).
 export const isQaClassTopic = isQaInterviewTopic;

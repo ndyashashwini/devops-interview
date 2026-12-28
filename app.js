@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-42";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-43";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -614,7 +614,7 @@ function renderMarkdown(md, hlCtx = null) {
   let inList = false, inCode = false, codeLines = [];
   const plain = t => String(t).replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
   const hl = (tag, text, inner) => {
-    if (!hlCtx || !plain(text)) return `<${tag}>${inner}</${tag}>`;
+    if (!hlCtx || !hlCtx.topic || !plain(text)) return `<${tag}>${inner}</${tag}>`;
     const lineText = plain(text);
     const entry = { text: lineText, line: lineText, path: hlCtx.path, day: hlCtx.day, pill: hlCtx.pill, topicId: hlCtx.topic.id, topicSlug: hlCtx.topic.name };
     const id = highlightId(entry.path, entry.text, entry.line);

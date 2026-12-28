@@ -25,21 +25,19 @@ Traffic flow: User → ALB DNS → Listener HTTP:80 → Target Group → Healthy
 
 ## Resources created
 
-| Resource | My value |
-|---|---|
-| VPC | Assignment-VPC-vpc, CIDR 10.0.0.0/16, DNS hostnames/resolution Enabled |
-| Public subnets | public1 2a 10.0.0.0/20 · public2 2b 10.0.16.0/20 |
-| Private subnets | private1 2a 10.0.128.0/20 · private2 2b 10.0.144.0/20 |
-| Internet Gateway | Assignment-VPC-igw |
-| EC2 Server 1 | assesment-1Apache-Server-1, AZ 2a, private IP 10.0.8.248 |
-| EC2 Server 2 | assesment-1Apache-Server-2, AZ 2b, private IP 10.0.23.66 |
-| OS / type | Amazon Linux 2023, t3.micro, key pair assignment-key |
-| EC2 security group | assesment-1Apache-SG |
-| ALB security group | assignment-1-alb-sg |
-| Target group | assignment-tg, HTTP 80, health check `/`, success 200 |
-| Load balancer | assignment-alb, Application, Internet-facing, IPv4 |
-| Listener | HTTP 80 → forward to assignment-tg |
-| ALB DNS | assignment-alb-319133312.ap-southeast-2.elb.amazonaws.com |
+- **VPC:** Assignment-VPC-vpc, CIDR 10.0.0.0/16, DNS hostnames/resolution Enabled
+- **Public subnets:** public1 2a 10.0.0.0/20 · public2 2b 10.0.16.0/20
+- **Private subnets:** private1 2a 10.0.128.0/20 · private2 2b 10.0.144.0/20
+- **Internet Gateway:** Assignment-VPC-igw
+- **EC2 Server 1:** assesment-1Apache-Server-1, AZ 2a, private IP 10.0.8.248
+- **EC2 Server 2:** assesment-1Apache-Server-2, AZ 2b, private IP 10.0.23.66
+- **OS / type:** Amazon Linux 2023, t3.micro, key pair assignment-key
+- **EC2 security group:** assesment-1Apache-SG
+- **ALB security group:** assignment-1-alb-sg
+- **Target group:** assignment-tg, HTTP 80, health check `/`, success 200
+- **Load balancer:** assignment-alb, Application, Internet-facing, IPv4
+- **Listener:** HTTP 80 → forward to assignment-tg
+- **ALB DNS:** assignment-alb-319133312.ap-southeast-2.elb.amazonaws.com
 
 ## Step 1 — Create the VPC
 
@@ -99,11 +97,9 @@ curl http://localhost
 
 ## Step 5 — Security groups
 
-| Security group | Port | Source | Why |
-|---|---|---|---|
-| assignment-1-alb-sg (ALB) | HTTP 80 | 0.0.0.0/0 | Public users reach website through ALB |
-| assesment-1Apache-SG (EC2) | SSH 22 | My IP only | Only I can log in |
-| assesment-1Apache-SG (EC2) | HTTP 80 | ALB security group | Only ALB sends web traffic to Apache |
+- **assignment-1-alb-sg (ALB):** HTTP 80 from 0.0.0.0/0 — public users reach website through ALB
+- **assesment-1Apache-SG (EC2):** SSH 22 from My IP only — only I can log in
+- **assesment-1Apache-SG (EC2):** HTTP 80 from ALB security group — only ALB sends web traffic to Apache
 
 EC2 HTTP source is the ALB security group — security group referencing. Safer than 0.0.0.0/0 on servers, users cannot bypass the ALB.
 

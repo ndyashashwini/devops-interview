@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic } from "./logic.js?v=20261229-39";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic } from "./logic.js?v=20261229-40";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -24,7 +24,7 @@ let notesState = "loading"; // loading | ready | failed (offline fallback shows 
 let deferredInstall = null;
 let notesDay = "";        // open day inside Notes tab
 let notesPill = "learning";
-let qaTab = "Scenario questions"; // QA Class tab: Scenario | Commands | Theory (Sets below)
+let qaTab = "Scenario questions"; // QA Class tab: Scenario | Commands | Theory | Sets
 const notesTextCache = new Map(); // path -> text | null (null = not added yet)
 const highlightLines = new Map(); // hl id -> {text,path,day,pill,topicId,topicSlug}
 let pendingSearchTarget = null; // exact point/line/entry a search tap must land on
@@ -645,7 +645,7 @@ async function openNotesModal(path, title) {
 
 function qaTabSwitch() {
   // Same .switch tab UI as Practice | Learn | Notes, QA sections instead.
-  const tabs = [["Scenario questions", "🎭 Scenario"], ["Commands", "⌨️ Commands"], ["Theory", "📖 Theory"]];
+  const tabs = [["Scenario questions", "🎭 Scenario"], ["Commands", "⌨️ Commands"], ["Theory", "📖 Theory"], ["Sets", "📚 Sets"]];
   return `<div class="switch" role="tablist" aria-label="QA Class sections">
     ${tabs.map(([id, label]) => `<button class="${qaTab === id ? "active" : ""}" role="tab" aria-selected="${qaTab === id}" data-action="qa-tab" data-tab="${id}">${label}</button>`).join("")}
   </div>`;
@@ -694,7 +694,7 @@ function qaTopicDropdowns(tab, items) {
   }).join("");
 }
 function qaBelowSection(setsItems) {
-  // v39 design below tabs: Sets / Assessments — Git dropdown holds
+  // v40 Sets tab only: Git dropdown holds
   // Set 1..15 collapsible; AWS Assessment dropdown holds its 23 points
   // (same points/ticks as AWS Assessment topic card, kept as is).
   const awsTopic = shownTopics().find(t => /aws[- ]assessment/i.test(t.name) || /aws-assessment/i.test(t.id));
@@ -706,7 +706,7 @@ function qaBelowSection(setsItems) {
         <span class="day-toggle"><span><b>${esc(label)}</b><span class="muted small"> · ${meta}</span></span></span>
         <span class="day-head-right"><span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
       </div>`;
-  return `<div style="margin:22px 0 4px"><b>📚 Sets / Assessments</b></div>
+  return `<div style="margin:4px 0"><b>📚 Sets / Assessments</b></div>
     <section class="day-group qa-below-group">${head("git-sets", gitOpen, "Git — Sets", `Set 1–15 · ${setsItems.length} questions · ${setsLearnt} learnt`)}
       ${gitOpen ? `<div class="day-items">${setsList(setsItems)}</div>` : ""}</section>
     <section class="day-group qa-below-group">${head("aws-assessment", awsOpen, "AWS Assessment", `Assignment 1–9 · ${awsItems.length} points · ${awsLearnt} learnt`)}
@@ -716,7 +716,7 @@ function renderQaInterviewTopic(topic){
   const s=topicStats(allItems(),topic.id);
   const items=allItems().filter(i=>i.topicId===topic.id);
   const groups=groupItemsByDay(items,notesSectionsForTopic(notesSections,topic.name));
-  const icons={"Scenario questions":"🎭","Commands":"⌨️","Theory":"📖"};
+  const icons={"Scenario questions":"🎭","Commands":"⌨️","Theory":"📖","Sets":"📚"};
   if (!icons[qaTab]) qaTab = "Scenario questions";
   const group = groups.find(g=>g.label===qaTab) || {label:qaTab,items:[],learnt:0};
   const setsGroup = groups.find(g=>g.label==="Sets") || {items:[]};
@@ -731,9 +731,8 @@ function renderQaInterviewTopic(topic){
       </div>
     </div>
     ${qaTabSwitch()}
-    <div style="margin-bottom:4px"><b>${icons[group.label]} ${esc(group.label)}</b><span class="muted small"> · ${group.items.length} point${group.items.length===1?"":"s"} · ${group.learnt} learnt</span></div>
-    ${group.items.length?qaTopicDropdowns(group.label,group.items):`<div class="card empty small">No questions yet in ${esc(group.label)}.</div>`}
-    ${qaBelowSection(setsGroup.items)}
+    ${qaTab==="Sets" ? qaBelowSection(setsGroup.items) : `<div style="margin-bottom:4px"><b>${icons[group.label]} ${esc(group.label)}</b><span class="muted small"> · ${group.items.length} point${group.items.length===1?"":"s"} · ${group.learnt} learnt</span></div>
+    ${group.items.length?qaTopicDropdowns(group.label,group.items):`<div class="card empty small">No questions yet in ${esc(group.label)}.</div>`}`}
   </main>`;
   bindCommon();
 }
@@ -1308,7 +1307,7 @@ function handleAction(el) {
       openItems.add(target.itemId); // exact bubble expanded
       openDays.add(`${target.topicId}::${target.day}`); // its day/section open
       if (["Scenario questions","Commands","Theory"].includes(target.day)) { qaTab = target.day; const hit = findItem(target.itemId); if (hit) openQaTopics.add(`${target.day}|${qaTopicOf(hit)}`); } // tab + its topic dropdown open
-      if (target.day === "Sets") { openQaBelow.add("git-sets"); const hit = findItem(target.itemId); const set = hit && setLabelOf(hit); if (set) openSets.add(set); } // Git Sets + its Set bubble open
+      if (target.day === "Sets") { qaTab = "Sets"; openQaBelow.add("git-sets"); const hit = findItem(target.itemId); const set = hit && setLabelOf(hit); if (set) openSets.add(set); } // Git Sets + its Set bubble open
       if (/aws[- ]assessment/i.test(topicById(target.topicId)?.name || "")) { /* AWS Assessment topic page itself */ }
     } else if (target.kind === "personal") {
       topicMode = "notes"; notesDay = ""; // My doubts / My self notes below days

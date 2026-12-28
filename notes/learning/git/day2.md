@@ -132,7 +132,7 @@ Source: Recording 2 class recording only. Examples below are as sir showed in cl
 - Speak answer: Same line of code is modified in a different way on the same file on a different branch. When I try to merge, Git gets confused which one to take. That is merge conflict. It will not simply overwrite.
 - Used for: Understanding why merge sometimes fails.
 - Example (class): In branch1 file1 line changed to Git and DevOps concepts; in master same line changed differently; merge gave conflict.
-- Must know: Yes · Asked: 0 · 📍 Recording 34:55
+- Must know: Yes · Asked: 1 · 📍 Recording 34:55
 
 ## 17. Conflict message — automatic merge failed
 - One-line: Git clearly says merge conflict in file1, automatic merge failed, fix the conflict and commit the result.

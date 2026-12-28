@@ -37,7 +37,7 @@ Source: 📝 Notes only · not in recording. These points are from teacher Docke
 - Used for: Copying application code/files into image.
 - Example (notes): COPY app.py /tmp/ ; ADD app.tar.gz /tmp/ auto-extracts.
 - Follow-up: Source path is evaluated with reference to Dockerfile location.
-- Must know: Yes · Asked: 1 · 📍 Teacher notes · 🎙️ Q/A class doc
+- Must know: Yes · Asked: 3 · 📍 Teacher notes · 🎙️ Q/A class doc
 
 ## 5. ENV instruction and runtime -e / --env-file
 - One-line: ENV sets environment variable inside container; -e sets at runtime, --env-file loads many from file.
@@ -88,7 +88,7 @@ Source: 📝 Notes only · not in recording. These points are from teacher Docke
 - Used for: Small, secure production image, especially Java/Go apps.
 - Example (notes): FROM maven AS build … FROM openjdk:slim; COPY --from=build /app/target/app.jar /app.jar.
 - Follow-up: Larger image = larger attack surface.
-- Must know: Yes · Asked: 2 · 📍 Teacher notes · 🎙️ Q/A class doc
+- Must know: Yes · Asked: 5 · 📍 Teacher notes · 🎙️ Q/A class doc
 
 ## 11. Namespaces and cgroups
 - One-line: Namespaces give isolation to container; cgroups limit CPU, RAM, disk resources.

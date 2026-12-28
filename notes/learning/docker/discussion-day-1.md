@@ -299,7 +299,7 @@ VM has own Guest OS. Container shares host OS.
 - Used for: Interview comparison question.
 - Example (friend notes): Table comparing OS, memory/CPU, boot time and portability.
 - Follow-up: Which starts faster? Container.
-- Must know: Yes · Asked: 0 · 📍 Friend notes Part 3, 01:00-01:30
+- Must know: Yes · Asked: 1 · 📍 Friend notes Part 3, 01:00-01:30
 
 ## 30. Which came first — image or container
 - One-line: Container needs image to start, but custom image is created from container during build/commit.

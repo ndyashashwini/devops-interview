@@ -10,7 +10,7 @@ Source: Day 1 class recording only (Git-Makefiles-Jenkins1.mp4). Examples below 
 - Used for: Organising and tracking source code written by many developers.
 - Example (class): Multiple releases in market, like latest Android/iOS version and previous version also in market.
 - Follow-up: What all teams are there in a project? Development, testing and DevOps.
-- Must know: Yes · Asked: 0 · 📍 Recording 11:53
+- Must know: Yes · Asked: 1 · 📍 Recording 11:53
 
 ## 2. Version example — mobile phone
 - One-line: Same product, extra features added step by step, becomes new versions.
@@ -85,7 +85,7 @@ Source: Day 1 class recording only (Git-Makefiles-Jenkins1.mp4). Examples below 
 - Speak answer: Run git commit -m with message, -m means message, why we are adding or modifying. Once we commit, version of that file gets created and added to Git repository. If we only add and do not commit, commit ID will not get created and changes will not be tracked.
 - Used for: Saving a version permanently in repository.
 - Example (class): git commit -m "Adding file1", then git status said nothing to commit, working directory clean.
-- Must know: Yes · Asked: 0 · 📍 Recording 26:23
+- Must know: Yes · Asked: 1 · 📍 Recording 26:23
 
 ## 11. git log — history, latest on top
 - One-line: git log shows history of repository; each commit has its own alphanumeric commit ID, latest commit on top.
@@ -174,7 +174,7 @@ Source: Day 1 class recording only (Git-Makefiles-Jenkins1.mp4). Examples below 
 - Used for: Understanding full Git flow.
 - Example (class): test1 untracked, file2 modified not staged, git add * moved all to staging, commit made status clean.
 - Follow-up: Which command checks where file is? git status.
-- Must know: Yes · Asked: 0 · 📍 Recording 51:35
+- Must know: Yes · Asked: 1 · 📍 Recording 51:35
 
 ## 22. git status states and git add *
 - One-line: Untracked, changes not staged, changes to be committed, and nothing to commit clean are the status states; git add * adds everything.

@@ -59,7 +59,7 @@ ENTRYPOINT = main starting command
 - Used for: Deciding what command runs when a new container starts.
 - Example (class): Sir asked CMD vs ENTRYPOINT and explained CMD is easy to overwrite.
 - Follow-up: Which one is easy to overwrite? CMD.
-- Must know: Yes · Asked: 0 · 📍 Recording 08:01
+- Must know: Yes · Asked: 1 · 📍 Recording 08:01
 
 ## 4. Dockerfile instruction creates a layer
 - One-line: Instructions written in Dockerfile create layers while building the Docker image.

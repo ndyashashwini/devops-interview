@@ -27,7 +27,7 @@ Source: Recording 3 class recording only. Examples below are as sir showed in cl
 - Speak answer: Use git revert. Revert will undo the committed changes. It is not used to move files back to workspace or staging area. It works within the commits itself, it will go from one commit to another commit.
 - Used for: Undoing a wrong commit.
 - Example (class): Sir committed c1, c2, c3 on master by mistake, then reverted that commit.
-- Must know: Yes · Asked: 0 · 📍 Recording 09:48
+- Must know: Yes · Asked: 2 · 📍 Recording 09:48
 
 ## 4. HEAD — points to the latest commit
 - One-line: HEAD always points to the latest commit ID in the repository; when new commit is created, HEAD moves to that new commit.
@@ -86,7 +86,7 @@ Source: Recording 3 class recording only. Examples below are as sir showed in cl
 - Used for: Choosing correct reset type in interview and practical.
 - Example (class): Sir summarised all three reset types on workspace–staging–repo diagram.
 - Follow-up: How is reset different from revert? Revert will undo the committed changes only; reset moves files between areas and resets HEAD to a point.
-- Must know: Yes · Asked: 0 · 📍 Recording 22:47
+- Must know: Yes · Asked: 4 · 📍 Recording 22:47
 
 ## 11. Incomplete work + critical bug on other branch — the stash situation
 - One-line: Work is incomplete on master, critical bug must be fixed on branch1, but uncommitted files will be visible there and may get wrongly committed.
@@ -102,7 +102,7 @@ Source: Recording 3 class recording only. Examples below are as sir showed in cl
 - Speak answer: Git stash will store files in temporary area. It will not store in workspace, staging area or git repo, it will store outside, in temporary area. Sir added g1, g2, g3 incomplete work, did not commit, ran git stash. Now g1, g2, g3 files are not seen, nothing in staging area, git status shows nothing to commit. Now I can switch to any other branch, make changes there, add and commit critical work. Those incomplete files will not get committed because they are in temporary area.
 - Used for: Parking incomplete work before switching branch for urgent work.
 - Example (class): g1, g2, g3 stashed on master, sir switched to another branch and committed there safely.
-- Must know: Yes · Asked: 0 · 📍 Recording 27:22
+- Must know: Yes · Asked: 1 · 📍 Recording 27:22
 
 ## 13. git stash pop — bring incomplete work back
 - One-line: After critical work is done, switch back to original branch and git stash pop brings incomplete work back to continue.
@@ -119,7 +119,7 @@ Source: Recording 3 class recording only. Examples below are as sir showed in cl
 - Speak answer: Each commit indicates a change, a version. If I merge master to branch1, all commits will get merged. I don't want everything, I want to merge only this particular commit. Use git cherry-pick with commit ID. Be on branch1, give commit ID of master branch which change you need. That particular change will get merged. Sir cherry-picked one commit and only c1, c2, c3 files got merged to branch1, other files did not get merged.
 - Used for: Taking only needed change from another branch.
 - Example (class): On branch1, git cherry-pick of one master commit brought only c1, c2, c3.
-- Must know: Yes · Asked: 0 · 📍 Recording 37:52
+- Must know: Yes · Asked: 3 · 📍 Recording 37:52
 
 ## 15. Cherry-pick multiple commits — many commits means merge branch
 - One-line: Two or three commit IDs can be given in cherry-pick; if many commits are needed, merging whole branch is better.
@@ -136,7 +136,7 @@ Source: Recording 3 class recording only. Examples below are as sir showed in cl
 - Speak answer: Git rebase is nothing but a merge. Take master and branch1. Like merge, you should be on one branch and mention other branch name, instead of merge command give rebase. Whole branch will get added to tip of another branch, history also will get added. In merge, latest changes and commits get merged and new commit gets created. In rebase, another branch history also gets added to this branch, so all commits are present as they are in that branch.
 - Used for: Joining branch keeping its full commit history.
 - Example (class): Sir explained master and branch1 rebase on diagram; exact rebase branch command was shown on screen, not clearly spoken.
-- Must know: Yes · Asked: 0 · 📍 Recording 44:50
+- Must know: Yes · Asked: 2 · 📍 Recording 44:50
 
 ## 17. Squash — club multiple commits into one commit
 - One-line: Squash means merging/clubbing multiple commits into a single commit, changes stay same.
@@ -250,7 +250,7 @@ Source: Recording 3 class recording only. Examples below are as sir showed in cl
 - Speak answer: Git pull will fetch and merge. Pull is equal to fetch plus merge — sir said this formula is for our understanding only, don't tell formula in interview, explain in words. Pull brings changes from central repository and merges to local repo automatically. Fetch brings changes to local workspace, stores in separate area, you review, required you merge, it will not merge by itself. As DevOps engineer we normally pull directly. Developers have local changes, if they pull it may overwrite local changes, that is reason they fetch and review.
 - Used for: Answering very common fetch vs pull interview question.
 - Example (class): Sir gave formula on board and explained who uses pull and who uses fetch.
-- Must know: Yes · Asked: 0 · 📍 Recording 80:02
+- Must know: Yes · Asked: 2 · 📍 Recording 80:02
 
 ## 31. FETCH_HEAD — review fetched changes, then merge manually
 - One-line: Fetched changes are stored in FETCH_HEAD separate temporary area; checkout FETCH_HEAD to review, then git merge FETCH_HEAD to merge.

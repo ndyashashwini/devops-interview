@@ -42,7 +42,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Speak answer: To solve VM problems, containerization came, and Docker and Kubernetes are part of it. On the operating system, instead of a hypervisor, we install Docker, also called container runtime engine. Using Docker we create multiple containers; each container has a mini OS, the application and its dependencies.
 - Used for: Packaging application with dependencies and running it as a container.
 - Follow-up: Docker vs VM difference?
-- Must know: Yes · Asked: 0 · 📍 Recording 13:34
+- Must know: Yes · Asked: 1 · 📍 Recording 13:34
 
 ## 6. Mini OS
 - One-line: Mini OS = only the minimum operating system utilities required for the application, so image size is small.
@@ -89,7 +89,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Used for: Creating a custom image for our application.
 - Example (class): File name must be exactly `Dockerfile` with capital D.
 - Follow-up: What are the instructions in a Dockerfile?
-- Must know: Yes · Asked: 0 · 📍 Recording 24:13 / 38:02
+- Must know: Yes · Asked: 2 · 📍 Recording 24:13 / 38:02
 
 ## 12. FROM instruction
 - One-line: FROM specifies the mini OS / base image.
@@ -149,7 +149,7 @@ Source: Day 1 class recording, cross-checked with teacher Docker class notes. Ex
 - Speak answer: By reading the Dockerfile, Docker builds an image. Once image is ready, docker run starts a container from it. Container is just a running instance of the image — internally the starting point given in CMD is executed, so our application also runs inside the container.
 - Used for: Running application as container.
 - Example (class): Image `first:1.0`, container created from it, application returned "hello from container".
-- Must know: Yes · Asked: 2 · 📍 Recording 27:18 · 🎙️ Q/A class doc · 📷 Old Q/A pics IMG_8882
+- Must know: Yes · Asked: 3 · 📍 Recording 27:18 · 🎙️ Q/A class doc · 📷 Old Q/A pics IMG_8882
 
 ## 19. Registry — why images cannot be shared directly
 - One-line: Image has multiple internal layers, so it is shared through a registry that understands layer structure.

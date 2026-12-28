@@ -10,7 +10,7 @@ Source: Recording 15 class recording only (sir explains branching strategy: why 
 - Used for: Managing source code when many features and releases are going together.
 - Example (class): Sir said, "This is how we explain in the company" when they ask to explain branching strategy.
 - Follow-up: In sir's organisation, branches are created majorly for releases.
-- Must know: Yes · Asked: 0 · 📍 Recording 00:07
+- Must know: Yes · Asked: 2 · 📍 Recording 00:07
 
 ## 2. Sprint duration — how frequently we release
 - One-line: Sprint duration means how frequently we give release to client or customer.

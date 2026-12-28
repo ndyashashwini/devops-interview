@@ -181,4 +181,4 @@ Source: Recording 6 class recording only, first part (Jira, environments, CAB). 
 - Used for: Urgent customer fix without waiting for weekly plan.
 - Example (class): Sir contrasted normal weekly production plan with hotfix direct production.
 - Follow-up: Normal build also direct? No, normal needs CAB approval and lower environment testing.
-- Must know: Yes · Asked: 0 · 📍 Recording 38:06
+- Must know: Yes · Asked: 1 · 📍 Recording 38:06

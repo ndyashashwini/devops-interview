@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261229-36";
+export const APP_VERSION = "20261229-37";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -537,6 +537,8 @@ export function planLearningSections(entries) {
   const byKey = new Map();
   for (const e of entries || []) {
     if (!e || !isLearningNotesFile(e.file) || isReservedNotesFolder(e.topicFolder)) continue;
+    // v37: all Q/A lives in QA Class; topic qa.md never makes a Q/A section
+    if (/^(qa|q-a|qa-questions)\.md$/i.test(e.file) && topicFolderSlug(e.topicFolder) !== "qa-interview") continue;
     const key = `${slugify(e.topicFolder)}/${String(e.file).toLowerCase()}`;
     const prev = byKey.get(key);
     if (!prev || (prev.source !== "learning" && e.source === "learning")) byKey.set(key, e);

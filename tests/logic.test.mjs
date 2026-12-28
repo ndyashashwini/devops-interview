@@ -370,7 +370,7 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
@@ -390,7 +390,7 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v32"));
+  assert.ok(sw.includes("devops-interview-v34"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -425,7 +425,7 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
   // Build excludes reserved folders from topic scan
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes("isReservedNotesFolder"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 
@@ -447,7 +447,7 @@ test("v20 step3: add doubt/self in app, merge, download markdown", async () => {
   for (const a of ["personal-add","personal-edit","personal-delete","personal-clear","personal-download"])
     assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
   assert.ok(app.includes("Download for Git"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v21 step4: highlight toggle, self-notes download, add own point", async () => {
@@ -499,7 +499,7 @@ test("v21 step4: highlight toggle, self-notes download, add own point", async ()
   assert.ok(app.includes("notes/learning/"), "download copy instruction");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-line.highlighted") && css.includes("#fff176"), "yellow highlight");
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v22 dynamic highlight: select only words, floating button, tap yellow removes", async () => {
@@ -552,7 +552,7 @@ test("v22 dynamic highlight: select only words, floating button, tap yellow remo
     assert.ok(app.includes(needle), needle);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-float") && css.includes("position:fixed"), "floating button css");
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v23 all steps: search, backup zip, save to git plan, detailed/revision paths, today", async () => {
@@ -608,8 +608,8 @@ test("v23 all steps: search, backup zip, save to git plan, detailed/revision pat
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   assert.ok(readme.includes("Fine-grained tokens") && readme.includes("Contents: Read and write"), "token steps in README");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v32"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.ok(sw.includes("devops-interview-v34"));
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v24: learning inside notes/learning/<topic>, revision loading fix", async () => {
@@ -671,7 +671,7 @@ test("v24: learning inside notes/learning/<topic>, revision loading fix", async 
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes('scanTopicFolders("notes/learning", "learning")'));
   assert.ok(build.includes("planLearningSections"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v25 Q/A Interview topic sections, asked sort, no most-asked", async () => {
@@ -708,7 +708,7 @@ test("v26 Q/A Interview simple page, no tabs/filters/add", async () => {
   for (const bad of ["modeSwitch","filterChips","add-my-point","practiceControls","notesTab"]) assert.ok(!fn.includes(bad), bad);
   assert.ok(app.includes("itemCard(i,{simple:true})"));
   assert.ok(app.includes("isQaInterview(topicById(item.topicId))"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v27 no duplicate Q/A on home, Edit topics unselect main sticks", async () => {
@@ -730,7 +730,7 @@ test("v27 no duplicate Q/A on home, Edit topics unselect main sticks", async () 
   assert.ok(home.includes('data-action="edit-qa"'), "Edit topics back on Today (v32)");
   assert.ok(!app.includes("selected.add(main)"), "old re-add-main bug gone");
   assert.ok(app.includes("toggleQaTopic(sel.topicIds"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v28 Q/A simple page matches her exact saved topic QA Interview", async () => {
@@ -748,7 +748,7 @@ test("v28 Q/A simple page matches her exact saved topic QA Interview", async () 
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.ok(app.includes("isQaInterviewTopic(topic,"));
   assert.ok(!app.includes('topic.name==="Q/A Interview"'), "old exact-name check gone");
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v29/v32 Today counts + Q/A preparation + Edit topics, small Search near Refresh", async () => {
@@ -761,8 +761,8 @@ test("v29/v32 Today counts + Q/A preparation + Edit topics, small Search near Re
   for (const good of ['data-action="open-qa"', "🎯 Q/A preparation", 'data-action="edit-qa"', "✏️ Edit topics"]) assert.ok(today.includes(good), "Today has " + good);
   for (const bad of ["open-search", "Search all"]) assert.ok(!today.includes(bad), "Today has no " + bad + " (Search stays near Refresh)");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v32"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.ok(sw.includes("devops-interview-v34"));
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v30 search tap opens exact command/point, line, doubt section", async () => {
@@ -798,8 +798,8 @@ test("v30 search tap opens exact command/point, line, doubt section", async () =
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".search-flash") && css.includes("@keyframes searchFlash") && css.includes("scroll-margin-top"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v32"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.ok(sw.includes("devops-interview-v34"));
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 
@@ -823,10 +823,10 @@ test("v31 QA Interview Scenario/Commands/Theory tabs, same switch UI, one sectio
   // Tab tap action + open resets to Scenario + search lands on right QA tab
   assert.ok(app.includes('action === "qa-tab"') && app.includes("qaTab = el.dataset.tab"));
   assert.ok(app.includes('qaTab = "Scenario questions"; navigate'));
-  assert.ok(app.includes('["Scenario questions","Commands","Theory"].includes(target.day)) qaTab = target.day'));
+  assert.ok(app.includes('["Scenario questions","Commands","Theory","Sets"].includes(target.day)) qaTab = target.day'));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v32"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.ok(sw.includes("devops-interview-v34"));
+  assert.equal(APP_VERSION, "20261229-34");
 });
 
 test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust", async () => {
@@ -866,6 +866,52 @@ test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust"
   const merged = logic.mergeSeededItems(data, sections);
   assert.ok(merged.some(i => i.name === "chmod" && i.topicId === "topic-123"), "points keep topic id/ticks");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v32"));
-  assert.equal(APP_VERSION, "20261229-32");
+  assert.ok(sw.includes("devops-interview-v34"));
+  assert.equal(APP_VERSION, "20261229-34");
+});
+
+test("v33 AWS Assessment separate topic auto-creates with AWS icon", async () => {
+  const logic = await import("../logic.js");
+  assert.equal(logic.prettyTopicName("aws-assessment"), "AWS Assessment");
+  assert.equal(logic.suggestedIconForTopic("AWS Assessment"), "brand:aws");
+  assert.equal(logic.properIconForTopic("AWS Assessment"), "brand:aws");
+  assert.equal(logic.defaultStatusForFolder("aws-assessment"), "in-progress");
+  const data = logic.createEmptyData();
+  const sections = [{ topicFolder: "aws-assessment", label: "Assignment", path: "notes/learning/aws-assessment/assignment.md",
+    points: [{ id: "seed:aws-assessment/assignment/vpc", name: "VPC", classDay: "Assignment", askedCount: 0 }] }];
+  logic.syncAutoTopics(data, sections);
+  const t = data.topics.find(x => x.name === "AWS Assessment");
+  assert.ok(t); assert.equal(t.icon, "brand:aws"); assert.equal(t.status, "in-progress");
+  assert.equal(logic.notesSectionsForTopic(sections, "AWS Assessment").length, 1);
+});
+
+test("v34 QA Class Sets tab after Theory, Set 1-15 points parse in order", async () => {
+  const logic = await import("../logic.js");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.equal(logic.sectionLabelForFile("sets.md"), "Sets");
+  const fn = app.slice(app.indexOf("function qaTabSwitch"), app.indexOf("function renderTopic"));
+  const order = ["🎭 Scenario", "⌨️ Commands", "📖 Theory", "📚 Sets"].map(l => fn.indexOf(l));
+  assert.ok(order.every(i => i >= 0) && order[0] < order[1] && order[1] < order[2] && order[2] < order[3], "Sets tab after Theory");
+  assert.ok(fn.includes('"Sets":"📚"') && fn.includes("setsList(group.items)"), "Sets icon + set headings");
+  assert.ok(app.includes('["Scenario questions","Commands","Theory","Sets"].includes(target.day)) qaTab = target.day'), "search lands on Sets tab");
+  // 75 points (Set 1-15 x 5) parse, keep set order, sourceMark qa, no asked counts invented
+  let md = "# Sets\n\n";
+  for (let s = 1; s <= 15; s++) for (let q = 1; q <= 5; q++)
+    md += `## ${(s - 1) * 5 + q}. Set ${s} · Git — Q${q} topic\n- One-line: one\n- Interview Q: question ${s}-${q}?\n- Speak answer: answer\n- Example (class): git status\n- Must know: Yes · 📍 Sir preparation Set ${s}\n\n`;
+  const pts = logic.parseNotesMarkdown(md, { topicFolder: "qa-interview", classDay: "Sets" });
+  assert.equal(pts.length, 75);
+  assert.equal(pts[0].name, "Set 1 · Git — Q1 topic");
+  assert.equal(pts[74].name, "Set 15 · Git — Q5 topic");
+  assert.ok(pts.every(p => p.sourceMark === "qa" && p.askedCount === 0 && p.mustKnow));
+  assert.equal(new Set(pts.map(p => p.id)).size, 75, "unique point ids");
+  // Section order Scenario, Commands, Theory, Sets; Sets not asked-sorted
+  const groups = logic.groupItemsByDay([
+    { name: "b", classDay: "Sets", askedCount: 0 }, { name: "a", classDay: "Sets", askedCount: 9 },
+    { name: "t", classDay: "Theory" }, { name: "c", classDay: "Commands" }, { name: "s", classDay: "Scenario questions" }
+  ]);
+  assert.deepEqual(groups.map(g => g.label), ["Scenario questions", "Commands", "Theory", "Sets"]);
+  assert.deepEqual(groups[3].items.map(i => i.name), ["b", "a"], "Sets keep Set order");
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes("devops-interview-v34"));
+  assert.equal(APP_VERSION, "20261229-34");
 });

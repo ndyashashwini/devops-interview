@@ -184,3 +184,6 @@ a{color:var(--accent-dark)}
 .item,.personal-entry,.hl-line,.notes-body pre{scroll-margin-top:90px}
 .search-flash{animation:searchFlash 2.8s ease-out;border-radius:14px}
 @keyframes searchFlash{0%,55%{background:#fff176;color:#26323c;box-shadow:0 0 0 3px #f5c542}100%{box-shadow:0 0 0 0 transparent}}
+
+.set-heading{font-weight:900;margin:18px 2px 8px;font-size:1.05rem}
+.switch button{padding:11px 4px}

@@ -21,7 +21,7 @@ let notesState = "loading"; // loading | ready | failed (offline fallback shows 
 let deferredInstall = null;
 let notesDay = "";        // open day inside Notes tab
 let notesPill = "learning";
-let qaTab = "Scenario questions"; // QA Class tab: Scenario | Commands | Theory
+let qaTab = "Scenario questions"; // QA Class tab: Scenario | Commands | Theory | Sets
 const notesTextCache = new Map(); // path -> text | null (null = not added yet)
 const highlightLines = new Map(); // hl id -> {text,path,day,pill,topicId,topicSlug}
 let pendingSearchTarget = null; // exact point/line/entry a search tap must land on
@@ -627,16 +627,27 @@ async function openNotesModal(path, title) {
 
 function qaTabSwitch() {
   // Same .switch tab UI as Practice | Learn | Notes, QA sections instead.
-  const tabs = [["Scenario questions", "🎭 Scenario"], ["Commands", "⌨️ Commands"], ["Theory", "📖 Theory"]];
+  const tabs = [["Scenario questions", "🎭 Scenario"], ["Commands", "⌨️ Commands"], ["Theory", "📖 Theory"], ["Sets", "📚 Sets"]];
   return `<div class="switch" role="tablist" aria-label="QA Class sections">
     ${tabs.map(([id, label]) => `<button class="${qaTab === id ? "active" : ""}" role="tab" aria-selected="${qaTab === id}" data-action="qa-tab" data-tab="${id}">${label}</button>`).join("")}
   </div>`;
+}
+function setsList(items) {
+  // Sets tab keeps sir's Set 1..15 order, one heading per set.
+  let lastSet = "", html = "";
+  for (const i of items) {
+    const m = String(i.name || "").match(/^Set (\d+)\b/);
+    const set = m ? `Set ${m[1]}` : "";
+    if (set && set !== lastSet) { lastSet = set; html += `<div class="set-heading">📚 ${set}</div>`; }
+    html += itemCard(i, { simple: true });
+  }
+  return html;
 }
 function renderQaInterviewTopic(topic){
   const s=topicStats(allItems(),topic.id);
   const items=allItems().filter(i=>i.topicId===topic.id);
   const groups=groupItemsByDay(items,notesSectionsForTopic(notesSections,topic.name));
-  const icons={"Scenario questions":"🎭","Commands":"⌨️","Theory":"📖"};
+  const icons={"Scenario questions":"🎭","Commands":"⌨️","Theory":"📖","Sets":"📚"};
   if (!icons[qaTab]) qaTab = "Scenario questions";
   const group = groups.find(g=>g.label===qaTab) || {label:qaTab,items:[],learnt:0};
   app.innerHTML=`<main class="wrap">
@@ -651,7 +662,7 @@ function renderQaInterviewTopic(topic){
     </div>
     ${qaTabSwitch()}
     <div style="margin-bottom:4px"><b>${icons[group.label]} ${esc(group.label)}</b><span class="muted small"> · ${group.items.length} point${group.items.length===1?"":"s"} · ${group.learnt} learnt</span></div>
-    ${group.items.length?group.items.map(i=>itemCard(i,{simple:true})).join(""):`<div class="card empty small">No questions yet in ${esc(group.label)}.</div>`}
+    ${group.items.length?(group.label==="Sets"?setsList(group.items):group.items.map(i=>itemCard(i,{simple:true})).join("")):`<div class="card empty small">No questions yet in ${esc(group.label)}.</div>`}
   </main>`;
   bindCommon();
 }
@@ -1222,7 +1233,7 @@ function handleAction(el) {
       topicMode = "learn"; filter = "all"; query = ""; searchOpen = false;
       openItems.add(target.itemId); // exact bubble expanded
       openDays.add(`${target.topicId}::${target.day}`); // its day/section open
-      if (["Scenario questions","Commands","Theory"].includes(target.day)) qaTab = target.day; // QA tab shows that section only
+      if (["Scenario questions","Commands","Theory","Sets"].includes(target.day)) qaTab = target.day; // QA tab shows that section only
     } else if (target.kind === "personal") {
       topicMode = "notes"; notesDay = ""; // My doubts / My self notes below days
     } else {

@@ -1,11 +1,11 @@
-export const APP_VERSION = "20261229-32";
+export const APP_VERSION = "20261229-34";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
 // inline SVG in app.js (no external files, works offline).
 export const PROPER_TOPIC_ICONS = {
   "linux": "brand:linux", "shell script": "brand:shell", "docker": "brand:docker",
-  "git": "brand:git", "jenkins": "brand:jenkins", "aws": "brand:aws",
+  "git": "brand:git", "jenkins": "brand:jenkins", "aws": "brand:aws", "aws assessment": "brand:aws",
   "kubernetes": "brand:kubernetes", "terraform": "brand:terraform", "github": "brand:github",
   "azure": "brand:azure", "python": "brand:python", "yaml": "brand:yaml", "helm": "brand:helm",
   "argo cd": "brand:argocd", "argocd": "brand:argocd", "argo": "brand:argocd",
@@ -35,7 +35,7 @@ export const TOPIC_ICONS = [
 
 export function suggestedIconForTopic(name){
   const n=String(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
-  const aliases={"shell scripting":"Shell Script","shell":"Shell Script","k8s":"Kubernetes","amazon web services":"AWS","cicd":"ci cd","github actions":"ci cd","argo":"Argo CD","argocd":"Argo CD","helm chart":"Helm","microsoft azure":"Azure"};
+  const aliases={"shell scripting":"Shell Script","shell":"Shell Script","k8s":"Kubernetes","amazon web services":"AWS","aws assessment":"aws","cicd":"ci cd","github actions":"ci cd","argo":"Argo CD","argocd":"Argo CD","helm chart":"Helm","microsoft azure":"Azure"};
   if(["qa interview","q a interview","qa class","q a class"].includes(n)) return "🎙️";
   const wanted=aliases[n]||n;
   return TOPIC_ICONS.find(x=>x.label.toLowerCase().replace(/[^a-z0-9]+/g," ")===wanted)?.icon||"";
@@ -241,6 +241,7 @@ export function sectionLabelForFile(fileName) {
   if (base === "scenario" || base === "scenarios") return "Scenario questions";
   if (base === "commands" || base === "command") return "Commands";
   if (base === "theory") return "Theory";
+  if (base === "sets" || base === "set") return "Sets";
   if (base === "notes-extra" || base === "extra-notes") return "Extra notes";
   return base.replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
@@ -286,7 +287,7 @@ export function parseNotesMarkdown(md, { topicFolder = "", classDay = "" } = {})
     ...pt,
     id: seededPointId(topicFolder, classDay, pt.name),
     classDay,
-    sourceMark: ["Q/A questions","Scenario questions","Commands","Theory"].includes(classDay) ? "qa" : "notes",
+    sourceMark: ["Q/A questions","Scenario questions","Commands","Theory","Sets"].includes(classDay) ? "qa" : "notes",
     seeded: true
   }));
 }
@@ -723,7 +724,7 @@ export function groupItemsByDay(items, notesDays = []) {
     const match = label.match(/^Day (\d+)$/);
     return match ? Number(match[1]) : null;
   };
-  const rank = label => label === "General / No day" ? 6 : label === "Extra notes" ? 5 : label === "Q/A questions" ? 4 : label === "Theory" ? 3 : label === "Commands" ? 2 : label === "Scenario questions" ? 1 : dayNumber(label) !== null ? 0 : 1;
+  const rank = label => label === "General / No day" ? 7 : label === "Extra notes" ? 6 : label === "Q/A questions" ? 5 : label === "Sets" ? 4 : label === "Theory" ? 3 : label === "Commands" ? 2 : label === "Scenario questions" ? 1 : dayNumber(label) !== null ? 0 : 1;
   return [...groups.entries()]
     .map(([label, groupItems]) => ({
       label,
@@ -745,7 +746,7 @@ export function groupItemsByDay(items, notesDays = []) {
 // Days/contents inside the folder already come from notes-data.json.
 const TOPIC_FOLDER_NAMES = {
   "linux": "Linux", "docker": "Docker", "aws": "AWS", "shell-script": "Shell Script",
-  "kubernetes": "Kubernetes", "terraform": "Terraform", "git": "Git", "github": "GitHub",
+  "aws-assessment": "AWS Assessment", "kubernetes": "Kubernetes", "terraform": "Terraform", "git": "Git", "github": "GitHub",
   "jenkins": "Jenkins", "qa-interview": "QA Class", "qa-class": "QA Class", "devops": "DevOps", "ci-cd": "CI/CD", "python": "Python",
   "azure": "Azure", "yaml": "YAML", "helm": "Helm", "argo-cd": "Argo CD", "argocd": "Argo CD",
   "argo": "Argo CD", "prometheus": "Prometheus", "grafana": "Grafana", "ansible": "Ansible", "monitoring": "Monitoring", "security": "Security",
@@ -765,7 +766,7 @@ export function prettyTopicName(folder) {
 export function defaultStatusForFolder(folder) {
   const slug = slugify(folder);
   if (COMPLETED_FOLDERS.has(slug)) return "completed";
-  if (slug === "aws" || slug === "qa-interview") return "in-progress";
+  if (slug === "aws" || slug === "aws-assessment" || slug === "qa-interview") return "in-progress";
   return "yet-to-start";
 }
 
@@ -775,7 +776,7 @@ export function defaultStatusForFolder(folder) {
 // return. Manual topics with no notes folder are hidden the same way
 // (data kept in backup). sections == null means notes not loaded yet.
 export function notesFolders(sections) {
-  const order = ["qa-interview", "linux", "shell-script", "docker", "git", "jenkins", "aws", "azure", "kubernetes", "terraform", "python", "yaml", "helm", "argo-cd", "argocd", "prometheus", "grafana", "github", "devops", "ci-cd"];
+  const order = ["qa-interview", "linux", "shell-script", "docker", "git", "jenkins", "aws", "aws-assessment", "azure", "kubernetes", "terraform", "python", "yaml", "helm", "argo-cd", "argocd", "prometheus", "grafana", "github", "devops", "ci-cd"];
   return [...new Set((sections || []).map(sec => slugify(sec.topicFolder)).filter(f => f && !isReservedNotesFolder(f)))]
     .sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)) || a.localeCompare(b));
 }

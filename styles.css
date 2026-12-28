@@ -189,3 +189,5 @@ a{color:var(--accent-dark)}
 .switch button{padding:11px 4px}
 /* v35 Sets collapsible bubbles, closed by default */
 .set-group{margin-bottom:10px}.set-head{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+.example-block{margin:7px 0}.code-block{overflow:auto;padding:12px 14px;border-radius:12px;background:rgba(127,127,127,.16);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;line-height:1.55;white-space:pre;text-align:left}.code-block code{background:none;padding:0}

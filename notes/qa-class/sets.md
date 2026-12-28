@@ -1,7 +1,7 @@
 # QA Class — 📚 Sets
 
 Topic: QA Class · Class day: Sets
-Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in every set), given for Q/A preparation. Questions and answers as given by sir, written in speakable form. ⏎ in a script example means next line.
+Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in every set), given for Q/A preparation. Questions and answers as given by sir, written in speakable form. Script examples are written as proper scripts, one line per line.
 
 ## 1. Set 1 · Git — Git vs GitHub
 - One-line: Git is the local version-control tool; GitHub hosts Git repos online with collaboration features.
@@ -43,7 +43,16 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: df / percent, WARNING above 80 else OK.
 - Interview Q: Write a script that checks root (/) disk usage and prints a WARNING if it's above 80%, otherwise OK.
 - Speak answer: I take the usage percent of root filesystem from df, remove the percent symbol, then compare with 80 using if condition. Above 80 I print WARNING, otherwise OK.
-- Example (class): #!/bin/bash ⏎ USAGE=$(df / | awk 'NR==2 {print $5}' | tr -d '%') ⏎ if [ "$USAGE" -gt 80 ]; then echo "WARNING: Disk usage is ${USAGE}%"; else echo "OK: Disk usage is ${USAGE}%"; fi
+- Example (class):
+  ```bash
+  #!/bin/bash
+  USAGE=$(df / | awk 'NR==2 {print $5}' | tr -d '%')
+  if [ "$USAGE" -gt 80 ]; then
+    echo "WARNING: Disk usage is ${USAGE}%"
+  else
+    echo "OK: Disk usage is ${USAGE}%"
+  fi
+  ```
 - Follow-up: How to run it daily? Add it in cron.
 - Must know: Yes · 📍 Sir preparation Set 1
 
@@ -88,7 +97,16 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: systemctl is-active check, start if not running.
 - Interview Q: Write a script that checks whether nginx is running. If it isn't, start it and print a message.
 - Speak answer: I check nginx with systemctl is-active in quiet mode. If active, I print running. If not, I print down message and start it with systemctl start.
-- Example (class): #!/bin/bash ⏎ if systemctl is-active --quiet nginx; then echo "nginx is running"; else echo "nginx is down, starting..."; sudo systemctl start nginx; fi
+- Example (class):
+  ```bash
+  #!/bin/bash
+  if systemctl is-active --quiet nginx; then
+    echo "nginx is running"
+  else
+    echo "nginx is down, starting..."
+    sudo systemctl start nginx
+  fi
+  ```
 - Follow-up: How to enable on boot also? systemctl enable nginx.
 - Must know: Yes · 📍 Sir preparation Set 2
 
@@ -133,7 +151,16 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: find folder argument, .log older than 7 days, delete.
 - Interview Q: Write a script that deletes .log files older than 7 days from a folder passed as an argument.
 - Speak answer: I take folder as first argument and first validate it is given and is a directory. Then find deletes .log files modified more than 7 days ago, printing each file before deleting.
-- Example (class): #!/bin/bash ⏎ DIR=$1 ⏎ if [ -z "$DIR" ] || [ ! -d "$DIR" ]; then echo "Usage: $0 <directory>"; exit 1; fi ⏎ find "$DIR" -name "*.log" -mtime +7 -print -delete
+- Example (class):
+  ```bash
+  #!/bin/bash
+  DIR=$1
+  if [ -z "$DIR" ] || [ ! -d "$DIR" ]; then
+    echo "Usage: $0 <directory>"
+    exit 1
+  fi
+  find "$DIR" -name "*.log" -mtime +7 -print -delete
+  ```
 - Follow-up: Test before deleting? Run find without -delete first.
 - Must know: Yes · 📍 Sir preparation Set 3
 
@@ -178,7 +205,16 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: tar -czf with today's date in file name.
 - Interview Q: Write a script that backs up a folder into a .tar.gz file with today's date in the file name.
 - Speak answer: I set source and destination folders, take today's date, create destination folder if needed, then tar -czf creates compressed backup with date in the name.
-- Example (class): #!/bin/bash ⏎ SRC=/home/user/app; DEST=/backup; DATE=$(date +%F) ⏎ mkdir -p "$DEST" ⏎ tar -czf "$DEST/app_backup_$DATE.tar.gz" "$SRC" ⏎ echo "Backup created: $DEST/app_backup_$DATE.tar.gz"
+- Example (class):
+  ```bash
+  #!/bin/bash
+  SRC=/home/user/app
+  DEST=/backup
+  DATE=$(date +%F)
+  mkdir -p "$DEST"
+  tar -czf "$DEST/app_backup_$DATE.tar.gz" "$SRC"
+  echo "Backup created: $DEST/app_backup_$DATE.tar.gz"
+  ```
 - Follow-up: Restore it? tar -xzf backup.tar.gz.
 - Must know: Yes · 📍 Sir preparation Set 4
 
@@ -223,7 +259,17 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: Test -f, touch if missing, print message.
 - Interview Q: Write a script that checks whether a file exists. If it doesn't, create it and print a message.
 - Speak answer: I test the file with -f condition. If it exists I print exists message. If not, I create it with touch and print created message.
-- Example (class): #!/bin/bash ⏎ FILE=/tmp/test.txt ⏎ if [ -f "$FILE" ]; then echo "$FILE exists"; else touch "$FILE"; echo "$FILE created"; fi
+- Example (class):
+  ```bash
+  #!/bin/bash
+  FILE=/tmp/test.txt
+  if [ -f "$FILE" ]; then
+    echo "$FILE exists"
+  else
+    touch "$FILE"
+    echo "$FILE created"
+  fi
+  ```
 - Follow-up: Check folder instead? Use -d test.
 - Must know: Yes · 📍 Sir preparation Set 5
 
@@ -268,7 +314,17 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: grep -c ERROR, alert if more than 10.
 - Interview Q: Write a script that counts the "ERROR" lines in a log file and prints an alert if there are more than 10.
 - Speak answer: I take log file as argument, count ERROR lines with grep -c, then if count is more than 10 I print alert, otherwise OK with the count.
-- Example (class): #!/bin/bash ⏎ LOG=$1; COUNT=$(grep -c "ERROR" "$LOG") ⏎ if [ "$COUNT" -gt 10 ]; then echo "ALERT: $COUNT errors found in $LOG"; else echo "OK: $COUNT errors"; fi
+- Example (class):
+  ```bash
+  #!/bin/bash
+  LOG=$1
+  COUNT=$(grep -c "ERROR" "$LOG")
+  if [ "$COUNT" -gt 10 ]; then
+    echo "ALERT: $COUNT errors found in $LOG"
+  else
+    echo "OK: $COUNT errors"
+  fi
+  ```
 - Follow-up: Ignore case? grep -ci "error" log file.
 - Must know: Yes · 📍 Sir preparation Set 6
 
@@ -313,7 +369,17 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: Read servers.txt line by line, ping each, print UP or DOWN.
 - Interview Q: Write a script that reads server names from servers.txt, pings each one, and prints UP or DOWN.
 - Speak answer: I read servers.txt line by line in a while loop. For each server I ping once quietly; if ping succeeds I print UP, otherwise DOWN.
-- Example (class): #!/bin/bash ⏎ while read SERVER; do if ping -c 1 "$SERVER" > /dev/null 2>&1; then echo "$SERVER is UP"; else echo "$SERVER is DOWN"; fi; done < servers.txt
+- Example (class):
+  ```bash
+  #!/bin/bash
+  while read SERVER; do
+    if ping -c 1 "$SERVER" > /dev/null 2>&1; then
+      echo "$SERVER is UP"
+    else
+      echo "$SERVER is DOWN"
+    fi
+  done < servers.txt
+  ```
 - Follow-up: Ping timeout? Add -W 2 to wait maximum 2 seconds.
 - Must know: Yes · 📍 Sir preparation Set 7
 
@@ -358,7 +424,18 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: Read usernames, check id, useradd if not exists.
 - Interview Q: Write a script that creates Linux users from a list of usernames in a file.
 - Speak answer: I read usernames line by line from the file. For each name I check with id command; if user exists I print already exists, otherwise I create with useradd -m.
-- Example (class): #!/bin/bash ⏎ while read USER; do if id "$USER" > /dev/null 2>&1; then echo "$USER already exists"; else sudo useradd -m "$USER"; echo "$USER created"; fi; done < users.txt
+- Example (class):
+  ```bash
+  #!/bin/bash
+  while read USER; do
+    if id "$USER" > /dev/null 2>&1; then
+      echo "$USER already exists"
+    else
+      sudo useradd -m "$USER"
+      echo "$USER created"
+    fi
+  done < users.txt
+  ```
 - Follow-up: Set password also? Use chpasswd after creation.
 - Must know: Yes · 📍 Sir preparation Set 8
 
@@ -403,7 +480,17 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: curl get http_code, OK for 200 else alert.
 - Interview Q: Write a script that checks a website's HTTP status with curl. Print OK for 200, otherwise print an alert.
 - Speak answer: I use curl silently to get only the HTTP status code of the website. If code is 200 I print OK, otherwise I print alert with the code received.
-- Example (class): #!/bin/bash ⏎ URL=https://google.com; STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$URL") ⏎ if [ "$STATUS" -eq 200 ]; then echo "OK: $URL returned $STATUS"; else echo "ALERT: $URL returned $STATUS"; fi
+- Example (class):
+  ```bash
+  #!/bin/bash
+  URL=https://google.com
+  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$URL")
+  if [ "$STATUS" -eq 200 ]; then
+    echo "OK: $URL returned $STATUS"
+  else
+    echo "ALERT: $URL returned $STATUS"
+  fi
+  ```
 - Follow-up: Check every minute? Schedule script in cron.
 - Must know: Yes · 📍 Sir preparation Set 9
 
@@ -448,7 +535,16 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: free + awk percent, WARNING above 80.
 - Interview Q: Write a script that calculates memory usage as a percentage and prints a WARNING if it's above 80%.
 - Speak answer: From free output I take used and total memory with awk and calculate percentage. If usage is above 80 I print WARNING, otherwise OK.
-- Example (class): #!/bin/bash ⏎ USAGE=$(free | awk '/Mem:/ {printf "%d", $3/$2*100}') ⏎ if [ "$USAGE" -gt 80 ]; then echo "WARNING: Memory usage is ${USAGE}%"; else echo "OK: Memory usage is ${USAGE}%"; fi
+- Example (class):
+  ```bash
+  #!/bin/bash
+  USAGE=$(free | awk '/Mem:/ {printf "%d", $3/$2*100}')
+  if [ "$USAGE" -gt 80 ]; then
+    echo "WARNING: Memory usage is ${USAGE}%"
+  else
+    echo "OK: Memory usage is ${USAGE}%"
+  fi
+  ```
 - Follow-up: See memory in GB? free -h.
 - Must know: Yes · 📍 Sir preparation Set 10
 
@@ -493,7 +589,19 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: Validate one argument, modulo 2 check.
 - Interview Q: Write a script that takes one number as an argument, validates it, and prints whether it's even or odd.
 - Speak answer: First I validate exactly one argument is given, otherwise print usage and exit. Then modulo 2: remainder 0 means even, otherwise odd.
-- Example (class): #!/bin/bash ⏎ if [ $# -ne 1 ]; then echo "Usage: $0 <number>"; exit 1; fi ⏎ if [ $(( $1 % 2 )) -eq 0 ]; then echo "$1 is even"; else echo "$1 is odd"; fi
+- Example (class):
+  ```bash
+  #!/bin/bash
+  if [ $# -ne 1 ]; then
+    echo "Usage: $0 <number>"
+    exit 1
+  fi
+  if [ $(( $1 % 2 )) -eq 0 ]; then
+    echo "$1 is even"
+  else
+    echo "$1 is odd"
+  fi
+  ```
 - Follow-up: What is $#? Number of arguments passed.
 - Must know: Yes · 📍 Sir preparation Set 11
 
@@ -538,7 +646,13 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: ps aux sort by memory, head 6 with header, save dated file.
 - Interview Q: Write a script that saves the top 5 memory-consuming processes into a file named with today's date.
 - Speak answer: I create file name with today's date, then ps aux sorted by memory descending, head -6 gives header plus top 5 processes, and I save output into that file.
-- Example (class): #!/bin/bash ⏎ FILE="top_mem_$(date +%F).txt" ⏎ ps aux --sort=-%mem | head -6 > "$FILE" ⏎ echo "Saved to $FILE"
+- Example (class):
+  ```bash
+  #!/bin/bash
+  FILE="top_mem_$(date +%F).txt"
+  ps aux --sort=-%mem | head -6 > "$FILE"
+  echo "Saved to $FILE"
+  ```
 - Follow-up: Top CPU instead? Sort with --sort=-%cpu.
 - Must know: Yes · 📍 Sir preparation Set 12
 
@@ -583,7 +697,14 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: For loop over *.txt, mv with parameter expansion.
 - Interview Q: Write a script that renames all .txt files in a folder to .bak.
 - Speak answer: I loop over all .txt files with for loop. For each file, mv renames it removing .txt extension using parameter expansion and adding .bak.
-- Example (class): #!/bin/bash ⏎ for FILE in *.txt; do mv "$FILE" "${FILE%.txt}.bak"; done ⏎ echo "Renamed all .txt files to .bak"
+- Example (class):
+  ```bash
+  #!/bin/bash
+  for FILE in *.txt; do
+    mv "$FILE" "${FILE%.txt}.bak"
+  done
+  echo "Renamed all .txt files to .bak"
+  ```
 - Follow-up: No .txt files case? Enable nullglob so loop does not run on pattern.
 - Must know: Yes · 📍 Sir preparation Set 13
 
@@ -628,7 +749,16 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: ss -tuln grep port, print listening or not.
 - Interview Q: Write a script that checks whether port 8080 is listening and prints the result.
 - Speak answer: I list listening ports with ss -tuln and grep for port 8080 quietly. If found I print listening, otherwise not listening.
-- Example (class): #!/bin/bash ⏎ PORT=8080 ⏎ if ss -tuln | grep -q ":$PORT "; then echo "Port $PORT is listening"; else echo "Port $PORT is NOT listening"; fi
+- Example (class):
+  ```bash
+  #!/bin/bash
+  PORT=8080
+  if ss -tuln | grep -q ":$PORT "; then
+    echo "Port $PORT is listening"
+  else
+    echo "Port $PORT is NOT listening"
+  fi
+  ```
 - Follow-up: Which process uses port? ss -tulnp | grep 8080.
 - Must know: Yes · 📍 Sir preparation Set 14
 
@@ -673,7 +803,17 @@ Source: Sir's preparation question sets 1–15 (Git, Linux, Shell scenario in ev
 - One-line: case statement on argument runs systemctl action.
 - Interview Q: Write a script that uses a case statement to take start, stop or status as an argument and run it on a service.
 - Speak answer: I use case on first argument: start runs systemctl start, stop runs stop, status shows status, and any other input prints usage message.
-- Example (class): #!/bin/bash ⏎ SERVICE=nginx ⏎ case "$1" in start) sudo systemctl start "$SERVICE" ;; stop) sudo systemctl stop "$SERVICE" ;; status) systemctl status "$SERVICE" ;; *) echo "Usage: $0 {start|stop|status}" ;; esac
+- Example (class):
+  ```bash
+  #!/bin/bash
+  SERVICE=nginx
+  case "$1" in
+    start)  sudo systemctl start "$SERVICE" ;;
+    stop)   sudo systemctl stop "$SERVICE" ;;
+    status) systemctl status "$SERVICE" ;;
+    *)      echo "Usage: $0 {start|stop|status}" ;;
+  esac
+  ```
 - Follow-up: Add restart option? Add restart case with systemctl restart.
 - Must know: Yes · 📍 Sir preparation Set 15
 

@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261229-40";
+export const APP_VERSION = "20261229-41";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -262,18 +262,35 @@ const FIELD_MAP = [
   [/^follow-up$/i, "followUp"]
 ];
 
+// v41: a script is a script — keep its lines. Old notes used ⏎ for
+// "next line"; expand it, and support a fenced code block under a
+// bullet (Example/Answer) so scripts stay multiline end to end.
+export function expandCodeMarkers(text) {
+  return String(text || "").replace(/\s*⏎\s*/g, "\n").trim();
+}
+export function isCodeBlockText(text) {
+  const t = expandCodeMarkers(text);
+  return t.includes("\n") || t.startsWith("#!/");
+}
 export function parseNotesMarkdown(md, { topicFolder = "", classDay = "" } = {}) {
   const points = [];
   let current = null;
+  let lastField = null, inFence = false;
   for (const rawLine of String(md).split(/\r?\n/)) {
+    if (inFence) {
+      if (/^\s*```/.test(rawLine)) { inFence = false; continue; }
+      if (current && lastField) current[lastField] = (current[lastField] ? current[lastField] + "\n" : "") + rawLine.replace(/^ {2}/, "");
+      continue;
+    }
+    if (/^\s*```/.test(rawLine) && current && lastField) { inFence = true; continue; }
     const heading = rawLine.match(/^##\s+(\d+)\.\s+(.+?)\s*$/);
-    if (heading) {
+    if (heading) { lastField = null;
       current = { name: heading[2].trim(), meaning: "", question: "", answer: "", usedFor: "",
         variations: "", example: "", followUp: "", source: "", mustKnow: false, askedCount: 0 };
       points.push(current);
       continue;
     }
-    if (/^##\s+/.test(rawLine)) { current = null; continue; } // e.g. Edit old item section
+    if (/^##\s+/.test(rawLine)) { current = null; lastField = null; continue; } // e.g. Edit old item section
     if (!current) continue;
     const bullet = rawLine.match(/^\s*-\s+([^:]{1,40}):\s*(.*)$/);
     if (!bullet) continue;
@@ -286,7 +303,8 @@ export function parseNotesMarkdown(md, { topicFolder = "", classDay = "" } = {})
       if (src) current.source = src.trim();
       continue;
     }
-    for (const [re, key] of FIELD_MAP) if (re.test(label)) { current[key] = value; break; }
+    lastField = null;
+    for (const [re, key] of FIELD_MAP) if (re.test(label)) { current[key] = expandCodeMarkers(value); lastField = key; break; }
   }
   return points.filter(pt => pt.name).map(pt => ({
     ...pt,

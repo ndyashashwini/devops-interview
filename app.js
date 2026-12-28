@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic } from "./logic.js?v=20261229-40";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText } from "./logic.js?v=20261229-41";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -439,6 +439,21 @@ function bindIconPicker(root, nameInput = null) {
 }
 
 function isQaInterview(topic){if(!topic)return false;const items=allItems().filter(i=>i.topicId===topic.id);const secs=notesSectionsForTopic(notesSections,topic.name);return isQaInterviewTopic(topic,[...items,...secs]);}
+
+// v41: script/code renders as a proper multiline code block, each
+// line on its own line — never mixed into one statement line.
+function exampleHtml(item) {
+  if (!item.example) return "";
+  const text = expandCodeMarkers(item.example);
+  if (isCodeBlockText(text)) return `<div class="example-block"><b>Example:</b><pre class="code-block"><code>${esc(text)}</code></pre></div>`;
+  return `<p><b>Example:</b> <code>${esc(text)}</code></p>`;
+}
+function answerHtml(item) {
+  if (!item.answer) return "";
+  const text = expandCodeMarkers(item.answer);
+  if (isCodeBlockText(text)) return `<div class="example-block"><b>Answer:</b><pre class="code-block"><code>${esc(text)}</code></pre></div>`;
+  return `<p><b>Answer:</b> ${esc(text).replace(/\n/g, "<br>")}</p>`;
+}
 function itemCard(item, { showTopic = false, simple = false } = {}) {
   const done = simple || topicMode === "learn" ? item.learnt : item.practisedToday;
   const open = openItems.has(item.id);
@@ -457,10 +472,10 @@ function itemCard(item, { showTopic = false, simple = false } = {}) {
     <div class="item-sub">${showTopic && topic ? `${topicIcon(topic,"brand-icon sm")} ${esc(topic.name)} · ` : ""}${item.classDay ? `📅 ${esc(item.classDay)} · ` : ""}${esc(item.meaning || item.question || "")}</div>
     ${open ? `<div class="details">
       ${item.question ? `<p><b>🎯 Interview Q:</b> ${esc(item.question)}</p>` : ""}
-      ${item.answer ? `<p><b>Answer:</b> ${esc(item.answer)}</p>` : ""}
+      ${answerHtml(item)}
       ${item.usedFor ? `<p><b>Used for:</b> ${esc(item.usedFor)}</p>` : ""}
       ${item.variations ? `<p><b>Variations:</b> ${esc(item.variations)}</p>` : ""}
-      ${item.example ? `<p><b>Example:</b> <code>${esc(item.example)}</code></p>` : ""}
+      ${exampleHtml(item)}
       ${item.followUp ? `<p><b>Follow-up:</b> ${esc(item.followUp)}</p>` : ""}
       <p class="muted small">${sourceLabel(item.sourceMark)}${item.source ? " · 📍 " + esc(item.source) : ""}</p>
       ${simple ? "" : `<div class="row" style="margin-top:11px">
@@ -513,8 +528,8 @@ function sessionCard() {
     <p class="muted">🗣️ First speak your answer out loud, like in interview. Answer is hidden.</p>
     ${session.revealed ? `<div class="answer-box">
       <p><b>${esc(item.name)}</b> — ${esc(item.meaning)}</p>
-      ${item.answer ? `<p><b>Answer:</b> ${esc(item.answer)}</p>` : ""}
-      ${item.example ? `<p><b>Example:</b> <code>${esc(item.example)}</code></p>` : ""}
+      ${answerHtml(item)}
+      ${exampleHtml(item)}
       ${item.variations ? `<p><b>Variations:</b> ${esc(item.variations)}</p>` : ""}
       ${item.followUp ? `<p><b>Follow-up:</b> ${esc(item.followUp)}</p>` : ""}
       ${item.source ? `<p class="muted small">📍 ${esc(item.source)}</p>` : ""}

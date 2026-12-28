@@ -1,16 +1,3 @@
-# 🧪 AWS Assignment 1 — Simple Revision
-
-## Question
-1. Create one VPC with 2 public and 2 private subnets.
-2. Launch 2 EC2 instances in different AZs.
-3. Install Apache on both instances.
-4. Create an Application Load Balancer.
-5. Configure target groups and health checks.
-6. Access the application using ALB DNS.
-7. Stop one EC2 and verify traffic distribution.
-
-![Assignment 1 architecture](assignment1-00-architecture.png)
-
 ## What I did — simple
 1. **VPC** Assignment-VPC-vpc 10.0.0.0/16 · 2 AZs · each AZ 1 public + 1 private subnet
 2. **2 EC2** Server-1 AZ 2a, Server-2 AZ 2b · Amazon Linux 2023 · t3.micro
@@ -23,13 +10,13 @@
 “Sir, I created a VPC with public and private subnets in two AZs, launched two EC2 web servers one in each AZ, installed Apache with different pages, created target group with health checks and an Application Load Balancer in public subnets. Refreshing ALB DNS switches Instance 1 and 2. Stopping one server, traffic went only to the healthy server, application stayed available. That is high availability.”
 
 ## Proof
-![Both EC2 Running](assignment1-03-ec2.png)
+![Both EC2 Running](screenshots/assignment1-03-ec2.png)
 
-![Target group Healthy](assignment1-04-target-healthy.png)
+![Target group Healthy](screenshots/assignment1-04-target-healthy.png)
 
-![Browser Instance 2](assignment1-05-browser-instance2.png)
+![Browser Instance 2](screenshots/assignment1-05-browser-instance2.png)
 
-![One stopped HA test](assignment1-06-target-stopped.png)
+![One stopped HA test](screenshots/assignment1-06-target-stopped.png)
 
 ## Commands
 ```bash

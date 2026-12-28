@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText } from "./logic.js?v=20261229-41";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-42";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -17,7 +17,11 @@ let openItems = new Set();
 let openDays = new Set();
 let openSets = new Set(); // QA Class Sets: Set 1..15 closed by default
 let openQaTopics = new Set(); // v39 topic dropdowns closed default, key tab|topic
-let openQaBelow = new Set(); // v39 Sets/Assessments dropdowns: git-sets | aws-assessment
+let openQaBelow = new Set(); // Sets tab dropdowns: git-sets | assessment-guide
+let assessments = []; // v42 AWS Practical Assessment manifest from build
+let openAssessments = new Set(); // assessment ids open in Sets tab
+let assessmentTab = {}; // assessment id -> summary | screenshots | detailed
+let questionFolded = new Set(); // assessment ids with question folded
 let session = null;
 let notesSections = [];
 let notesState = "loading"; // loading | ready | failed (offline fallback shows saved topics)
@@ -398,7 +402,7 @@ async function loadNotesText(path) {
   if (notesTextCache.has(path)) return;
   notesTextCache.set(path, undefined); // fetch running
   notesTextCache.set(path, await fetchNotesText(path));
-  if (topicMode === "notes" || view.name === "search") render(true);
+  if (topicMode === "notes" || view.name === "search" || qaTab === "Sets") render(true);
 }
 function filterChips() {
   const chips = [
@@ -603,7 +607,7 @@ function paintHighlightRanges(inner, ranges) {
 
 function renderMarkdown(md, hlCtx = null) {
   const inline = text => esc(text)
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, src) => `<img class="notes-img" src="${esc(markdownImageSrc(src.replace(/&amp;/g, "&"), hlCtx?.path || ""))}" alt="${alt}" loading="lazy">`)
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, src) => `<img class="notes-img zoomable" data-action="zoom-image" data-caption="${alt}" src="${esc(markdownImageSrc(src.replace(/&amp;/g, "&"), hlCtx?.path || ""))}" alt="${alt}" loading="lazy" title="Tap to see big">`)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
   const out = [];
@@ -624,7 +628,7 @@ function renderMarkdown(md, hlCtx = null) {
   for (const raw of String(md).split(/\r?\n/)) {
     const line = raw.trimEnd();
     if (line.trim().startsWith("```")) {
-      if (inCode) { out.push(`<pre><code>${esc(codeLines.join("\n"))}</code></pre>`); codeLines = []; inCode = false; }
+      if (inCode) { out.push(`<div class="code-wrap"><button class="btn code-copy" data-action="copy-code">Copy</button><pre><code>${esc(codeLines.join("\n"))}</code></pre></div>`); codeLines = []; inCode = false; }
       else { closeList(); inCode = true; }
       continue;
     }
@@ -637,7 +641,7 @@ function renderMarkdown(md, hlCtx = null) {
     if (line.trim()) out.push(hl("p", line.trim(), inline(line.trim())));
   }
   closeList();
-  if (inCode) out.push(`<pre><code>${esc(codeLines.join("\n"))}</code></pre>`);
+  if (inCode) out.push(`<div class="code-wrap"><button class="btn code-copy" data-action="copy-code">Copy</button><pre><code>${esc(codeLines.join("\n"))}</code></pre></div>`);
   return out.join("");
 }
 
@@ -708,24 +712,71 @@ function qaTopicDropdowns(tab, items) {
     </section>`;
   }).join("");
 }
+function assessmentMarkdown(path) {
+  if (!notesTextCache.has(path)) { loadNotesText(path); return `<div class="card empty small">Loading…</div>`; }
+  const text = notesTextCache.get(path);
+  if (text === undefined) return `<div class="card empty small">Loading…</div>`;
+  if (text === null) return `<div class="card empty small">Not added yet.</div>`;
+  return `<div class="card notes-body">${renderMarkdown(text, { path })}</div>`;
+}
+function assessmentBubble(a) {
+  const open = openAssessments.has(a.id);
+  const tab = assessmentTab[a.id] || "summary";
+  const shortTitle = a.title.replace(/^AWS Practical Assignment \d+\s*[—-]\s*/i, "");
+  let body = "";
+  if (open) {
+    const folded = questionFolded.has(a.id);
+    const qText = notesTextCache.get(a.questionPath);
+    if (!notesTextCache.has(a.questionPath)) loadNotesText(a.questionPath);
+    const qBody = folded ? "" : (typeof qText === "string"
+      ? `<div class="notes-body">${renderMarkdown(qText.replace(/^#.*$/m, ""), { path: a.questionPath })}</div>`
+      : `<div class="muted small">Loading question…</div>`);
+    let tabBody = "";
+    if (tab === "screenshots") {
+      tabBody = a.screenshots.length ? a.screenshots.map(sh => `<figure class="shot-fig">
+          <img class="notes-img zoomable" data-action="zoom-image" data-caption="${esc(sh.caption)}" src="${esc(sh.path)}" alt="${esc(sh.caption)}" loading="lazy" title="Tap to see big">
+          <figcaption class="muted small">${esc(sh.caption)}</figcaption></figure>`).join("")
+        : `<div class="card empty small">No screenshots yet.</div>`;
+    } else {
+      tabBody = assessmentMarkdown(tab === "detailed" ? a.detailedPath : a.summaryPath);
+    }
+    body = `<div class="day-items">
+      <section class="card assess-question">
+        <div class="day-head tap-bubble" data-action="toggle-question" data-id="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${!folded}">
+          <span><b>Question</b></span><span class="bubble-arrow" aria-hidden="true">${folded ? "›" : "⌄"}</span>
+        </div>${qBody}
+      </section>
+      <div class="switch assess-tabs" role="tablist" aria-label="Assessment tabs">
+        ${ASSESSMENT_TABS.map(t => `<button class="${tab === t.id ? "active" : ""}" role="tab" aria-selected="${tab === t.id}" data-action="assessment-tab" data-id="${esc(a.id)}" data-tab="${t.id}">${t.label}</button>`).join("")}
+      </div>
+      ${tabBody}
+    </div>`;
+  }
+  return `<section class="day-group set-group">
+    <div class="day-head tap-bubble set-head" data-action="toggle-assessment" data-id="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} Assessment ${a.number}">
+      <span class="day-toggle"><span>🧪 <b>Assessment ${a.number}</b> — ${esc(shortTitle)}<span class="muted small"> · ✓ Done · ${a.screenshots.length} screenshots</span></span></span>
+      <span class="day-head-right"><span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
+    </div>${body}
+  </section>`;
+}
 function qaBelowSection(setsItems) {
-  // v40 Sets tab only: Git dropdown holds
-  // Set 1..15 collapsible; AWS Assessment dropdown holds its 23 points
-  // (same points/ticks as AWS Assessment topic card, kept as is).
-  const awsTopic = shownTopics().find(t => /aws[- ]assessment/i.test(t.name) || /aws-assessment/i.test(t.id));
-  const awsItems = awsTopic ? allItems().filter(i => i.topicId === awsTopic.id) : [];
-  const gitOpen = openQaBelow.has("git-sets"), awsOpen = openQaBelow.has("aws-assessment");
+  // v42 Sets tab: Git Sets dropdown, then AWS Practical Assessment
+  // one bubble per assessment, Assessment Guide bubble at bottom.
+  const guideItems = allItems().filter(i => i.classDay === "Assignment" && /^seed:aws-assessment\//.test(i.id));
+  const gitOpen = openQaBelow.has("git-sets"), guideOpen = openQaBelow.has("assessment-guide");
   const setsLearnt = setsItems.filter(i => i.learnt).length;
-  const awsLearnt = awsItems.filter(i => i.learnt).length;
+  const guideLearnt = guideItems.filter(i => i.learnt).length;
   const head = (key, open, label, meta) => `<div class="day-head tap-bubble" data-action="toggle-qa-below" data-key="${key}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(label)}">
         <span class="day-toggle"><span><b>${esc(label)}</b><span class="muted small"> · ${meta}</span></span></span>
         <span class="day-head-right"><span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
       </div>`;
-  return `<div style="margin:4px 0"><b>📚 Sets / Assessments</b></div>
+  return `<div style="margin:4px 0"><b>📚 Sets</b></div>
     <section class="day-group qa-below-group">${head("git-sets", gitOpen, "Git — Sets", `Set 1–15 · ${setsItems.length} questions · ${setsLearnt} learnt`)}
       ${gitOpen ? `<div class="day-items">${setsList(setsItems)}</div>` : ""}</section>
-    <section class="day-group qa-below-group">${head("aws-assessment", awsOpen, "AWS Assessment", `Assignment 1–9 · ${awsItems.length} points · ${awsLearnt} learnt`)}
-      ${awsOpen ? `<div class="day-items">${awsItems.length ? awsItems.map(i => itemCard(i, { simple: true })).join("") : `<div class="card empty small">No AWS Assessment points yet.</div>`}</div>` : ""}</section>`;
+    <div style="margin:14px 0 4px"><b>🧪 AWS Practical Assessment</b></div>
+    ${assessments.length ? assessments.map(assessmentBubble).join("") : `<div class="card empty small">No practical assessments yet.</div>`}
+    <section class="day-group qa-below-group">${head("assessment-guide", guideOpen, "Assessment Guide", `${guideItems.length} points · ${guideLearnt} learnt`)}
+      ${guideOpen ? `<div class="day-items">${guideItems.length ? guideItems.map(i => itemCard(i, { simple: true })).join("") : `<div class="card empty small">No guide points yet.</div>`}</div>` : ""}</section>`;
 }
 function renderQaInterviewTopic(topic){
   const s=topicStats(allItems(),topic.id);
@@ -1089,6 +1140,7 @@ async function ensureSearchIndex() {
     paths.add(sec.path);
     for (const pill of ["notes", "revision"]) for (const x of notesVariantPaths(sec.path, pill)) paths.add(x);
   }
+  for (const a of assessments) { paths.add(a.questionPath); paths.add(a.summaryPath); paths.add(a.detailedPath); }
   await Promise.all([...paths].map(async path => {
     if (!notesTextCache.has(path)) { notesTextCache.set(path, undefined); notesTextCache.set(path, await fetchNotesText(path)); }
     while (notesTextCache.has(path) && notesTextCache.get(path) === undefined) await new Promise(r => setTimeout(r, 200));
@@ -1120,6 +1172,20 @@ function searchEntries() {
         if (clean.length < 4) continue;
         entries.push({ type: "notes", icon: pill === "notes" ? "📚" : pill === "revision" ? "🎨" : "📝", title: clean.slice(0, 80), text: clean,
           subtitle: `${topic.name} · ${sec.label} · ${pill}`, topicId: topic.id, day: sec.label, pill, line: clean, path });
+      }
+    }
+  }
+  const qaTopic = shownTopics().find(t => /qa class/i.test(t.name));
+  for (const a of assessments) {
+    for (const [tab, path] of [["summary", a.summaryPath], ["detailed", a.detailedPath], ["summary", a.questionPath]]) {
+      const text = notesTextCache.get(path);
+      if (typeof text !== "string") continue;
+      for (const line of text.split(/\r?\n/)) {
+        const clean = line.replace(/^#+\s*/, "").replace(/^[-*]\s*/, "").trim();
+        if (clean.length < 4) continue;
+        entries.push({ type: "assessment", icon: "🧪", title: clean.slice(0, 80), text: clean,
+          subtitle: `AWS Practical Assessment ${a.number} · ${tab}`, topicId: qaTopic?.id || "",
+          assessmentId: a.id, assessmentTab: tab, line: clean, path });
       }
     }
   }
@@ -1206,6 +1272,17 @@ function handleAction(el) {
   else if (action === "qa-tab") { qaTab = el.dataset.tab; render(); }
   else if (action === "toggle-qa-topic") { const k = el.dataset.key; openQaTopics.has(k) ? openQaTopics.delete(k) : openQaTopics.add(k); render(true); }
   else if (action === "toggle-qa-below") { const k = el.dataset.key; openQaBelow.has(k) ? openQaBelow.delete(k) : openQaBelow.add(k); render(true); }
+  else if (action === "toggle-assessment") { openAssessments.has(id) ? openAssessments.delete(id) : openAssessments.add(id); render(true); }
+  else if (action === "assessment-tab") { assessmentTab[id] = el.dataset.tab; render(true); }
+  else if (action === "toggle-question") { questionFolded.has(id) ? questionFolded.delete(id) : questionFolded.add(id); render(true); }
+  else if (action === "zoom-image") {
+    openModal(`<div class="row between"><h2>${esc(el.dataset.caption || "Screenshot")}</h2><button class="btn" data-action="close-modal">Close</button></div>
+      <img class="zoom-img" src="${esc(el.getAttribute("src"))}" alt="${esc(el.dataset.caption || "")}">`);
+  }
+  else if (action === "copy-code") {
+    const code = el.parentElement?.querySelector("code")?.textContent || "";
+    navigator.clipboard?.writeText(code).then(() => toast("Commands copied ✓")).catch(() => toast("Copy failed, select manually"));
+  }
   else if (action === "toggle-set") { const set = el.dataset.set; openSets.has(set) ? openSets.delete(set) : openSets.add(set); render(true); } // scroll preserve
   else if (action === "filter") { filter = el.dataset.filter; render(true); }
   else if (action === "toggle-search") { searchOpen = !searchOpen; if (!searchOpen) query = ""; render(true); if (searchOpen) document.querySelector("#search")?.focus(); }
@@ -1315,6 +1392,11 @@ function handleAction(el) {
   else if (action === "open-search") navigate({ name: "search" });
   else if (action === "search-open") {
     const r = (window.__searchResults || [])[Number(el.dataset.n)]; if (!r) return;
+    if (r.type === "assessment") {
+      qaTab = "Sets"; openAssessments.add(r.assessmentId);
+      assessmentTab[r.assessmentId] = r.assessmentTab || "summary";
+      navigate({ name: "topic", topicId: r.topicId }); return;
+    }
     const target = searchTargetFor(r);
     pendingSearchTarget = target; pendingSearchTries = 0;
     if (target.kind === "point") {
@@ -1323,7 +1405,7 @@ function handleAction(el) {
       openDays.add(`${target.topicId}::${target.day}`); // its day/section open
       if (["Scenario questions","Commands","Theory"].includes(target.day)) { qaTab = target.day; const hit = findItem(target.itemId); if (hit) openQaTopics.add(`${target.day}|${qaTopicOf(hit)}`); } // tab + its topic dropdown open
       if (target.day === "Sets") { qaTab = "Sets"; openQaBelow.add("git-sets"); const hit = findItem(target.itemId); const set = hit && setLabelOf(hit); if (set) openSets.add(set); } // Git Sets + its Set bubble open
-      if (/aws[- ]assessment/i.test(topicById(target.topicId)?.name || "")) { /* AWS Assessment topic page itself */ }
+      if (target.day === "Assignment") { qaTab = "Sets"; openQaBelow.add("assessment-guide"); } // guide point bubble open
     } else if (target.kind === "personal") {
       topicMode = "notes"; notesDay = ""; // My doubts / My self notes below days
     } else {
@@ -1458,6 +1540,7 @@ fetch("./notes-data.json", { cache: "no-cache" })
   .then(json => {
     if (json && Array.isArray(json.sections)) {
       notesSections = json.sections;
+      assessments = Array.isArray(json.assessments) ? json.assessments : [];
       notesState = "ready";
       if (syncAutoTopics(data, notesSections).changed) save();
     } else notesState = "failed";

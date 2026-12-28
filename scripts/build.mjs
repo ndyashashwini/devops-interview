@@ -1,5 +1,5 @@
 import { cp, mkdir, rm, readdir, readFile, writeFile } from "node:fs/promises";
-import { parseNotesMarkdown, sectionLabelForFile, isReservedNotesFolder, planLearningSections } from "../logic.js";
+import { parseNotesMarkdown, sectionLabelForFile, isReservedNotesFolder, planLearningSections, assessmentNumber, screenshotCaption } from "../logic.js";
 
 // v24: learning-points notes live in notes/learning/<topic>/*.md.
 // Old notes/<topic>/*.md still scanned as fallback during migration;
@@ -34,7 +34,40 @@ for (const { topicFolder, file, path } of planLearningSections(entries)) {
   sections.push({ topicFolder, label, path, points });
   console.log(`${path}: ${points.length} points (${label})`);
 }
-const notesData = JSON.stringify({ generatedAt: new Date().toISOString(), sections });
+// v42: AWS Practical Assessment manifest + guide points.
+// Guide points keep old seed IDs (aws-assessment/assignment) so
+// her Learnt/Practised marks stay matched; they now live under
+// QA Class, no separate AWS Assessment topic.
+const assessments = [];
+const assessBase = "notes/qa-class/aws-practical-assessment";
+try {
+  const folders = (await readdir(assessBase, { withFileTypes: true }))
+    .filter(d => d.isDirectory() && assessmentNumber(d.name) !== null)
+    .map(d => d.name).sort((a, b) => assessmentNumber(a) - assessmentNumber(b));
+  for (const folder of folders) {
+    const dir = `${assessBase}/${folder}`;
+    let title = `Assessment ${assessmentNumber(folder)}`;
+    try {
+      const q = await readFile(`${dir}/question.md`, "utf8");
+      const h = q.match(/^#\s+(.+)$/m); if (h) title = h[1].trim();
+    } catch {}
+    let screenshots = [];
+    try {
+      screenshots = (await readdir(`${dir}/screenshots`)).filter(f => /\.png$/i.test(f)).sort()
+        .map(file => ({ file, path: `${dir}/screenshots/${file}`, caption: screenshotCaption(file) }));
+    } catch {}
+    assessments.push({ id: folder, number: assessmentNumber(folder), title,
+      questionPath: `${dir}/question.md`, summaryPath: `${dir}/summary.md`,
+      detailedPath: `${dir}/detailed.md`, screenshots });
+    console.log(`${dir}: ${screenshots.length} screenshots`);
+  }
+  const guideMd = await readFile(`${assessBase}/assessment-guide/points.md`, "utf8");
+  const guidePoints = parseNotesMarkdown(guideMd, { topicFolder: "aws-assessment", classDay: "Assignment" });
+  sections.push({ topicFolder: "qa-class", label: "Assessment Guide",
+    path: `${assessBase}/assessment-guide/points.md`, points: guidePoints });
+  console.log(`assessment guide: ${guidePoints.length} points`);
+} catch (e) { console.log("No AWS Practical Assessment folder yet", e.message); }
+const notesData = JSON.stringify({ generatedAt: new Date().toISOString(), sections, assessments });
 
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist/icons", { recursive: true });

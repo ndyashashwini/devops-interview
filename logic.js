@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261229-41";
+export const APP_VERSION = "20261229-42";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -950,3 +950,22 @@ export function groupQaByTopic(items) {
   for (const i of items || []) { const t = qaTopicOf(i); if (!by.has(t)) by.set(t, []); by.get(t).push(i); }
   return QA_TOPIC_ORDER.filter(t => by.has(t)).map(t => ({ topic: t, items: by.get(t), learnt: by.get(t).filter(i=>i.learnt).length }));
 }
+
+// v42: AWS Practical Assessment inside QA Class -> Sets.
+// One bubble per assessment; question on top outside tabs;
+// tabs Summary | Screenshots | Detailed. Data lives in
+// notes/qa-class/aws-practical-assessment/assessmentN/.
+export function assessmentNumber(folder) {
+  const m = String(folder || "").match(/^assessment[-_ ]?(\d+)$/i);
+  return m ? Number(m[1]) : null;
+}
+export function screenshotCaption(file) {
+  return String(file || "").replace(/\.png$/i, "")
+    .replace(/^assignment\d+-\d+-/, "").replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+export const ASSESSMENT_TABS = [
+  { id: "summary", label: "Summary" },
+  { id: "screenshots", label: "Screenshots" },
+  { id: "detailed", label: "Detailed" }
+];

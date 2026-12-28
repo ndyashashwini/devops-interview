@@ -1,19 +1,6 @@
-# AWS Practical Assignment 1 — VPC + EC2 + Load Balancer
-
-## Question
-1. Create one VPC with 2 public and 2 private subnets.
-2. Launch 2 EC2 instances in different AZs.
-3. Install Apache on both instances.
-4. Create an Application Load Balancer.
-5. Configure target groups and health checks.
-6. Access the application using ALB DNS.
-7. Stop one EC2 and verify traffic distribution.
-
-**Region:** Asia Pacific (Sydney) `ap-southeast-2` · **AZs:** `ap-southeast-2a`, `ap-southeast-2b`
-
 ## Architecture
 
-![Assignment 1 architecture](assignment1-00-architecture.png)
+![Assignment 1 architecture](screenshots/assignment1-00-architecture.png)
 
 1. User request comes through Internet Gateway.
 2. ALB listener HTTP:80 receives it.
@@ -43,15 +30,15 @@ Traffic flow: User → ALB DNS → Listener HTTP:80 → Target Group → Healthy
 
 I created Assignment-VPC-vpc with CIDR 10.0.0.0/16 in Sydney across two AZs. Each AZ has one public and one private subnet. Public subnets have a route to the Internet Gateway through the public route table. Private subnets have private route tables and no direct internet route. ALB and web servers are in public subnets because this is a public website practical; private subnets are for internal resources like a database in a real project.
 
-![VPC details and resource map](assignment1-01-vpc.png)
+![VPC details and resource map](screenshots/assignment1-01-vpc.png)
 
-![Subnets list](assignment1-02-subnets.png)
+![Subnets list](screenshots/assignment1-02-subnets.png)
 
 ## Step 2 — Launch two EC2 instances
 
 Server-1 in ap-southeast-2a and Server-2 in ap-southeast-2b, Amazon Linux 2023, t3.micro, same key pair, public subnets, public IP for SSH. Status checks 3/3 passed for both.
 
-![Both EC2 Running](assignment1-03-ec2.png)
+![Both EC2 Running](screenshots/assignment1-03-ec2.png)
 
 ## Step 3 — SSH from Mac Terminal
 
@@ -91,9 +78,9 @@ echo "<h1>Hello from EC2 Instance 2</h1>" | sudo tee /var/www/html/index.html
 curl http://localhost
 ```
 
-![Terminal Apache Server 1](assignment1-10-terminal-server1.png)
+![Terminal Apache Server 1](screenshots/assignment1-10-terminal-server1.png)
 
-![Terminal Apache Server 2](assignment1-11-terminal-server2.png)
+![Terminal Apache Server 2](screenshots/assignment1-11-terminal-server2.png)
 
 ## Step 5 — Security groups
 
@@ -103,21 +90,21 @@ curl http://localhost
 
 EC2 HTTP source is the ALB security group — security group referencing. Safer than 0.0.0.0/0 on servers, users cannot bypass the ALB.
 
-![ALB security group](assignment1-09-alb-sg.png)
+![ALB security group](screenshots/assignment1-09-alb-sg.png)
 
-![EC2 security group](assignment1-08-ec2-sg.png)
+![EC2 security group](screenshots/assignment1-08-ec2-sg.png)
 
 ## Step 6 — Target group and health checks
 
 assignment-tg: Instances, HTTP 80, health check HTTP path `/`, traffic port, success 200. Registered both EC2 on port 80 with Include as pending below. First Initial, after 1–2 minutes both Healthy.
 
-![Target group both Healthy](assignment1-04-target-healthy.png)
+![Target group both Healthy](screenshots/assignment1-04-target-healthy.png)
 
 ## Step 7 — Application Load Balancer
 
 assignment-alb: Application, Internet-facing, IPv4, VPC public subnets in 2a + 2b, ALB security group, listener HTTP 80 → assignment-tg. State Active. ALB in public subnets because users come from internet.
 
-![ALB details Active](assignment1-07-alb.png)
+![ALB details Active](screenshots/assignment1-07-alb.png)
 
 ## Step 8 — Access using ALB DNS
 
@@ -127,13 +114,13 @@ http://assignment-alb-319133312.ap-southeast-2.elb.amazonaws.com
 
 Refresh switches Hello Instance 1 / Instance 2. That proves load distribution. Switching may not happen every refresh.
 
-![Browser Instance 2](assignment1-05-browser-instance2.png)
+![Browser Instance 2](screenshots/assignment1-05-browser-instance2.png)
 
 ## Step 9 — Stop one EC2, verify traffic
 
 Stop one server (Stop, not Terminate — Stop keeps instance and disk). Stopped target showed Unused, target is in the stopped state. Other server Healthy, ALB page kept loading only from healthy server. Start again → Healthy → refresh switches 1/2 again. High availability proved.
 
-![HA test one stopped](assignment1-06-target-stopped.png)
+![HA test one stopped](screenshots/assignment1-06-target-stopped.png)
 
 ## Result
 

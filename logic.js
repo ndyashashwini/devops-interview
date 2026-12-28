@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261228-27";
+export const APP_VERSION = "20261229-28";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -822,4 +822,31 @@ export function toggleQaTopic(selectedIds, mainId, topicId, visibleIds = null) {
   const set = new Set(selectedIds || []);
   set.has(topicId) ? set.delete(topicId) : set.add(topicId);
   return resolveQaSelection([...set], mainId, visibleIds);
+}
+
+// v28: robust Q/A Interview match. Her saved topic is named "QA Interview"
+// (no slash, no slug field on topics), so exact name/slug checks missed it
+// and the simple page never rendered. Match any of id/name/slug/folder/
+// source/path, plus the source sections/items, in any spelling.
+export function isQaInterviewTopic(topic, related = []) {
+  const wanted = new Set(["qa-interview", "q-a-interview", "qa", "interview-qa", "qainterview"]);
+  const norm = v => slugify(v || "");
+  const compact = v => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const values = [];
+  if (topic) values.push(topic.id, topic.name, topic.slug, topic.folder, topic.topicFolder, topic.source, topic.path);
+  for (const r of related || []) {
+    if (!r) continue;
+    if (typeof r === "string") values.push(r);
+    else values.push(r.topicFolder, r.folder, r.source, r.path, r.topicSlug, r.topicName);
+  }
+  for (const v of values) {
+    if (!v) continue;
+    if (wanted.has(norm(v)) || compact(v) === "qainterview") return true;
+    // source paths like notes/learning/qa-interview/scenario.md
+    if (norm(v).split("-").join("/") .includes("qa/interview") || String(v).toLowerCase().includes("qa-interview")) return true;
+  }
+  // Strong content signal: the three Q/A sections together.
+  const labels = new Set((related || []).map(r => typeof r === "string" ? r : (r && (r.label || r.classDay)) || ""));
+  if (labels.has("Scenario questions") && labels.has("Commands") && labels.has("Theory")) return true;
+  return false;
 }

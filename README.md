@@ -182,3 +182,6 @@ Token is saved only on that device (browser storage). It is never in app code, n
 ## Version 20261228-27 — no duplicate Q/A, Edit topics fix
 - First page: duplicate Interview Q/A Prep card and Today Q/A Prep button removed. Today card keeps 🔎 Search all (+ small ✏️ Edit topics); 🎙️ Q/A Interview topic card stays in My topics.
 - Edit topics: unselecting the ⭐ main topic (e.g. Linux) now sticks — ⭐ moves to the next selected topic, Save never re-adds an unselected topic. ⭐ dropdown lists selected topics only.
+
+## v28 (20261229-28)
+Q/A Interview simple page robust match: saved topic named "QA Interview" (no slash) now opens direct Scenario/Commands/Theory sections, no Practice/Learn/Notes tabs.

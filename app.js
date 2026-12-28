@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic } from "./logic.js?v=20261229-36";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -37,7 +37,22 @@ const toastEl = document.querySelector("#toast");
 
 if (localStorage.getItem(THEME_KEY) === "dark") document.body.classList.add("dark");
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; render(true); });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  // updateViaCache:"none" = always check GitHub for a new sw.js, never the
+  // browser HTTP cache (that stale sw.js was why Refresh seemed not to work
+  // and Cmd+Shift+R was needed). When a new service worker takes over an
+  // already-open app, reload once so the new version shows by itself.
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) return; // first install, nothing to update
+    const key = "devops-interview-sw-reloaded-" + APP_VERSION;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch {}
+    location.reload();
+  });
+  navigator.serviceWorker.register(`./sw.js?v=${APP_VERSION}`, { updateViaCache: "none" })
+    .then(reg => reg.update().catch(() => {}))
+    .catch(() => {});
+}
 
 function loadData() {
   try { return normaliseData(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
@@ -1262,12 +1277,19 @@ function handleAction(el) {
   }
 }
 
-// 🔄 Refresh app: get latest version + notes from GitHub. Clears only the
-// app cache (Cache Storage) and service worker — never localStorage, so
-// ticks, doubts and asked counts stay safe.
+// 🔄 Refresh app: one tap = latest version + notes, no Cmd+Shift+R.
+// Root cause of the old bug: only the page URL got a ?refresh= stamp, while
+// app.js / logic.js / styles.css / notes-data.json / sw.js could still come
+// from the browser HTTP cache (GitHub Pages caches ~10 minutes).
+// Now: save data first, update + unregister the service worker, delete only
+// Cache Storage, re-fetch every app file with cache:"reload" (bypasses AND
+// refreshes the HTTP cache), then reload with a fresh ?refresh= stamp.
+// localStorage is never touched: ✓ Learnt/Practised marks, doubts, self
+// notes, highlights, asked counts and the GitHub token all stay safe.
 async function refreshApp(el) {
   if (el) { el.disabled = true; el.textContent = "Refreshing…"; }
   toast("Refreshing app…");
+  try { save(); } catch {}
   try {
     if ("serviceWorker" in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations();
@@ -1280,6 +1302,10 @@ async function refreshApp(el) {
       const keys = await caches.keys();
       await Promise.all(keys.map(key => caches.delete(key)));
     }
+    // Prime the HTTP cache with fresh copies of the exact files the next
+    // page load will ask for (plain URLs, cache:"reload" = go to network).
+    const fresh = ["./index.html", "./app.js", "./logic.js", "./styles.css", "./notes-data.json", "./sw.js"];
+    await Promise.allSettled(fresh.map(url => fetch(url, { cache: "reload" })));
   } catch {}
   location.replace(refreshUrl(location.href));
 }

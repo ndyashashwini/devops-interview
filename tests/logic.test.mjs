@@ -370,7 +370,7 @@ test("v17 step1: Practice|Learn|Notes tabs, notes pills, variant paths", () => {
   assert.ok(app.includes('class="side-arrow left"') && app.includes('class="side-arrow right"'));
   assert.ok(app.indexOf('data-mode="practice"') < app.indexOf('data-mode="learn"'));
   assert.ok(app.indexOf('data-mode="learn"') < app.indexOf('data-mode="notes"'));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes", () => {
@@ -390,7 +390,7 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v35"));
+  assert.ok(sw.includes("devops-interview-v36"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -425,7 +425,7 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
   // Build excludes reserved folders from topic scan
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes("isReservedNotesFolder"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 
@@ -447,7 +447,7 @@ test("v20 step3: add doubt/self in app, merge, download markdown", async () => {
   for (const a of ["personal-add","personal-edit","personal-delete","personal-clear","personal-download"])
     assert.ok(app.includes(`data-action="${a}"`) && app.includes(`action === "${a}"`), a);
   assert.ok(app.includes("Download for Git"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v21 step4: highlight toggle, self-notes download, add own point", async () => {
@@ -499,7 +499,7 @@ test("v21 step4: highlight toggle, self-notes download, add own point", async ()
   assert.ok(app.includes("notes/learning/"), "download copy instruction");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-line.highlighted") && css.includes("#fff176"), "yellow highlight");
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v22 dynamic highlight: select only words, floating button, tap yellow removes", async () => {
@@ -552,7 +552,7 @@ test("v22 dynamic highlight: select only words, floating button, tap yellow remo
     assert.ok(app.includes(needle), needle);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".hl-float") && css.includes("position:fixed"), "floating button css");
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v23 all steps: search, backup zip, save to git plan, detailed/revision paths, today", async () => {
@@ -608,8 +608,8 @@ test("v23 all steps: search, backup zip, save to git plan, detailed/revision pat
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   assert.ok(readme.includes("Fine-grained tokens") && readme.includes("Contents: Read and write"), "token steps in README");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v35"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.ok(sw.includes("devops-interview-v36"));
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v24: learning inside notes/learning/<topic>, revision loading fix", async () => {
@@ -671,7 +671,7 @@ test("v24: learning inside notes/learning/<topic>, revision loading fix", async 
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes('scanTopicFolders("notes/learning", "learning")'));
   assert.ok(build.includes("planLearningSections"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v25 Q/A Interview topic sections, asked sort, no most-asked", async () => {
@@ -708,7 +708,7 @@ test("v26 Q/A Interview simple page, no tabs/filters/add", async () => {
   for (const bad of ["modeSwitch","filterChips","add-my-point","practiceControls","notesTab"]) assert.ok(!fn.includes(bad), bad);
   assert.ok(app.includes("itemCard(i,{simple:true})"));
   assert.ok(app.includes("isQaInterview(topicById(item.topicId))"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v27 no duplicate Q/A on home, Edit topics unselect main sticks", async () => {
@@ -730,7 +730,7 @@ test("v27 no duplicate Q/A on home, Edit topics unselect main sticks", async () 
   assert.ok(home.includes('data-action="edit-qa"'), "Edit topics back on Today (v32)");
   assert.ok(!app.includes("selected.add(main)"), "old re-add-main bug gone");
   assert.ok(app.includes("toggleQaTopic(sel.topicIds"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v28 Q/A simple page matches her exact saved topic QA Interview", async () => {
@@ -748,7 +748,7 @@ test("v28 Q/A simple page matches her exact saved topic QA Interview", async () 
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.ok(app.includes("isQaInterviewTopic(topic,"));
   assert.ok(!app.includes('topic.name==="Q/A Interview"'), "old exact-name check gone");
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v29/v32 Today counts + Q/A preparation + Edit topics, small Search near Refresh", async () => {
@@ -761,8 +761,8 @@ test("v29/v32 Today counts + Q/A preparation + Edit topics, small Search near Re
   for (const good of ['data-action="open-qa"', "🎯 Q/A preparation", 'data-action="edit-qa"', "✏️ Edit topics"]) assert.ok(today.includes(good), "Today has " + good);
   for (const bad of ["open-search", "Search all"]) assert.ok(!today.includes(bad), "Today has no " + bad + " (Search stays near Refresh)");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v35"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.ok(sw.includes("devops-interview-v36"));
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v30 search tap opens exact command/point, line, doubt section", async () => {
@@ -798,8 +798,8 @@ test("v30 search tap opens exact command/point, line, doubt section", async () =
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".search-flash") && css.includes("@keyframes searchFlash") && css.includes("scroll-margin-top"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v35"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.ok(sw.includes("devops-interview-v36"));
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 
@@ -825,8 +825,8 @@ test("v31 QA Interview Scenario/Commands/Theory tabs, same switch UI, one sectio
   assert.ok(app.includes('qaTab = "Scenario questions"; navigate'));
   assert.ok(app.includes('["Scenario questions","Commands","Theory","Sets"].includes(target.day)) qaTab = target.day'));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v35"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.ok(sw.includes("devops-interview-v36"));
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust", async () => {
@@ -866,8 +866,8 @@ test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust"
   const merged = logic.mergeSeededItems(data, sections);
   assert.ok(merged.some(i => i.name === "chmod" && i.topicId === "topic-123"), "points keep topic id/ticks");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v35"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.ok(sw.includes("devops-interview-v36"));
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v33 AWS Assessment separate topic auto-creates with AWS icon", async () => {
@@ -912,8 +912,8 @@ test("v34 QA Class Sets tab after Theory, Set 1-15 points parse in order", async
   assert.deepEqual(groups.map(g => g.label), ["Scenario questions", "Commands", "Theory", "Sets"]);
   assert.deepEqual(groups[3].items.map(i => i.name), ["b", "a"], "Sets keep Set order");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v35"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.ok(sw.includes("devops-interview-v36"));
+  assert.equal(APP_VERSION, "20261229-36");
 });
 
 test("v35 Sets each Set collapsible bubble closed default, tap open/close, arrow, scroll preserve", async () => {
@@ -930,6 +930,37 @@ test("v35 Sets each Set collapsible bubble closed default, tap open/close, arrow
   assert.ok(app.includes('action === "toggle-set"') && app.includes("openSets.has(set) ? openSets.delete(set) : openSets.add(set); render(true);"), "toggle + scroll preserve render(true)");
   assert.ok(app.includes("if (set) openSets.add(set);"), "search opens containing set");
   assert.ok(css.includes(".set-head{"));
-  assert.ok(sw.includes("devops-interview-v35"));
-  assert.equal(APP_VERSION, "20261229-35");
+  assert.ok(sw.includes("devops-interview-v36"));
+  assert.equal(APP_VERSION, "20261229-36");
+});
+
+test("v36 Refresh one tap gets latest: no HTTP-cache stale app.js/sw.js, marks untouched", async () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  // Versioned asset URLs: fresh index can never pair with stale cached code
+  assert.ok(index.includes('styles.css?v=20261229-36') && index.includes('app.js?v=20261229-36'), "index assets versioned");
+  assert.ok(app.includes('from "./logic.js?v=20261229-36"'), "logic import versioned");
+  assert.ok(sw.includes("app.js?v=20261229-36") && sw.includes("logic.js?v=20261229-36") && sw.includes("styles.css?v=20261229-36"), "sw precache matches versioned URLs");
+  // SW update check bypasses HTTP cache; new controller reloads open app once
+  assert.ok(app.includes('register(`./sw.js?v=${APP_VERSION}`, { updateViaCache: "none" })'), "sw.js check never HTTP-cached");
+  assert.ok(app.includes("reg.update()") && app.includes('"controllerchange"') && app.includes("hadController"), "update check + auto reload on takeover");
+  // SW fetch: same-origin network-first cache:reload, offline fallback, cross-origin passthrough
+  assert.ok(sw.includes('fetch(event.request.url, { cache: "reload"'), "sw fetch bypasses HTTP cache");
+  assert.ok(sw.includes("url.origin !== self.location.origin"), "cross-origin passthrough");
+  assert.ok(sw.includes("ignoreSearch: true"), "offline fallback ignores ?v=/?refresh=");
+  assert.ok(sw.includes('new Request(url, { cache: "reload" })'), "precache fetches fresh");
+  // Refresh button: save, update+unregister, clear Cache Storage only,
+  // re-fetch app files cache:reload, reload with stamp; localStorage untouched
+  const fn = app.slice(app.indexOf("async function refreshApp"), app.indexOf("// --- Dynamic highlight"));
+  assert.ok(fn.includes("save();"), "data saved before refresh");
+  assert.ok(fn.includes("reg.update()") && fn.includes("reg.unregister()"), "sw update + unregister");
+  assert.ok(fn.includes("caches.delete(key)"), "Cache Storage cleared");
+  for (const f of ["./index.html", "./app.js", "./logic.js", "./styles.css", "./notes-data.json", "./sw.js"])
+    assert.ok(fn.includes(`"${f}"`), `refresh re-fetches ${f}`);
+  assert.ok(fn.includes('fetch(url, { cache: "reload" })'), "refresh fetches bypass HTTP cache");
+  assert.ok(fn.includes("location.replace(refreshUrl(location.href))"), "reload with fresh stamp");
+  assert.ok(!fn.includes("localStorage.removeItem") && !fn.includes("localStorage.clear"), "marks/data never erased");
+  assert.ok(sw.includes("devops-interview-v36"));
+  assert.equal(APP_VERSION, "20261229-36");
 });

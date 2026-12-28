@@ -136,6 +136,7 @@ function render(preserveScroll = false) {
 
 function headerButtons() {
   return `<div class="row">
+    <button class="btn search-btn" data-action="open-search" title="Search all notes, points, doubts and highlights" aria-label="Search all">🔎 Search</button>
     <button class="btn refresh-btn" data-action="refresh-app" title="Get latest version and notes from GitHub">${brandIcon("refresh","brand-icon sm")} Refresh app</button>
     ${deferredInstall ? '<button class="btn" data-action="install">⬇️ Install app</button>' : ""}
     <button class="icon-btn" data-action="theme" aria-label="Change light or dark mode">${document.body.classList.contains("dark") ? "☀️" : "🌙"}</button>
@@ -198,11 +199,7 @@ function todayCard() {
   const day = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   return `<section class="card today-card">
     <div class="row between"><b>🌤️ Today</b><span class="muted small">${esc(day)}</span></div>
-    <p class="muted small" style="margin:8px 0">❓ ${t.doubts} doubt${t.doubts === 1 ? "" : "s"} open · ✓ ${t.practised} practised today · ${t.learnt}/${t.total} learnt</p>
-    <div class="row">
-      <button class="btn primary" data-action="open-search" style="flex:1">🔎 Search all</button>
-      <button class="btn" data-action="edit-qa">✏️ Edit topics</button>
-    </div>
+    <p class="muted small" style="margin:8px 0 0">❓ ${t.doubts} doubt${t.doubts === 1 ? "" : "s"} open · ✓ ${t.practised} practised today · ${t.learnt}/${t.total} learnt</p>
   </section>`;
 }
 function modeSwitch(includeNotes = true) {

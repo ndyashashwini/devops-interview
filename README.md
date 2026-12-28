@@ -185,3 +185,7 @@ Token is saved only on that device (browser storage). It is never in app code, n
 
 ## v28 (20261229-28)
 Q/A Interview simple page robust match: saved topic named "QA Interview" (no slash) now opens direct Scenario/Commands/Theory sections, no Practice/Learn/Notes tabs.
+
+## v29 (20261229-29)
+- Today card is simple counts only (doubts open, practised today, learnt/total). Big Search bar and Edit topics button removed from Today.
+- 🔎 Search is now a small button in the top header, next to Refresh app, on every page.

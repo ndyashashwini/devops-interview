@@ -196,3 +196,7 @@ Q/A Interview simple page robust match: saved topic named "QA Interview" (no sla
 
 ## v31 (20261229-31)
 - 🎙️ QA Interview page now uses the same tab UI as Practice | Learn | Notes: tabs are 🎭 Scenario | ⌨️ Commands | 📖 Theory. Tap a tab, only that section shows. Same header, bubbles, spacing and colours as other topics; still simple — no Practice/Learn/Notes, no filters, no Add point. Search tap on a QA question opens its correct tab and exact bubble.
+
+## v32 (20261229-32)
+- 🌤️ Today card: 🎯 Q/A preparation button and ✏️ Edit topics button are back. 🔎 Search stays small in the top header, near Refresh app.
+- 🎙️ Topic display renamed QA Interview → **QA Class** everywhere (card, page, tabs). Git folder stays `notes/learning/qa-interview/` — no notes move, no point/tick change; old and new spellings both match.

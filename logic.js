@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261229-31";
+export const APP_VERSION = "20261229-32";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -36,7 +36,7 @@ export const TOPIC_ICONS = [
 export function suggestedIconForTopic(name){
   const n=String(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
   const aliases={"shell scripting":"Shell Script","shell":"Shell Script","k8s":"Kubernetes","amazon web services":"AWS","cicd":"ci cd","github actions":"ci cd","argo":"Argo CD","argocd":"Argo CD","helm chart":"Helm","microsoft azure":"Azure"};
-  if(n==="qa interview"||n==="q a interview") return "🎙️";
+  if(["qa interview","q a interview","qa class","q a class"].includes(n)) return "🎙️";
   const wanted=aliases[n]||n;
   return TOPIC_ICONS.find(x=>x.label.toLowerCase().replace(/[^a-z0-9]+/g," ")===wanted)?.icon||"";
 }
@@ -225,6 +225,14 @@ export function slugify(text) {
   return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
+// v32: QA Class is the display name; folder stays qa-interview in Git.
+// Every old/new spelling maps to that one folder, so renaming the saved
+// topic never hides its card, sections, points or ticks (id unchanged).
+export function topicFolderSlug(value) {
+  const s = slugify(value);
+  return ["qa-interview","q-a-interview","qa-class","q-a-class","qaclass","qainterview"].includes(s) ? "qa-interview" : s;
+}
+
 export function sectionLabelForFile(fileName) {
   const base = String(fileName || "").replace(/\.md$/i, "").toLowerCase();
   const day = base.match(/^day[-_ ]?(\d+)$/);
@@ -284,8 +292,8 @@ export function parseNotesMarkdown(md, { topicFolder = "", classDay = "" } = {})
 }
 
 export function notesSectionsForTopic(sections, topicName) {
-  const folder = slugify(topicName);
-  return (sections || []).filter(sec => slugify(sec.topicFolder) === folder);
+  const folder = topicFolderSlug(topicName);
+  return (sections || []).filter(sec => topicFolderSlug(sec.topicFolder) === folder);
 }
 
 // Step 1 (v17): Notes tab pills inside a day.
@@ -674,7 +682,7 @@ export function mergeSeededItems(data, sections) {
   const seeded = [];
   const hiddenManualIds = new Set();
   for (const sec of sections || []) {
-    const topic = data.topics.find(t => slugify(t.name) === slugify(sec.topicFolder));
+    const topic = data.topics.find(t => topicFolderSlug(t.name) === topicFolderSlug(sec.topicFolder) || topicFolderSlug(t.id) === topicFolderSlug(sec.topicFolder));
     if (!topic) continue;
     for (const point of sec.points || []) {
       const dup = manualByKey.get(`${topic.id}|${normaliseDayLabel(point.classDay)}|${slugify(point.name)}`);
@@ -738,7 +746,7 @@ export function groupItemsByDay(items, notesDays = []) {
 const TOPIC_FOLDER_NAMES = {
   "linux": "Linux", "docker": "Docker", "aws": "AWS", "shell-script": "Shell Script",
   "kubernetes": "Kubernetes", "terraform": "Terraform", "git": "Git", "github": "GitHub",
-  "jenkins": "Jenkins", "qa-interview": "Q/A Interview", "devops": "DevOps", "ci-cd": "CI/CD", "python": "Python",
+  "jenkins": "Jenkins", "qa-interview": "QA Class", "qa-class": "QA Class", "devops": "DevOps", "ci-cd": "CI/CD", "python": "Python",
   "azure": "Azure", "yaml": "YAML", "helm": "Helm", "argo-cd": "Argo CD", "argocd": "Argo CD",
   "argo": "Argo CD", "prometheus": "Prometheus", "grafana": "Grafana", "ansible": "Ansible", "monitoring": "Monitoring", "security": "Security",
   "database": "Database", "networking": "Networking", "deploy": "Deploy",
@@ -777,7 +785,7 @@ export function visibleTopics(data, sections) {
   const folders = notesFolders(sections);
   const byFolder = new Map();
   for (const topic of data.topics) {
-    const folder = folders.find(f => slugify(topic.name) === f || slugify(topic.id) === f);
+    const folder = folders.find(f => topicFolderSlug(topic.name) === f || topicFolderSlug(topic.id) === f);
     if (folder && !byFolder.has(folder)) byFolder.set(folder, topic);
   }
   return folders.map(f => byFolder.get(f)).filter(Boolean);
@@ -803,9 +811,14 @@ export function syncAutoTopics(data, sections) {
   const hiddenBefore = data.hiddenAutoTopics.length;
   data.hiddenAutoTopics = data.hiddenAutoTopics.filter(f => !folders.includes(f));
   const added = [];
+  let renamed = false;
   for (const folder of folders) {
-    const existing = data.topics.find(t => slugify(t.name) === folder || slugify(t.id) === folder);
-    if (existing) continue;
+    const existing = data.topics.find(t => topicFolderSlug(t.name) === folder || topicFolderSlug(t.id) === folder);
+    if (existing) {
+      // Display-only rename QA Interview -> QA Class; id/ticks untouched.
+      if (folder === "qa-interview" && existing.name !== "QA Class") { existing.name = "QA Class"; renamed = true; }
+      continue;
+    }
     const name = prettyTopicName(folder);
     let id = folder;
     if (data.topics.some(t => t.id === id)) id = `${folder}-${Date.now().toString(36)}`;
@@ -830,7 +843,7 @@ export function syncAutoTopics(data, sections) {
     qaChanged = true;
   }
   return { added, qaChanged, visibleTopicIds: visibleIds, removedTopicIds,
-    changed: added.length > 0 || qaChanged || data.hiddenAutoTopics.length !== hiddenBefore };
+    changed: added.length > 0 || renamed || qaChanged || data.hiddenAutoTopics.length !== hiddenBefore };
 }
 
 // v27 Edit topics fix: unselecting the ⭐ Main topic must really remove it.
@@ -854,7 +867,7 @@ export function toggleQaTopic(selectedIds, mainId, topicId, visibleIds = null) {
 // and the simple page never rendered. Match any of id/name/slug/folder/
 // source/path, plus the source sections/items, in any spelling.
 export function isQaInterviewTopic(topic, related = []) {
-  const wanted = new Set(["qa-interview", "q-a-interview", "qa", "interview-qa", "qainterview"]);
+  const wanted = new Set(["qa-interview", "q-a-interview", "qa", "interview-qa", "qainterview", "qa-class", "q-a-class", "qaclass", "class-qa"]);
   const norm = v => slugify(v || "");
   const compact = v => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const values = [];
@@ -866,12 +879,15 @@ export function isQaInterviewTopic(topic, related = []) {
   }
   for (const v of values) {
     if (!v) continue;
-    if (wanted.has(norm(v)) || compact(v) === "qainterview") return true;
+    if (wanted.has(norm(v)) || compact(v) === "qainterview" || compact(v) === "qaclass") return true;
     // source paths like notes/learning/qa-interview/scenario.md
-    if (norm(v).split("-").join("/") .includes("qa/interview") || String(v).toLowerCase().includes("qa-interview")) return true;
+    if (norm(v).split("-").join("/").includes("qa/interview") || norm(v).split("-").join("/").includes("qa/class") || String(v).toLowerCase().includes("qa-interview") || String(v).toLowerCase().includes("qa-class")) return true;
   }
   // Strong content signal: the three Q/A sections together.
   const labels = new Set((related || []).map(r => typeof r === "string" ? r : (r && (r.label || r.classDay)) || ""));
   if (labels.has("Scenario questions") && labels.has("Commands") && labels.has("Theory")) return true;
   return false;
 }
+
+// v32 name for the same robust match (QA Class, folder qa-interview).
+export const isQaClassTopic = isQaInterviewTopic;

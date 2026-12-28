@@ -21,7 +21,7 @@ let notesState = "loading"; // loading | ready | failed (offline fallback shows 
 let deferredInstall = null;
 let notesDay = "";        // open day inside Notes tab
 let notesPill = "learning";
-let qaTab = "Scenario questions"; // QA Interview tab: Scenario | Commands | Theory
+let qaTab = "Scenario questions"; // QA Class tab: Scenario | Commands | Theory
 const notesTextCache = new Map(); // path -> text | null (null = not added yet)
 const highlightLines = new Map(); // hl id -> {text,path,day,pill,topicId,topicSlug}
 let pendingSearchTarget = null; // exact point/line/entry a search tap must land on
@@ -252,6 +252,10 @@ function todayCard() {
   return `<section class="card today-card">
     <div class="row between"><b>🌤️ Today</b><span class="muted small">${esc(day)}</span></div>
     <p class="muted small" style="margin:8px 0 0">❓ ${t.doubts} doubt${t.doubts === 1 ? "" : "s"} open · ✓ ${t.practised} practised today · ${t.learnt}/${t.total} learnt</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" data-action="open-qa" style="flex:1">🎯 Q/A preparation</button>
+      <button class="btn" data-action="edit-qa">✏️ Edit topics</button>
+    </div>
   </section>`;
 }
 function modeSwitch(includeNotes = true) {
@@ -624,7 +628,7 @@ async function openNotesModal(path, title) {
 function qaTabSwitch() {
   // Same .switch tab UI as Practice | Learn | Notes, QA sections instead.
   const tabs = [["Scenario questions", "🎭 Scenario"], ["Commands", "⌨️ Commands"], ["Theory", "📖 Theory"]];
-  return `<div class="switch" role="tablist" aria-label="Q/A Interview sections">
+  return `<div class="switch" role="tablist" aria-label="QA Class sections">
     ${tabs.map(([id, label]) => `<button class="${qaTab === id ? "active" : ""}" role="tab" aria-selected="${qaTab === id}" data-action="qa-tab" data-tab="${id}">${label}</button>`).join("")}
   </div>`;
 }

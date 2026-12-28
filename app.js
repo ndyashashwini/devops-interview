@@ -21,6 +21,7 @@ let notesState = "loading"; // loading | ready | failed (offline fallback shows 
 let deferredInstall = null;
 let notesDay = "";        // open day inside Notes tab
 let notesPill = "learning";
+let qaTab = "Scenario questions"; // QA Interview tab: Scenario | Commands | Theory
 const notesTextCache = new Map(); // path -> text | null (null = not added yet)
 const highlightLines = new Map(); // hl id -> {text,path,day,pill,topicId,topicSlug}
 let pendingSearchTarget = null; // exact point/line/entry a search tap must land on
@@ -620,20 +621,33 @@ async function openNotesModal(path, title) {
 }
 
 
+function qaTabSwitch() {
+  // Same .switch tab UI as Practice | Learn | Notes, QA sections instead.
+  const tabs = [["Scenario questions", "🎭 Scenario"], ["Commands", "⌨️ Commands"], ["Theory", "📖 Theory"]];
+  return `<div class="switch" role="tablist" aria-label="Q/A Interview sections">
+    ${tabs.map(([id, label]) => `<button class="${qaTab === id ? "active" : ""}" role="tab" aria-selected="${qaTab === id}" data-action="qa-tab" data-tab="${id}">${label}</button>`).join("")}
+  </div>`;
+}
 function renderQaInterviewTopic(topic){
   const s=topicStats(allItems(),topic.id);
   const items=allItems().filter(i=>i.topicId===topic.id);
   const groups=groupItemsByDay(items,notesSectionsForTopic(notesSections,topic.name));
   const icons={"Scenario questions":"🎭","Commands":"⌨️","Theory":"📖"};
-  const order=["Scenario questions","Commands","Theory"];
-  const shown=order.map(label=>groups.find(g=>g.label===label)||{label,items:[],learnt:0});
+  if (!icons[qaTab]) qaTab = "Scenario questions";
+  const group = groups.find(g=>g.label===qaTab) || {label:qaTab,items:[],learnt:0};
   app.innerHTML=`<main class="wrap">
     <div class="row" style="justify-content:flex-end">${headerButtons()}</div>
     ${sideArrows()}
-    <div style="margin-top:18px"><h1 class="page-title">${topicIcon(topic,"brand-icon lg")} ${esc(topic.name)}</h1>
-    <p class="muted">${s.learnt} / ${s.total} learnt · tap a question to see answer</p></div>
-    ${shown.map(g=>`<section class="day-group"><div class="day-head"><span class="day-toggle"><span>${icons[g.label]} <b>${esc(g.label)}</b><span class="muted small"> · ${g.items.length} point${g.items.length===1?"":"s"}</span></span></span></div>
-    <div class="day-items">${g.items.length?g.items.map(i=>itemCard(i,{simple:true})).join(""):`<div class="card empty small">No questions yet.</div>`}</div></section>`).join("")}
+    <div class="row between" style="margin-top:18px;align-items:flex-start">
+      <div><h1 class="page-title">${topicIcon(topic,"brand-icon lg")} ${esc(topic.name)}</h1>
+      <p class="muted">${statusText(topic)} · ${s.learnt} / ${s.total} learnt · tap a question to see answer</p></div>
+      <div class="row">
+        <button class="card-icon-btn" data-action="edit-topic" data-id="${topic.id}" aria-label="Edit ${esc(topic.name)}" title="Edit icon and status">✏️</button>
+      </div>
+    </div>
+    ${qaTabSwitch()}
+    <div style="margin-bottom:4px"><b>${icons[group.label]} ${esc(group.label)}</b><span class="muted small"> · ${group.items.length} point${group.items.length===1?"":"s"} · ${group.learnt} learnt</span></div>
+    ${group.items.length?group.items.map(i=>itemCard(i,{simple:true})).join(""):`<div class="card empty small">No questions yet in ${esc(group.label)}.</div>`}
   </main>`;
   bindCommon();
 }
@@ -1083,12 +1097,13 @@ function handleAction(el) {
   else if (action === "install" && deferredInstall) {
     deferredInstall.prompt();
   } else if (action === "home") navigate({ name: "home" });
-  else if (action === "open-topic") { topicMode = "learn"; notesDay = ""; notesPill = "learning"; navigate({ name: "topic", topicId: id }); }
+  else if (action === "open-topic") { topicMode = "learn"; notesDay = ""; notesPill = "learning"; qaTab = "Scenario questions"; navigate({ name: "topic", topicId: id }); }
   else if (action === "open-qa") { topicMode = "practice"; navigate({ name: "qa" }); }
   else if (action === "open-summary") navigate({ name: "summary" });
   else if (action === "edit-qa") editQaModal();
   else if (action === "close-modal") closeModal();
   else if (action === "mode") { topicMode = el.dataset.mode; session = null; render(true); }
+  else if (action === "qa-tab") { qaTab = el.dataset.tab; render(); }
   else if (action === "filter") { filter = el.dataset.filter; render(true); }
   else if (action === "toggle-search") { searchOpen = !searchOpen; if (!searchOpen) query = ""; render(true); if (searchOpen) document.querySelector("#search")?.focus(); }
   else if (action === "practice-view") { practiceView = el.dataset.view; session = null; render(true); }
@@ -1203,6 +1218,7 @@ function handleAction(el) {
       topicMode = "learn"; filter = "all"; query = ""; searchOpen = false;
       openItems.add(target.itemId); // exact bubble expanded
       openDays.add(`${target.topicId}::${target.day}`); // its day/section open
+      if (["Scenario questions","Commands","Theory"].includes(target.day)) qaTab = target.day; // QA tab shows that section only
     } else if (target.kind === "personal") {
       topicMode = "notes"; notesDay = ""; // My doubts / My self notes below days
     } else {

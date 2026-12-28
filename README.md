@@ -192,3 +192,7 @@ Q/A Interview simple page robust match: saved topic named "QA Interview" (no sla
 
 ## v30 (20261229-30)
 - 🔎 Search tap now opens the exact command/point bubble expanded and scrolls to it with a yellow flash, not just its day. Notes/highlight results open the exact day + Notes/Revision/Learning pill and flash the exact line; doubt/self-note results scroll to that entry in My doubts / My self notes.
+
+
+## v31 (20261229-31)
+- 🎙️ QA Interview page now uses the same tab UI as Practice | Learn | Notes: tabs are 🎭 Scenario | ⌨️ Commands | 📖 Theory. Tap a tab, only that section shows. Same header, bubbles, spacing and colours as other topics; still simple — no Practice/Learn/Notes, no filters, no Add point. Search tap on a QA question opens its correct tab and exact bubble.

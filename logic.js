@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261229-30";
+export const APP_VERSION = "20261229-31";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as

@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261229-29";
+export const APP_VERSION = "20261229-30";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -571,6 +571,31 @@ export function searchAll(query, entries, limit = 60) {
     scored.push({ ...e, snippet, score });
   }
   return scored.sort((a, b) => a.score - b.score || String(a.title).localeCompare(String(b.title))).slice(0, limit);
+}
+
+// v30 Search result -> exact place to open. A point result must land on
+// that command/point bubble itself (expanded), not just its day. Notes
+// and highlight results land on the exact line inside the exact
+// day + pill; doubt/self-note results land on that entry in its
+// My doubts / My self notes section.
+export function normaliseSearchText(text) {
+  return String(text || "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+export function searchTargetFor(result = {}) {
+  const base = { topicId: result.topicId || "", text: String(result.line || result.text || result.title || "") };
+  if (result.type === "point")
+    return { ...base, kind: "point", itemId: result.itemId || "", day: normaliseDayLabel(result.day) };
+  if (result.type === "doubts" || result.type === "self-notes")
+    return { ...base, kind: "personal", section: result.type, entryId: result.entryId || "" };
+  if (result.type === "highlight")
+    return { ...base, kind: "highlight", entryId: result.entryId || "", day: result.day || "",
+      pill: result.pill || "learning", highlightText: String(result.title || "") };
+  return { ...base, kind: "notes", day: result.day || "", pill: result.pill || "learning",
+    path: result.path || "" };
 }
 
 // v23 Backup all, one button: one zip with app-data.json (restore file)

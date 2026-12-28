@@ -179,3 +179,8 @@ a{color:var(--accent-dark)}
 .today-card{margin-bottom:14px}
 .search-result{display:grid;gap:3px;width:100%;text-align:left;margin:8px 0;cursor:pointer;font:inherit;color:var(--text)}
 .notes-body img.notes-img{max-width:100%;height:auto;border-radius:14px;display:block;margin:10px auto}
+
+/* v30 search lands on the exact command/point/line/entry */
+.item,.personal-entry,.hl-line,.notes-body pre{scroll-margin-top:90px}
+.search-flash{animation:searchFlash 2.8s ease-out;border-radius:14px}
+@keyframes searchFlash{0%,55%{background:#fff176;color:#26323c;box-shadow:0 0 0 3px #f5c542}100%{box-shadow:0 0 0 0 transparent}}

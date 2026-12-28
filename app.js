@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -23,6 +23,9 @@ let notesDay = "";        // open day inside Notes tab
 let notesPill = "learning";
 const notesTextCache = new Map(); // path -> text | null (null = not added yet)
 const highlightLines = new Map(); // hl id -> {text,path,day,pill,topicId,topicSlug}
+let pendingSearchTarget = null; // exact point/line/entry a search tap must land on
+let pendingSearchTries = 0;
+let pendingSearchTimer = null;
 let navHistory = [{ name: "home" }];
 let navIndex = 0;
 
@@ -132,6 +135,54 @@ function render(preserveScroll = false) {
   // Only navigation goes to top. In-place taps (dropdowns, ticks, filters)
   // keep the reader exactly where they are studying.
   window.scrollTo({ top: preserveScroll ? y : 0, behavior: "instant" });
+  if (pendingSearchTarget) scheduleSearchTarget();
+}
+
+// v30: after a search tap, scroll to the exact command/point bubble
+// (already expanded), notes line, doubt/self entry or highlight and
+// flash it, so she sees that exact thing, not just its day. Notes
+// content may still be loading, so retry briefly until it renders.
+function scheduleSearchTarget() {
+  clearTimeout(pendingSearchTimer);
+  pendingSearchTimer = setTimeout(applySearchTarget, 60);
+}
+function findSearchTargetEl(target) {
+  const escId = id => window.CSS?.escape ? CSS.escape(id) : String(id).replace(/"/g, "");
+  if (target.kind === "point" && target.itemId)
+    return document.querySelector(`[data-item-id="${escId(target.itemId)}"]`);
+  if (target.kind === "personal") {
+    return (target.entryId && document.querySelector(`[data-personal-id="${escId(target.entryId)}"]`))
+      || document.querySelector(`[data-personal-section="${escId(target.section)}"]`);
+  }
+  const wanted = normaliseSearchText(target.text);
+  const wantedShort = normaliseSearchText(target.highlightText || "");
+  const lines = [...document.querySelectorAll(".notes-body .hl-line, .notes-body pre")];
+  const exact = lines.find(el => normaliseSearchText(el.textContent) === wanted);
+  if (exact) return exact;
+  const contains = wanted && lines.find(el => normaliseSearchText(el.textContent).includes(wanted));
+  if (contains) return contains;
+  if (wantedShort) {
+    const byHighlight = lines.find(el => normaliseSearchText(el.textContent).includes(wantedShort));
+    if (byHighlight) return byHighlight;
+  }
+  if (target.kind === "highlight" && target.entryId)
+    return document.querySelector(`[data-highlight-id="${escId(target.entryId)}"]`);
+  return document.querySelector(".notes-body");
+}
+function applySearchTarget() {
+  if (!pendingSearchTarget) return;
+  const el = findSearchTargetEl(pendingSearchTarget);
+  // Notes body present but exact line not rendered yet (still loading):
+  // keep retrying a few seconds instead of flashing the whole day.
+  const waitingForLine = pendingSearchTarget.kind === "notes" || pendingSearchTarget.kind === "highlight";
+  if (!el || (waitingForLine && el.classList.contains("notes-body") && pendingSearchTries < 20)) {
+    if (++pendingSearchTries <= 25) { pendingSearchTimer = setTimeout(applySearchTarget, 300); return; }
+    pendingSearchTarget = null; return;
+  }
+  pendingSearchTarget = null; pendingSearchTries = 0;
+  el.classList.add("search-flash");
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => el.classList.remove("search-flash"), 2800);
 }
 
 function headerButtons() {
@@ -253,15 +304,15 @@ function personalSections(topic){
   return PERSONAL_SECTIONS.map(sec=>{
     const {entries,loading,path}=personalMerged(sec,topic);
     if(loading && !notesTextCache.has(`raw:${path}`)) loadPersonalText(sec.id,topic.name);
-    const list=entries.length?entries.map(e=>`<div class="card personal-entry">
+    const list=entries.length?entries.map(e=>`<div class="card personal-entry" data-personal-id="${esc(e.id)}" data-personal-section="${sec.id}">
       ${sec.id==="doubts"?`<button class="tick ${e.cleared?"done":""}" data-action="personal-clear" data-section="${sec.id}" data-topic="${topic.id}" data-id="${esc(e.id)}" aria-label="Clear doubt">${e.cleared?"✓":""}</button>`:""}
       <div class="personal-text ${e.cleared?"cleared":""}">${esc(e.text).replace(/\n/g,"<br>")}<div class="muted small">${e.source==="git"?"Saved in Git":"Saved in app · download for Git to keep in Git"}${e.cleared?" · ✓ Cleared":""}</div></div>
       ${e.source!=="git"?`<span class="row"><button class="btn" data-action="personal-edit" data-section="${sec.id}" data-topic="${topic.id}" data-id="${esc(e.id)}">✏️ Edit</button><button class="btn" data-action="personal-delete" data-section="${sec.id}" data-topic="${topic.id}" data-id="${esc(e.id)}">Delete</button></span>`:""}
     </div>`).join(""):`<div class="card empty small">Nothing here yet. Tap ＋ Add and write in your own words.</div>`;
     const highlights = sec.id === "self-notes" ? highlightsForTopic(data, topic) : [];
     const highlightList = highlights.length ? `<div class="muted small" style="margin:10px 2px 4px"><b>🖍️ Highlights (${highlights.length})</b> · included in Download for Git</div>` +
-      highlights.map(h => `<div class="card personal-entry highlight-entry"><div class="personal-text"><mark class="hl-mark">${esc(h.text)}</mark><div class="muted small">${esc(h.day)}${h.pill ? " · " + esc(h.pill) : ""} · Saved in app</div></div><button class="btn" data-action="highlight-remove" data-id="${esc(h.id)}">Remove</button></div>`).join("") : "";
-    return `<section class="day-group personal-section"><div class="day-head"><span class="day-toggle"><span>${sec.icon} <b>${esc(sec.label)}</b><span class="muted small"> · ${entries.length} · saved in Git</span></span></span>
+      highlights.map(h => `<div class="card personal-entry highlight-entry" data-highlight-id="${esc(h.id)}"><div class="personal-text"><mark class="hl-mark">${esc(h.text)}</mark><div class="muted small">${esc(h.day)}${h.pill ? " · " + esc(h.pill) : ""} · Saved in app</div></div><button class="btn" data-action="highlight-remove" data-id="${esc(h.id)}">Remove</button></div>`).join("") : "";
+    return `<section class="day-group personal-section" data-personal-section="${sec.id}"><div class="day-head"><span class="day-toggle"><span>${sec.icon} <b>${esc(sec.label)}</b><span class="muted small"> · ${entries.length} · saved in Git</span></span></span>
       <span class="row"><button class="btn primary" data-action="personal-add" data-section="${sec.id}" data-topic="${topic.id}">＋ Add</button>
       <button class="btn" data-action="personal-download" data-section="${sec.id}" data-topic="${topic.id}">⬇️ Download for Git</button>
       <button class="btn" data-action="save-to-git">☁️ Save to Git</button></span></div>
@@ -369,7 +420,7 @@ function itemCard(item, { showTopic = false, simple = false } = {}) {
   const done = simple || topicMode === "learn" ? item.learnt : item.practisedToday;
   const open = openItems.has(item.id);
   const topic = topicById(item.topicId);
-  return `<article class="card item tap-bubble" data-action="toggle-item" data-id="${item.id}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(item.name)} info">
+  return `<article class="card item tap-bubble" data-action="toggle-item" data-id="${item.id}" data-item-id="${esc(item.id)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(item.name)} info">
     <div class="item-head">
       <button class="tick ${done ? "done" : ""}" data-action="tick" data-id="${item.id}" aria-label="Tick ${esc(item.name)}">${done ? "✓" : ""}</button>
       <span class="item-name">${esc(item.name)}</span>
@@ -937,9 +988,9 @@ function searchEntries() {
   for (const i of allItems()) entries.push({ type: "point", icon: "📌", title: i.name, text: [i.meaning, i.question, i.answer, i.example, i.usedFor, i.variations].filter(Boolean).join(" · "),
     subtitle: `${topicName(i.topicId)} · ${i.classDay || "General"}`, topicId: i.topicId, itemId: i.id, day: i.classDay });
   for (const e of data.personalNotes || []) entries.push({ type: e.section, icon: e.section === "doubts" ? "❓" : "✍️", title: e.text.split("\n")[0],
-    text: e.text, subtitle: `${topicName(e.topicId)} · ${e.section === "doubts" ? "My doubts" : "My self notes"}`, topicId: e.topicId });
+    text: e.text, subtitle: `${topicName(e.topicId)} · ${e.section === "doubts" ? "My doubts" : "My self notes"}`, topicId: e.topicId, entryId: e.id, section: e.section });
   for (const h of data.highlights || []) entries.push({ type: "highlight", icon: "🖍️", title: h.text, text: h.line || h.text,
-    subtitle: `${topicName(h.topicId)} · ${h.day} · Highlight`, topicId: h.topicId, day: h.day, pill: h.pill });
+    subtitle: `${topicName(h.topicId)} · ${h.day} · Highlight`, topicId: h.topicId, day: h.day, pill: h.pill, entryId: h.id, line: h.line || h.text });
   for (const sec of notesSections) {
     const topic = shownTopics().find(t => t.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") === sec.topicFolder);
     if (!topic) continue;
@@ -954,7 +1005,7 @@ function searchEntries() {
         const clean = line.replace(/^#+\s*/, "").replace(/^[-*]\s*/, "").trim();
         if (clean.length < 4) continue;
         entries.push({ type: "notes", icon: pill === "notes" ? "📚" : pill === "revision" ? "🎨" : "📝", title: clean.slice(0, 80), text: clean,
-          subtitle: `${topic.name} · ${sec.label} · ${pill}`, topicId: topic.id, day: sec.label, pill });
+          subtitle: `${topic.name} · ${sec.label} · ${pill}`, topicId: topic.id, day: sec.label, pill, line: clean, path });
       }
     }
   }
@@ -1146,9 +1197,18 @@ function handleAction(el) {
   else if (action === "open-search") navigate({ name: "search" });
   else if (action === "search-open") {
     const r = (window.__searchResults || [])[Number(el.dataset.n)]; if (!r) return;
-    if (r.type === "point") { topicMode = "learn"; openItems.add(r.itemId); if (r.day) openDays.add(`${r.topicId}::${r.day}`); }
-    else { topicMode = "notes"; notesDay = r.day || ""; notesPill = r.pill || "learning"; }
-    navigate({ name: "topic", topicId: r.topicId });
+    const target = searchTargetFor(r);
+    pendingSearchTarget = target; pendingSearchTries = 0;
+    if (target.kind === "point") {
+      topicMode = "learn"; filter = "all"; query = ""; searchOpen = false;
+      openItems.add(target.itemId); // exact bubble expanded
+      openDays.add(`${target.topicId}::${target.day}`); // its day/section open
+    } else if (target.kind === "personal") {
+      topicMode = "notes"; notesDay = ""; // My doubts / My self notes below days
+    } else {
+      topicMode = "notes"; notesDay = target.day || ""; notesPill = target.pill || "learning";
+    }
+    navigate({ name: "topic", topicId: target.topicId });
   }
 }
 

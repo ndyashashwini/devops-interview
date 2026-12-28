@@ -189,3 +189,6 @@ Q/A Interview simple page robust match: saved topic named "QA Interview" (no sla
 ## v29 (20261229-29)
 - Today card is simple counts only (doubts open, practised today, learnt/total). Big Search bar and Edit topics button removed from Today.
 - 🔎 Search is now a small button in the top header, next to Refresh app, on every page.
+
+## v30 (20261229-30)
+- 🔎 Search tap now opens the exact command/point bubble expanded and scrolls to it with a yellow flash, not just its day. Notes/highlight results open the exact day + Notes/Revision/Learning pill and flash the exact line; doubt/self-note results scroll to that entry in My doubts / My self notes.

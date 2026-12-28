@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261229-38";
+export const APP_VERSION = "20261229-39";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -913,3 +913,22 @@ export function isQaInterviewTopic(topic, related = []) {
 
 // v32 name for the same robust match (QA Class, folder notes/qa-class since v38).
 export const isQaClassTopic = isQaInterviewTopic;
+
+// v39: QA Class topic dropdowns. Topic comes from "Topic ·" name prefix;
+// a few Dec 28 points have no prefix, infer those by name.
+export const QA_TOPIC_ORDER = ["Git","Linux","Docker","Jenkins","AWS","Shell Script","Kubernetes","Other"];
+export function qaTopicOf(item) {
+  const name = String(item?.name || "");
+  const m = name.match(/^(Git|Linux|Docker|Jenkins|AWS|Shell Script|Kubernetes)\s*·/);
+  if (m) return m[1];
+  if (/commit id|git sha|push rejected|non-fast-forward/i.test(name)) return "Git";
+  if (/docker|dockerfile|\bCMD\b/i.test(name)) return "Docker";
+  if (/jenkins/i.test(name)) return "Jenkins";
+  if (/\bAWS\b|vpc|ec2/i.test(name)) return "AWS";
+  return "Other";
+}
+export function groupQaByTopic(items) {
+  const by = new Map();
+  for (const i of items || []) { const t = qaTopicOf(i); if (!by.has(t)) by.set(t, []); by.get(t).push(i); }
+  return QA_TOPIC_ORDER.filter(t => by.has(t)).map(t => ({ topic: t, items: by.get(t), learnt: by.get(t).filter(i=>i.learnt).length }));
+}

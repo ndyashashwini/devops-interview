@@ -389,7 +389,7 @@ test("v18 step1 fix: Notes Day row tap opens pills, Learning shows current notes
   // Day row tap must not become text selection
   assert.ok(css.includes(".day-head{-webkit-user-select:none;user-select:none"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
 });
 
 test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", async () => {
@@ -603,7 +603,7 @@ test("v23 all steps: search, backup zip, save to git plan, detailed/revision pat
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   assert.ok(readme.includes("Fine-grained tokens") && readme.includes("Contents: Read and write"), "token steps in README");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
 });
 
 test("v24: learning inside notes/learning/<topic>, revision loading fix", async () => {
@@ -699,7 +699,7 @@ test("v26 Q/A Interview simple page, no tabs/filters/add", async () => {
   const fn = app.slice(app.indexOf("function qaTabSwitch"), app.indexOf("function renderTopic"));
   for (const label of ["Scenario questions","Commands","Theory"]) assert.ok(fn.includes(label), label);
   for (const bad of ["modeSwitch","filterChips","add-my-point","practiceControls","notesTab"]) assert.ok(!fn.includes(bad), bad);
-  assert.ok(app.includes("itemCard(i,{simple:true})"));
+  assert.ok(app.includes("itemCard(i, { simple: true })"));
   assert.ok(app.includes("isQaInterview(topicById(item.topicId))"));
 });
 
@@ -751,7 +751,7 @@ test("v29/v32 Today counts + Q/A preparation + Edit topics, small Search near Re
   for (const good of ['data-action="open-qa"', "🎯 Q/A preparation", 'data-action="edit-qa"', "✏️ Edit topics"]) assert.ok(today.includes(good), "Today has " + good);
   for (const bad of ["open-search", "Search all"]) assert.ok(!today.includes(bad), "Today has no " + bad + " (Search stays near Refresh)");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
 });
 
 test("v30 search tap opens exact command/point, line, doubt section", async () => {
@@ -787,7 +787,7 @@ test("v30 search tap opens exact command/point, line, doubt section", async () =
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.ok(css.includes(".search-flash") && css.includes("@keyframes searchFlash") && css.includes("scroll-margin-top"));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
 });
 
 
@@ -807,13 +807,13 @@ test("v31 QA Interview Scenario/Commands/Theory tabs, same switch UI, one sectio
     assert.ok(!fn.includes(bad), bad);
   // Same header/bubbles as other topics
   assert.ok(fn.includes('class="page-title"') && fn.includes("statusText(topic)"));
-  assert.ok(fn.includes("itemCard(i,{simple:true})"), "same item bubbles, simple");
+  assert.ok(fn.includes("itemCard(i, { simple: true })"), "same item bubbles, simple");
   // Tab tap action + open resets to Scenario + search lands on right QA tab
   assert.ok(app.includes('action === "qa-tab"') && app.includes("qaTab = el.dataset.tab"));
   assert.ok(app.includes('qaTab = "Scenario questions"; navigate'));
-  assert.ok(app.includes('["Scenario questions","Commands","Theory","Sets"].includes(target.day)) qaTab = target.day'));
+  assert.ok(app.includes('["Scenario questions","Commands","Theory"].includes(target.day)'));
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
 });
 
 test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust", async () => {
@@ -853,7 +853,7 @@ test("v32 Today Q/A preparation + Edit restored, QA Class display rename robust"
   const merged = logic.mergeSeededItems(data, sections);
   assert.ok(merged.some(i => i.name === "chmod" && i.topicId === "topic-123"), "points keep topic id/ticks");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
 });
 
 test("v33 AWS Assessment separate topic auto-creates with AWS icon", async () => {
@@ -876,10 +876,10 @@ test("v34 QA Class Sets tab after Theory, Set 1-15 points parse in order", async
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.equal(logic.sectionLabelForFile("sets.md"), "Sets");
   const fn = app.slice(app.indexOf("function qaTabSwitch"), app.indexOf("function renderTopic"));
-  const order = ["🎭 Scenario", "⌨️ Commands", "📖 Theory", "📚 Sets"].map(l => fn.indexOf(l));
-  assert.ok(order.every(i => i >= 0) && order[0] < order[1] && order[1] < order[2] && order[2] < order[3], "Sets tab after Theory");
-  assert.ok(fn.includes('"Sets":"📚"') && fn.includes("setsList(group.items)"), "Sets icon + set headings");
-  assert.ok(app.includes('["Scenario questions","Commands","Theory","Sets"].includes(target.day)) qaTab = target.day'), "search lands on Sets tab");
+  const order = ["🎭 Scenario", "⌨️ Commands", "📖 Theory"].map(l => fn.indexOf(l));
+  assert.ok(order.every(i => i >= 0) && order[0] < order[1] && order[1] < order[2], "3 tabs, Sets below not a tab (v39)");
+  assert.ok(fn.includes("Sets / Assessments") && fn.includes("setsList(setsItems)"), "Sets below section");
+  assert.ok(app.includes('openQaBelow.add("git-sets")'), "search lands on Git Sets below");
   // 75 points (Set 1-15 x 5) parse, keep set order, sourceMark qa, no asked counts invented
   let md = "# Sets\n\n";
   for (let s = 1; s <= 15; s++) for (let q = 1; q <= 5; q++)
@@ -898,7 +898,7 @@ test("v34 QA Class Sets tab after Theory, Set 1-15 points parse in order", async
   assert.deepEqual(groups.map(g => g.label), ["Scenario questions", "Commands", "Theory", "Sets"]);
   assert.deepEqual(groups[3].items.map(i => i.name), ["b", "a"], "Sets keep Set order");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
 });
 
 test("v35 Sets each Set collapsible bubble closed default, tap open/close, arrow, scroll preserve", async () => {
@@ -915,7 +915,7 @@ test("v35 Sets each Set collapsible bubble closed default, tap open/close, arrow
   assert.ok(app.includes('action === "toggle-set"') && app.includes("openSets.has(set) ? openSets.delete(set) : openSets.add(set); render(true);"), "toggle + scroll preserve render(true)");
   assert.ok(app.includes("if (set) openSets.add(set);"), "search opens containing set");
   assert.ok(css.includes(".set-head{"));
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
 });
 
 test("v36 Refresh one tap gets latest: no HTTP-cache stale app.js/sw.js, marks untouched", async () => {
@@ -923,9 +923,9 @@ test("v36 Refresh one tap gets latest: no HTTP-cache stale app.js/sw.js, marks u
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   // Versioned asset URLs: fresh index can never pair with stale cached code
-  assert.ok(index.includes('styles.css?v=20261229-38') && index.includes('app.js?v=20261229-38'), "index assets versioned");
-  assert.ok(app.includes('from "./logic.js?v=20261229-38"'), "logic import versioned");
-  assert.ok(sw.includes("app.js?v=20261229-38") && sw.includes("logic.js?v=20261229-38") && sw.includes("styles.css?v=20261229-38"), "sw precache matches versioned URLs");
+  assert.ok(index.includes('styles.css?v=20261229-39') && index.includes('app.js?v=20261229-39'), "index assets versioned");
+  assert.ok(app.includes('from "./logic.js?v=20261229-39"'), "logic import versioned");
+  assert.ok(sw.includes("app.js?v=20261229-39") && sw.includes("logic.js?v=20261229-39") && sw.includes("styles.css?v=20261229-39"), "sw precache matches versioned URLs");
   // SW update check bypasses HTTP cache; new controller reloads open app once
   assert.ok(app.includes('register(`./sw.js?v=${APP_VERSION}`, { updateViaCache: "none" })'), "sw.js check never HTTP-cached");
   assert.ok(app.includes("reg.update()") && app.includes('"controllerchange"') && app.includes("hadController"), "update check + auto reload on takeover");
@@ -945,7 +945,7 @@ test("v36 Refresh one tap gets latest: no HTTP-cache stale app.js/sw.js, marks u
   assert.ok(fn.includes('fetch(url, { cache: "reload" })'), "refresh fetches bypass HTTP cache");
   assert.ok(fn.includes("location.replace(refreshUrl(location.href))"), "reload with fresh stamp");
   assert.ok(!fn.includes("localStorage.removeItem") && !fn.includes("localStorage.clear"), "marks/data never erased");
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
 });
 
 test("v37 topic qa.md hidden, QA Class keeps all Q/A", () => {
@@ -960,7 +960,7 @@ test("v37 topic qa.md hidden, QA Class keeps all Q/A", () => {
 
 test("v38 QA Class folder notes/qa-class, not learning/qa-interview", async () => {
   const logic = await import("../logic.js");
-  assert.equal(logic.APP_VERSION, "20261229-38");
+  assert.equal(logic.APP_VERSION, "20261229-39");
   assert.equal(logic.topicFolderSlug("qa-interview"), "qa-class");
   assert.equal(logic.prettyTopicName("qa-class"), "QA Class");
   assert.equal(logic.defaultStatusForFolder("qa-class"), "in-progress");
@@ -1001,5 +1001,25 @@ test("v38 QA Class folder notes/qa-class, not learning/qa-interview", async () =
     assert.ok(y.includes('"notes/learning/**"'), wf + " learning trigger kept");
   }
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("devops-interview-v38"));
+  assert.ok(sw.includes("devops-interview-v39"));
+});
+
+test("v39 QA topic dropdowns + Sets/Assessments below exactly design", async () => {
+  const logic = await import("../logic.js");
+  assert.equal(logic.APP_VERSION, "20261229-39");
+  assert.equal(logic.qaTopicOf({name:"Git · git stash"}), "Git");
+  assert.equal(logic.qaTopicOf({name:"Commit ID / Git SHA — unique"}), "Git");
+  assert.equal(logic.qaTopicOf({name:"Multiple CMD in Dockerfile"}), "Docker");
+  assert.equal(logic.qaTopicOf({name:"Shell Script · if condition"}), "Shell Script");
+  const groups = logic.groupQaByTopic([{name:"Docker · x"},{name:"Git · y"},{name:"Linux · z"},{name:"Git · w",learnt:true}]);
+  assert.deepEqual(groups.map(g=>g.topic), ["Git","Linux","Docker"]);
+  assert.equal(groups[0].learnt, 1);
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const fn = app.slice(app.indexOf("function qaTabSwitch"), app.indexOf("function renderTopic"));
+  assert.ok(!fn.includes('"📚 Sets"'), "no Sets tab");
+  for (const x of ["qaTopicDropdowns","toggle-qa-topic","openQaTopics = new Set()","Sets / Assessments","Git — Sets","AWS Assessment","toggle-qa-below","setsList(setsItems)"])
+    assert.ok(app.includes(x), x);
+  assert.ok(app.includes('openQaTopics.add(`${target.day}|${qaTopicOf(hit)}`)'), "search opens topic dropdown");
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes("devops-interview-v39"));
 });

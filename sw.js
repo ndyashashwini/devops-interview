@@ -1,7 +1,7 @@
-const CACHE = "devops-interview-v38";
+const CACHE = "devops-interview-v39";
 // Versioned asset URLs must match index.html / app.js so the offline copy
 // is the same file the page asks for. Bump ?v= with APP_VERSION every round.
-const ASSETS = ["./", "./index.html", "./styles.css?v=20261229-38", "./app.js?v=20261229-38", "./logic.js?v=20261229-38", "./manifest.webmanifest", "./notes-data.json", "./icons/icon-192.png", "./icons/icon-512.png"];
+const ASSETS = ["./", "./index.html", "./styles.css?v=20261229-39", "./app.js?v=20261229-39", "./logic.js?v=20261229-39", "./manifest.webmanifest", "./notes-data.json", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener("install", event => {
   // cache:"reload" = fetch fresh from GitHub, never the browser HTTP cache,
   // so a new service worker never stores yesterday's app.js as "new".

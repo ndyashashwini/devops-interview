@@ -187,3 +187,5 @@ a{color:var(--accent-dark)}
 
 .set-heading{font-weight:900;margin:18px 2px 8px;font-size:1.05rem}
 .switch button{padding:11px 4px}
+/* v35 Sets collapsible bubbles, closed by default */
+.set-group{margin-bottom:10px}.set-head{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}

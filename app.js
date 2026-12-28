@@ -15,6 +15,7 @@ let query = "";
 let searchOpen = false;
 let openItems = new Set();
 let openDays = new Set();
+let openSets = new Set(); // QA Class Sets: Set 1..15 closed by default
 let session = null;
 let notesSections = [];
 let notesState = "loading"; // loading | ready | failed (offline fallback shows saved topics)
@@ -632,16 +633,32 @@ function qaTabSwitch() {
     ${tabs.map(([id, label]) => `<button class="${qaTab === id ? "active" : ""}" role="tab" aria-selected="${qaTab === id}" data-action="qa-tab" data-tab="${id}">${label}</button>`).join("")}
   </div>`;
 }
+function setLabelOf(item) {
+  const m = String(item?.name || "").match(/^Set (\d+)\b/);
+  return m ? `Set ${m[1]}` : "";
+}
 function setsList(items) {
-  // Sets tab keeps sir's Set 1..15 order, one heading per set.
-  let lastSet = "", html = "";
+  // Sets tab keeps sir's Set 1..15 order. Each set is a collapsible
+  // bubble, closed by default; tap the set bubble to open/close its
+  // 5 questions (arrow › closed, ⌄ open), like Day bubbles.
+  const sets = [], bySet = new Map();
   for (const i of items) {
-    const m = String(i.name || "").match(/^Set (\d+)\b/);
-    const set = m ? `Set ${m[1]}` : "";
-    if (set && set !== lastSet) { lastSet = set; html += `<div class="set-heading">📚 ${set}</div>`; }
-    html += itemCard(i, { simple: true });
+    const set = setLabelOf(i) || "Other";
+    if (!bySet.has(set)) { bySet.set(set, []); sets.push(set); }
+    bySet.get(set).push(i);
   }
-  return html;
+  return sets.map(set => {
+    const list = bySet.get(set);
+    const learnt = list.filter(i => i.learnt).length;
+    const open = openSets.has(set);
+    return `<section class="day-group set-group">
+      <div class="day-head tap-bubble set-head" data-action="toggle-set" data-set="${esc(set)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} ${esc(set)}">
+        <span class="day-toggle"><span>📚 <b>${esc(set)}</b><span class="muted small"> · ${list.length} question${list.length === 1 ? "" : "s"} · ${learnt} learnt</span></span></span>
+        <span class="day-head-right"><span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
+      </div>
+      ${open ? `<div class="day-items">${list.map(i => itemCard(i, { simple: true })).join("")}</div>` : ""}
+    </section>`;
+  }).join("");
 }
 function renderQaInterviewTopic(topic){
   const s=topicStats(allItems(),topic.id);
@@ -1119,6 +1136,7 @@ function handleAction(el) {
   else if (action === "close-modal") closeModal();
   else if (action === "mode") { topicMode = el.dataset.mode; session = null; render(true); }
   else if (action === "qa-tab") { qaTab = el.dataset.tab; render(); }
+  else if (action === "toggle-set") { const set = el.dataset.set; openSets.has(set) ? openSets.delete(set) : openSets.add(set); render(true); } // scroll preserve
   else if (action === "filter") { filter = el.dataset.filter; render(true); }
   else if (action === "toggle-search") { searchOpen = !searchOpen; if (!searchOpen) query = ""; render(true); if (searchOpen) document.querySelector("#search")?.focus(); }
   else if (action === "practice-view") { practiceView = el.dataset.view; session = null; render(true); }
@@ -1234,6 +1252,7 @@ function handleAction(el) {
       openItems.add(target.itemId); // exact bubble expanded
       openDays.add(`${target.topicId}::${target.day}`); // its day/section open
       if (["Scenario questions","Commands","Theory","Sets"].includes(target.day)) qaTab = target.day; // QA tab shows that section only
+      if (target.day === "Sets") { const hit = findItem(target.itemId); const set = hit && setLabelOf(hit); if (set) openSets.add(set); } // its Set bubble open
     } else if (target.kind === "personal") {
       topicMode = "notes"; notesDay = ""; // My doubts / My self notes below days
     } else {

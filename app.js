@@ -119,7 +119,7 @@ function sourceLabel(mark) {
 }
 function askedBadge(item) {
   if (!item.askedCount) return "";
-  return `<span class="badge ${item.askedCount >= 3 ? "hot" : ""}">🎙️ Asked ${item.askedCount}×</span>${item.askedCount >= 3 ? '<span class="badge">🔥 Most asked</span>' : ""}`;
+  return `<span class="badge">🎙️ Asked ${item.askedCount}×</span>`;
 }
 
 function render(preserveScroll = false) {
@@ -170,7 +170,7 @@ function renderHome() {
         <span class="pill accent">NEXT Q/A${data.qa.date ? " · " + esc(data.qa.date) : ""}</span>
       </div>
       <div class="qa-topics">${qaTopics.map(t => `${topicIcon(t,"brand-icon sm")} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ") || "No topic selected"}</div>
-      <p class="muted small">⚡ Quick glance · 🔥 Most asked · ⭐ Must know · ❓ My doubts · ${qaItems.length} points ready</p>
+      <p class="muted small">⚡ Quick glance · 🎙️ Asked count · ⭐ Must know · ❓ My doubts · ${qaItems.length} points ready</p>
       <div class="row">
         <button class="btn primary" data-action="open-qa" style="flex:1">${brandIcon("brain","brand-icon sm")} Start Smart mix practice</button>
         <button class="btn" data-action="edit-qa">✏️ Edit topics</button>
@@ -345,7 +345,7 @@ async function loadNotesText(path) {
 }
 function filterChips() {
   const chips = [
-    ["all", "⚡ All"], ["most", "🔥 Most asked"], ["must", "⭐ Must know"],
+    ["all", "⚡ All"], ["asked", "🎙️ Asked"], ["must", "⭐ Must know"],
     ["doubts", "❓ My doubts"], ["remaining", topicMode === "learn" ? "☐ Not learnt" : "☐ Not practised today"],
     ["reference", "🔗 Reference"]
   ];
@@ -645,7 +645,7 @@ function renderSummary() {
     <div class="section-title"><h2>Topics</h2></div>
     <section class="card">${shownTopics().map(t => {
       const s = topicStats(allItems(), t.id);
-      return `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--border)"><span>${topicIcon(t,"brand-icon sm")} <b>${esc(t.name)}</b></span><span class="muted small">${s.learnt}/${s.total} learnt · 🔥 ${s.mostAsked} most asked</span></div>`;
+      return `<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--border)"><span>${topicIcon(t,"brand-icon sm")} <b>${esc(t.name)}</b></span><span class="muted small">${s.learnt}/${s.total} learnt · 🎙️ ${s.asked} asked</span></div>`;
     }).join("")}</section>
     <div class="section-title"><h2>💾 Data & Backup</h2></div>
     <section class="card">

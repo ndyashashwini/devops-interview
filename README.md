@@ -7,7 +7,7 @@ Everyday learn and practice app for DevOps interview Q/A. Version 1 — simple c
 - Q/A topics are editable inside the app (select/unselect, main topic, optional date). Nothing is hard-coded.
 - Learn mode: add points manually, dropdown details, Learnt tick, asked count badge.
 - Practice mode: Cards (speak answer, hidden answer) + List quick glance, Smart mix shuffle, Confident / Still doubt, Reset practice.
-- Asked count with Most asked mark, Backup / Restore data, installable PWA.
+- Asked count badge (asked once also important; no Most asked filter), Backup / Restore data, installable PWA.
 
 ## Run locally
 ```bash
@@ -174,3 +174,7 @@ Token is saved only on that device (browser storage). It is never in app code, n
 - Pipeline runs only for code + `notes/learning/**`. Detailed/revision/doubts/self-notes-only pushes run no pipeline (app reads those from GitHub raw after Refresh).
 - Fixed: Notes/Revision/Learning pills stuck on "Loading…" forever (fetch never started). Now fetch starts, 10-second timeout, GitHub raw fallback, clear "coming soon / not added yet" message if file truly missing.
 - Migration: run `move-learning-notes.sh` from the migration zip inside repo folder once, check `git status`, push. Code zip itself has no notes/ folder.
+
+## Version 20261228-25 — Q/A Interview topic, no Most asked filter
+- Removed 🔥 Most asked filter/badge everywhere; 🎙️ Asked count badge only, 🎙️ Asked filter shows every asked point (even Asked 1×), highest first.
+- New separate topic from notes/learning/qa-interview/ with scenario.md, commands.md, theory.md sections, sorted by asked count. Future Q/A recordings go only there; old topic Q/A unchanged.

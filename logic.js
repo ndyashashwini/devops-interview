@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261226-24";
+export const APP_VERSION = "20261228-25";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -36,6 +36,7 @@ export const TOPIC_ICONS = [
 export function suggestedIconForTopic(name){
   const n=String(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
   const aliases={"shell scripting":"Shell Script","shell":"Shell Script","k8s":"Kubernetes","amazon web services":"AWS","cicd":"ci cd","github actions":"ci cd","argo":"Argo CD","argocd":"Argo CD","helm chart":"Helm","microsoft azure":"Azure"};
+  if(n==="qa interview"||n==="q a interview") return "🎙️";
   const wanted=aliases[n]||n;
   return TOPIC_ICONS.find(x=>x.label.toLowerCase().replace(/[^a-z0-9]+/g," ")===wanted)?.icon||"";
 }
@@ -137,7 +138,7 @@ export function topicStats(items, topicId) {
     learnt: list.filter(i => i.learnt).length,
     practised: list.filter(i => i.practisedToday).length,
     doubts: list.filter(i => i.confidence === "doubt").length,
-    mostAsked: list.filter(i => i.askedCount >= 3).length
+    asked: list.filter(i => i.askedCount > 0).length
   };
 }
 
@@ -148,7 +149,7 @@ export function filterItems(items, { topicIds = null, query = "", filter = "all"
     list = list.filter(i => [i.name, i.meaning, i.question, i.answer, i.usedFor, i.variations, i.example]
       .join(" ").toLowerCase().includes(q));
   }
-  if (filter === "most") list = list.filter(i => i.askedCount > 0).sort((a, b) => b.askedCount - a.askedCount);
+  if (filter === "asked") list = list.filter(i => i.askedCount > 0).sort((a, b) => b.askedCount - a.askedCount);
   else if (filter === "must") list = list.filter(i => i.mustKnow);
   else if (filter === "doubts") list = list.filter(i => i.confidence === "doubt");
   else if (filter === "remaining") list = list.filter(i => mode === "learn" ? !i.learnt : !i.practisedToday);
@@ -229,6 +230,9 @@ export function sectionLabelForFile(fileName) {
   const day = base.match(/^day[-_ ]?(\d+)$/);
   if (day) return `Day ${Number(day[1])}`;
   if (base === "qa" || base === "q-a" || base === "qa-questions") return "Q/A questions";
+  if (base === "scenario" || base === "scenarios") return "Scenario questions";
+  if (base === "commands" || base === "command") return "Commands";
+  if (base === "theory") return "Theory";
   if (base === "notes-extra" || base === "extra-notes") return "Extra notes";
   return base.replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
@@ -274,7 +278,7 @@ export function parseNotesMarkdown(md, { topicFolder = "", classDay = "" } = {})
     ...pt,
     id: seededPointId(topicFolder, classDay, pt.name),
     classDay,
-    sourceMark: classDay === "Q/A questions" ? "qa" : "notes",
+    sourceMark: ["Q/A questions","Scenario questions","Commands","Theory"].includes(classDay) ? "qa" : "notes",
     seeded: true
   }));
 }
@@ -686,11 +690,11 @@ export function groupItemsByDay(items, notesDays = []) {
     const match = label.match(/^Day (\d+)$/);
     return match ? Number(match[1]) : null;
   };
-  const rank = label => label === "General / No day" ? 4 : label === "Extra notes" ? 3 : label === "Q/A questions" ? 2 : dayNumber(label) !== null ? 0 : 1;
+  const rank = label => label === "General / No day" ? 6 : label === "Extra notes" ? 5 : label === "Q/A questions" ? 4 : label === "Theory" ? 3 : label === "Commands" ? 2 : label === "Scenario questions" ? 1 : dayNumber(label) !== null ? 0 : 1;
   return [...groups.entries()]
     .map(([label, groupItems]) => ({
       label,
-      items: groupItems,
+      items: ["Scenario questions","Commands","Theory","Q/A questions"].includes(label) ? [...groupItems].sort((a,b)=>(b.askedCount||0)-(a.askedCount||0)) : groupItems,
       learnt: groupItems.filter(i => i.learnt).length
     }))
     .sort((a, b) => {
@@ -709,7 +713,7 @@ export function groupItemsByDay(items, notesDays = []) {
 const TOPIC_FOLDER_NAMES = {
   "linux": "Linux", "docker": "Docker", "aws": "AWS", "shell-script": "Shell Script",
   "kubernetes": "Kubernetes", "terraform": "Terraform", "git": "Git", "github": "GitHub",
-  "jenkins": "Jenkins", "devops": "DevOps", "ci-cd": "CI/CD", "python": "Python",
+  "jenkins": "Jenkins", "qa-interview": "Q/A Interview", "devops": "DevOps", "ci-cd": "CI/CD", "python": "Python",
   "azure": "Azure", "yaml": "YAML", "helm": "Helm", "argo-cd": "Argo CD", "argocd": "Argo CD",
   "argo": "Argo CD", "prometheus": "Prometheus", "grafana": "Grafana", "ansible": "Ansible", "monitoring": "Monitoring", "security": "Security",
   "database": "Database", "networking": "Networking", "deploy": "Deploy",
@@ -728,7 +732,7 @@ export function prettyTopicName(folder) {
 export function defaultStatusForFolder(folder) {
   const slug = slugify(folder);
   if (COMPLETED_FOLDERS.has(slug)) return "completed";
-  if (slug === "aws") return "in-progress";
+  if (slug === "aws" || slug === "qa-interview") return "in-progress";
   return "yet-to-start";
 }
 
@@ -738,7 +742,7 @@ export function defaultStatusForFolder(folder) {
 // return. Manual topics with no notes folder are hidden the same way
 // (data kept in backup). sections == null means notes not loaded yet.
 export function notesFolders(sections) {
-  const order = ["linux", "shell-script", "docker", "git", "jenkins", "aws", "azure", "kubernetes", "terraform", "python", "yaml", "helm", "argo-cd", "argocd", "prometheus", "grafana", "github", "devops", "ci-cd"];
+  const order = ["qa-interview", "linux", "shell-script", "docker", "git", "jenkins", "aws", "azure", "kubernetes", "terraform", "python", "yaml", "helm", "argo-cd", "argocd", "prometheus", "grafana", "github", "devops", "ci-cd"];
   return [...new Set((sections || []).map(sec => slugify(sec.topicFolder)).filter(f => f && !isReservedNotesFolder(f)))]
     .sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)) || a.localeCompare(b));
 }

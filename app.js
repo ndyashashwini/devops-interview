@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl } from "./logic.js";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic } from "./logic.js";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -155,8 +155,6 @@ function sideArrows() {
 }
 
 function renderHome() {
-  const qaTopics = shownTopics().filter(t => data.qa.topicIds.includes(t.id));
-  const qaItems = allItems().filter(i => data.qa.topicIds.includes(i.topicId));
   app.innerHTML = `<main class="wrap">
     <div class="topbar">
       <div class="brand"><h1>${brandIcon("devops","brand-icon lg")} DevOps Interview</h1><p>Every day learn · practice · speak with confidence</p></div>
@@ -164,18 +162,6 @@ function renderHome() {
     </div>
 
     ${todayCard()}
-    <section class="qa-card">
-      <div class="qa-head">
-        <div class="qa-title">${brandIcon("devops")} Interview Q/A Prep</div>
-        <span class="pill accent">NEXT Q/A${data.qa.date ? " · " + esc(data.qa.date) : ""}</span>
-      </div>
-      <div class="qa-topics">${qaTopics.map(t => `${topicIcon(t,"brand-icon sm")} ${esc(t.name)}${t.id === data.qa.mainTopicId ? " ⭐ main" : ""}`).join(" · ") || "No topic selected"}</div>
-      <p class="muted small">⚡ Quick glance · 🎙️ Asked count · ⭐ Must know · ❓ My doubts · ${qaItems.length} points ready</p>
-      <div class="row">
-        <button class="btn primary" data-action="open-qa" style="flex:1">${brandIcon("brain","brand-icon sm")} Start Smart mix practice</button>
-        <button class="btn" data-action="edit-qa">✏️ Edit topics</button>
-      </div>
-    </section>
 
     <div class="section-title"><h2>My topics</h2><span class="muted small">Tap a card → its own page</span></div>
     <section class="topic-grid">
@@ -214,8 +200,8 @@ function todayCard() {
     <div class="row between"><b>🌤️ Today</b><span class="muted small">${esc(day)}</span></div>
     <p class="muted small" style="margin:8px 0">❓ ${t.doubts} doubt${t.doubts === 1 ? "" : "s"} open · ✓ ${t.practised} practised today · ${t.learnt}/${t.total} learnt</p>
     <div class="row">
-      <button class="btn primary" data-action="open-qa" style="flex:1">🎯 Q/A Prep</button>
-      <button class="btn" data-action="open-search" style="flex:1">🔎 Search all</button>
+      <button class="btn primary" data-action="open-search" style="flex:1">🔎 Search all</button>
+      <button class="btn" data-action="edit-qa">✏️ Edit topics</button>
     </div>
   </section>`;
 }
@@ -718,32 +704,35 @@ function openModal(html) {
 function closeModal() { modalRoot.innerHTML = ""; }
 
 function editQaModal() {
-  let selected = new Set(data.qa.topicIds);
-  let main = data.qa.mainTopicId;
-  openModal(`<h2>Set next Q/A</h2><p class="muted">Tap topics to select / unselect. No hard code, no push.</p>
+  const visibleIds = shownTopics().map(t => t.id);
+  let sel = resolveQaSelection(data.qa.topicIds, data.qa.mainTopicId, visibleIds);
+  const mainOptions = () => shownTopics().filter(t => sel.topicIds.includes(t.id))
+    .map(t => `<option value="${t.id}" ${t.id === sel.mainTopicId ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+  openModal(`<h2>Set next Q/A</h2><p class="muted">Tap topics to select / unselect. ✓ = selected. Removing the ⭐ main topic moves ⭐ to the next selected topic. No hard code, no push.</p>
     <div class="form">
       <div class="topic-select" id="qa-topics">
-        ${shownTopics().map(t => `<button type="button" data-topic="${t.id}" class="${selected.has(t.id) ? "selected" : ""}">${selected.has(t.id) ? "✓ " : ""}${topicIcon(t,"brand-icon sm")} ${esc(t.name)}</button>`).join("")}
+        ${shownTopics().map(t => `<button type="button" data-topic="${t.id}" class="${sel.topicIds.includes(t.id) ? "selected" : ""}" aria-pressed="${sel.topicIds.includes(t.id)}">${sel.topicIds.includes(t.id) ? "✓ " : ""}${topicIcon(t,"brand-icon sm")} ${esc(t.name)}</button>`).join("")}
       </div>
       <div class="field"><label>⭐ Main topic (more questions from it)</label>
-        <select id="qa-main">${shownTopics().map(t => `<option value="${t.id}" ${t.id === main ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
+        <select id="qa-main">${mainOptions()}</select>
       </div>
       <div class="field"><label>📅 Q/A date (optional)</label><input id="qa-date" type="date" value="${esc(data.qa.date)}"></div>
       <div class="row"><button class="btn" style="flex:1" data-action="close-modal">Cancel</button>
       <button class="btn primary" style="flex:1" id="qa-save">Save</button></div>
     </div>`);
   modalRoot.querySelectorAll("#qa-topics button").forEach(btn => btn.addEventListener("click", () => {
-    const id = btn.dataset.topic;
-    selected.has(id) ? selected.delete(id) : selected.add(id);
-    const t = topicById(id);
-    btn.classList.toggle("selected", selected.has(id));
-    btn.innerHTML = `${selected.has(id) ? "✓ " : ""}${topicIcon(t,"brand-icon sm")} ${esc(t.name)}`;
+    sel = toggleQaTopic(sel.topicIds, modalRoot.querySelector("#qa-main").value || sel.mainTopicId, btn.dataset.topic, visibleIds);
+    const t = topicById(btn.dataset.topic);
+    const on = sel.topicIds.includes(btn.dataset.topic);
+    btn.classList.toggle("selected", on);
+    btn.setAttribute("aria-pressed", String(on));
+    btn.innerHTML = `${on ? "✓ " : ""}${topicIcon(t,"brand-icon sm")} ${esc(t.name)}`;
+    modalRoot.querySelector("#qa-main").innerHTML = mainOptions();
   }));
   modalRoot.querySelector("#qa-save").addEventListener("click", () => {
-    if (!selected.size) return toast("Select at least one topic");
-    main = modalRoot.querySelector("#qa-main").value;
-    if (!selected.has(main)) selected.add(main);
-    data.qa = { topicIds: [...selected], mainTopicId: main, date: modalRoot.querySelector("#qa-date").value };
+    sel = resolveQaSelection(sel.topicIds, modalRoot.querySelector("#qa-main").value, visibleIds);
+    if (!sel.topicIds.length) return toast("Select at least one topic");
+    data.qa = { topicIds: sel.topicIds, mainTopicId: sel.mainTopicId, date: modalRoot.querySelector("#qa-date").value };
     save("Q/A topics saved ✓"); closeModal(); render(true);
   });
 }

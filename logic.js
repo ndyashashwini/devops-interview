@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261228-26";
+export const APP_VERSION = "20261228-27";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -806,4 +806,20 @@ export function syncAutoTopics(data, sections) {
   }
   return { added, qaChanged, visibleTopicIds: visibleIds, removedTopicIds,
     changed: added.length > 0 || qaChanged || data.hiddenAutoTopics.length !== hiddenBefore };
+}
+
+// v27 Edit topics fix: unselecting the ⭐ Main topic must really remove it.
+// Old save re-added main (`if (!selected.has(main)) selected.add(main)`),
+// so removing Linux (the default main) never stuck. Main now moves to the
+// first still-selected topic; an unselected topic is never re-added.
+export function resolveQaSelection(selectedIds, mainId, visibleIds = null) {
+  let ids = [...new Set(selectedIds || [])];
+  if (visibleIds) ids = ids.filter(id => visibleIds.includes(id));
+  const main = ids.includes(mainId) ? mainId : (ids[0] || "");
+  return { topicIds: ids, mainTopicId: main };
+}
+export function toggleQaTopic(selectedIds, mainId, topicId, visibleIds = null) {
+  const set = new Set(selectedIds || []);
+  set.has(topicId) ? set.delete(topicId) : set.add(topicId);
+  return resolveQaSelection([...set], mainId, visibleIds);
 }

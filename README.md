@@ -178,3 +178,7 @@ Token is saved only on that device (browser storage). It is never in app code, n
 ## Version 20261228-26 — Q/A Interview topic, no Most asked filter
 - Removed 🔥 Most asked filter/badge everywhere; 🎙️ Asked count badge only, 🎙️ Asked filter shows every asked point (even Asked 1×), highest first.
 - New separate topic from notes/learning/qa-interview/ with scenario.md, commands.md, theory.md sections, sorted by asked count. Future Q/A recordings go only there; old topic Q/A unchanged.
+
+## Version 20261228-27 — no duplicate Q/A, Edit topics fix
+- First page: duplicate Interview Q/A Prep card and Today Q/A Prep button removed. Today card keeps 🔎 Search all (+ small ✏️ Edit topics); 🎙️ Q/A Interview topic card stays in My topics.
+- Edit topics: unselecting the ⭐ main topic (e.g. Linux) now sticks — ⭐ moves to the next selected topic, Save never re-adds an unselected topic. ⭐ dropdown lists selected topics only.

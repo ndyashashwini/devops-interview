@@ -198,3 +198,4 @@ a{color:var(--accent-dark)}
 .notes-body img.notes-img,.shot-fig img{width:100%;height:auto;object-fit:contain}
 .shot-fig{overflow:visible}
 .zoom-scroll .zoom-img{height:auto;max-height:none;object-fit:contain}
+.assess-video{width:100%;height:auto;display:block;border-radius:14px;background:#000}.rec-fig{margin:12px 0}

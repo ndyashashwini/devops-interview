@@ -1,5 +1,5 @@
 import { cp, mkdir, rm, readdir, readFile, writeFile } from "node:fs/promises";
-import { parseNotesMarkdown, sectionLabelForFile, isReservedNotesFolder, planLearningSections, assessmentNumber, screenshotCaption } from "../logic.js";
+import { parseNotesMarkdown, sectionLabelForFile, isReservedNotesFolder, planLearningSections, assessmentNumber, screenshotCaption, recordingCaption } from "../logic.js";
 
 // v24: learning-points notes live in notes/learning/<topic>/*.md.
 // Old notes/<topic>/*.md still scanned as fallback during migration;
@@ -56,10 +56,15 @@ try {
       screenshots = (await readdir(`${dir}/screenshots`)).filter(f => /\.png$/i.test(f)).sort()
         .map(file => ({ file, path: `${dir}/screenshots/${file}`, caption: screenshotCaption(file) }));
     } catch {}
+    let recordings = [];
+    try {
+      recordings = (await readdir(`${dir}/recordings`)).filter(f => /\.mp4$/i.test(f)).sort()
+        .map(file => ({ file, path: `${dir}/recordings/${file}`, caption: recordingCaption(file) }));
+    } catch {}
     assessments.push({ id: folder, number: assessmentNumber(folder), title,
       questionPath: `${dir}/question.md`, summaryPath: `${dir}/summary.md`,
-      detailedPath: `${dir}/detailed.md`, screenshots });
-    console.log(`${dir}: ${screenshots.length} screenshots`);
+      detailedPath: `${dir}/detailed.md`, screenshots, recordings });
+    console.log(`${dir}: ${screenshots.length} screenshots, ${recordings.length} recordings`);
   }
   const guideMd = await readFile(`${assessBase}/assessment-guide/points.md`, "utf8");
   const guidePoints = parseNotesMarkdown(guideMd, { topicFolder: "aws-assessment", classDay: "Assignment" });

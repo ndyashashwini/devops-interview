@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-47";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS, assessmentTabsFor } from "./logic.js?v=20261229-48";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -20,7 +20,7 @@ let openQaTopics = new Set(); // v39 topic dropdowns closed default, key tab|top
 let openQaBelow = new Set(); // Sets tab dropdowns: git-sets | assessment-guide
 let assessments = []; // v42 AWS Practical Assessment manifest from build
 let openAssessments = new Set(); // assessment ids open in Sets tab
-let assessmentTab = {}; // assessment id -> summary | screenshots | detailed
+let assessmentTab = {}; // assessment id -> summary | recording | screenshots | detailed
 let questionFolded = new Set(); // assessment ids with question folded
 let openAnswers = new Set(); // v44 Answer bubble closed by default
 let zoomScale = 1;
@@ -723,7 +723,8 @@ function assessmentMarkdown(path) {
 }
 function assessmentBubble(a) {
   const open = openAssessments.has(a.id);
-  const tab = assessmentTab[a.id] || "summary";
+  const tabs = assessmentTabsFor(a);
+  const tab = tabs.some(t => t.id === assessmentTab[a.id]) ? assessmentTab[a.id] : "summary";
   const shortTitle = a.title.replace(/^AWS Practical Assignment \d+\s*[—-]\s*/i, "");
   let body = "";
   if (open) {
@@ -734,7 +735,12 @@ function assessmentBubble(a) {
       ? `<div class="notes-body">${renderMarkdown(qText.replace(/^#.*$/m, ""), { path: a.questionPath })}</div>`
       : `<div class="muted small">Loading question…</div>`);
     let tabBody = "";
-    if (tab === "screenshots") {
+    if (tab === "recording") {
+      tabBody = a.recordings.length ? a.recordings.map(rec => `<figure class="shot-fig rec-fig">
+          <video class="assess-video" controls preload="metadata" playsinline src="${esc(rec.path)}"></video>
+          <figcaption class="muted small">${esc(rec.caption)}</figcaption></figure>`).join("")
+        : `<div class="card empty small">No recordings yet.</div>`;
+    } else if (tab === "screenshots") {
       tabBody = a.screenshots.length ? a.screenshots.map(sh => `<figure class="shot-fig">
           <img class="notes-img zoomable" data-action="zoom-image" data-caption="${esc(sh.caption)}" src="${esc(sh.path)}" alt="${esc(sh.caption)}" loading="lazy" title="Tap to see big">
           <figcaption class="muted small">${esc(sh.caption)}</figcaption></figure>`).join("")
@@ -753,7 +759,7 @@ function assessmentBubble(a) {
           <span><b>Answer</b></span><span class="bubble-arrow" aria-hidden="true">${openAnswers.has(a.id) ? "⌄" : "›"}</span>
         </div>
         ${openAnswers.has(a.id) ? `<div class="switch assess-tabs" role="tablist" aria-label="Assessment tabs">
-          ${ASSESSMENT_TABS.map(t => `<button class="${tab === t.id ? "active" : ""}" role="tab" aria-selected="${tab === t.id}" data-action="assessment-tab" data-id="${esc(a.id)}" data-tab="${t.id}">${t.label}</button>`).join("")}
+          ${tabs.map(t => `<button class="${tab === t.id ? "active" : ""}" role="tab" aria-selected="${tab === t.id}" data-action="assessment-tab" data-id="${esc(a.id)}" data-tab="${t.id}">${t.label}</button>`).join("")}
         </div>
         ${tabBody}` : ""}
       </section>
@@ -761,7 +767,7 @@ function assessmentBubble(a) {
   }
   return `<section class="day-group set-group">
     <div class="day-head tap-bubble set-head" data-action="toggle-assessment" data-id="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open ? "Close" : "Open"} Assessment ${a.number}">
-      <span class="day-toggle"><span>🧪 <b>Assessment ${a.number}</b> — ${esc(shortTitle)}<span class="muted small"> · ✓ Done · ${a.screenshots.length} screenshots</span></span></span>
+      <span class="day-toggle"><span>🧪 <b>Assessment ${a.number}</b> — ${esc(shortTitle)}<span class="muted small"> · ✓ Done · ${a.screenshots?.length ? `${a.screenshots.length} screenshots` : `${a.recordings?.length || 0} recordings`}</span></span></span>
       <span class="day-head-right"><span class="bubble-arrow" aria-hidden="true">${open ? "⌄" : "›"}</span></span>
     </div>${body}
   </section>`;

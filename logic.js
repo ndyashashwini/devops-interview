@@ -1,4 +1,4 @@
-export const APP_VERSION = "20261229-47";
+export const APP_VERSION = "20261229-48";
 export const DATA_VERSION = 2;
 
 // Proper original-style logo icons, stored as brand tokens and drawn as
@@ -966,6 +966,23 @@ export function screenshotCaption(file) {
 }
 export const ASSESSMENT_TABS = [
   { id: "summary", label: "Summary" },
+  { id: "recording", label: "Recording" },
   { id: "screenshots", label: "Screenshots" },
   { id: "detailed", label: "Detailed" }
 ];
+export function recordingCaption(file) {
+  const name = String(file || "").replace(/\.mp4$/i, "");
+  const known = {
+    "01-iam": "IAM role and policies",
+    "02-lambda-cloudwatch": "Lambda and CloudWatch",
+    "03-s3": "S3 bucket and CSV proof"
+  };
+  return known[name] || name.replace(/^\d+-/, "").replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+export function assessmentTabsFor(a) {
+  return ASSESSMENT_TABS.filter(t =>
+    t.id === "recording" ? (a?.recordings?.length > 0)
+    : t.id === "screenshots" ? (a?.screenshots?.length > 0)
+    : true);
+}

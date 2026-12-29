@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-45";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-47";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -23,6 +23,7 @@ let openAssessments = new Set(); // assessment ids open in Sets tab
 let assessmentTab = {}; // assessment id -> summary | screenshots | detailed
 let questionFolded = new Set(); // assessment ids with question folded
 let openAnswers = new Set(); // v44 Answer bubble closed by default
+let zoomScale = 1;
 let session = null;
 let notesSections = [];
 let notesState = "loading"; // loading | ready | failed (offline fallback shows saved topics)
@@ -1285,9 +1286,19 @@ function handleAction(el) {
   else if (action === "toggle-answer") { openAnswers.has(id) ? openAnswers.delete(id) : openAnswers.add(id); render(true); }
   else if (action === "toggle-question") { questionFolded.has(id) ? questionFolded.delete(id) : questionFolded.add(id); render(true); }
   else if (action === "zoom-image") {
-    openModal(`<div class="row between"><h2>${esc(el.dataset.caption || "Screenshot")}</h2><button class="btn" data-action="close-modal">Close</button></div>
-      <img class="zoom-img" style="width:100%" src="${esc(el.getAttribute("src"))}" alt="${esc(el.dataset.caption || "")}">`);
+    zoomScale = 1;
+    openModal(`<div class="row between"><h2>${esc(el.dataset.caption || "Screenshot")}</h2><span class="row"><button class="btn" data-action="zoom-out" aria-label="Zoom out">－</button><button class="btn" data-action="zoom-reset">100%</button><button class="btn" data-action="zoom-in" aria-label="Zoom in">＋</button><button class="btn" data-action="close-modal">Close</button></span></div>
+      <p class="muted small">Mouse scroller on picture = zoom in/out · tap picture = zoom · drag/scroll to move when zoomed</p>
+      <div class="zoom-scroll"><img class="zoom-img" id="zoom-img" src="${esc(el.getAttribute("src"))}" alt="${esc(el.dataset.caption || "")}"></div>`);
+    const img = document.querySelector("#zoom-img");
+    const applyZoom = () => { if (img) img.style.width = `${zoomScale * 100}%`; const b=document.querySelector('[data-action="zoom-reset"]'); if(b) b.textContent = `${Math.round(zoomScale*100)}%`; };
+    img?.addEventListener("wheel", e => { e.preventDefault(); zoomScale = Math.min(4, Math.max(1, zoomScale * (e.deltaY < 0 ? 1.15 : 0.87))); applyZoom(); }, { passive: false });
+    img?.addEventListener("click", () => { zoomScale = zoomScale > 1 ? 1 : 2; applyZoom(); });
+    window.__applyZoom = applyZoom;
   }
+  else if (action === "zoom-in") { zoomScale = Math.min(4, zoomScale * 1.25); window.__applyZoom?.(); }
+  else if (action === "zoom-out") { zoomScale = Math.max(1, zoomScale / 1.25); window.__applyZoom?.(); }
+  else if (action === "zoom-reset") { zoomScale = 1; window.__applyZoom?.(); }
   else if (action === "copy-code") {
     const code = el.parentElement?.querySelector("code")?.textContent || "";
     const done = () => { el.textContent = "Copied ✓"; toast("Commands copied ✓"); setTimeout(() => { el.textContent = "Copy"; }, 2000); };

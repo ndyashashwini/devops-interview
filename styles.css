@@ -194,3 +194,7 @@ a{color:var(--accent-dark)}
 .assess-tabs{margin:10px 0}.assess-question{padding:8px 12px}.shot-fig{margin:10px 0;text-align:center}.shot-fig img{max-width:100%;border-radius:14px}.zoom-img{max-width:100%;height:auto;border-radius:12px}.code-wrap{position:relative}.code-copy{position:absolute;top:6px;right:6px;padding:4px 10px;font-size:12px;z-index:2}
 .assess-answer{padding:8px 12px;margin-top:10px}
 .modal:has(.zoom-img){max-width:96vw;width:96vw}.zoom-img{width:100%;max-height:82dvh;object-fit:contain}
+.zoom-scroll{overflow:auto;max-height:80dvh;border-radius:12px}.zoom-scroll .zoom-img{max-width:none;width:100%;cursor:zoom-in}
+.notes-body img.notes-img,.shot-fig img{width:100%;height:auto;object-fit:contain}
+.shot-fig{overflow:visible}
+.zoom-scroll .zoom-img{height:auto;max-height:none;object-fit:contain}

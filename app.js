@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-43";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-44";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -22,6 +22,7 @@ let assessments = []; // v42 AWS Practical Assessment manifest from build
 let openAssessments = new Set(); // assessment ids open in Sets tab
 let assessmentTab = {}; // assessment id -> summary | screenshots | detailed
 let questionFolded = new Set(); // assessment ids with question folded
+let openAnswers = new Set(); // v44 Answer bubble closed by default
 let session = null;
 let notesSections = [];
 let notesState = "loading"; // loading | ready | failed (offline fallback shows saved topics)
@@ -746,10 +747,15 @@ function assessmentBubble(a) {
           <span><b>Question</b></span><span class="bubble-arrow" aria-hidden="true">${folded ? "›" : "⌄"}</span>
         </div>${qBody}
       </section>
-      <div class="switch assess-tabs" role="tablist" aria-label="Assessment tabs">
-        ${ASSESSMENT_TABS.map(t => `<button class="${tab === t.id ? "active" : ""}" role="tab" aria-selected="${tab === t.id}" data-action="assessment-tab" data-id="${esc(a.id)}" data-tab="${t.id}">${t.label}</button>`).join("")}
-      </div>
-      ${tabBody}
+      <section class="card assess-answer">
+        <div class="day-head tap-bubble" data-action="toggle-answer" data-id="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${openAnswers.has(a.id)}">
+          <span><b>Answer</b></span><span class="bubble-arrow" aria-hidden="true">${openAnswers.has(a.id) ? "⌄" : "›"}</span>
+        </div>
+        ${openAnswers.has(a.id) ? `<div class="switch assess-tabs" role="tablist" aria-label="Assessment tabs">
+          ${ASSESSMENT_TABS.map(t => `<button class="${tab === t.id ? "active" : ""}" role="tab" aria-selected="${tab === t.id}" data-action="assessment-tab" data-id="${esc(a.id)}" data-tab="${t.id}">${t.label}</button>`).join("")}
+        </div>
+        ${tabBody}` : ""}
+      </section>
     </div>`;
   }
   return `<section class="day-group set-group">
@@ -773,10 +779,12 @@ function qaBelowSection(setsItems) {
   return `<div style="margin:4px 0"><b>📚 Sets</b></div>
     <section class="day-group qa-below-group">${head("git-sets", gitOpen, "Git — Sets", `Set 1–15 · ${setsItems.length} questions · ${setsLearnt} learnt`)}
       ${gitOpen ? `<div class="day-items">${setsList(setsItems)}</div>` : ""}</section>
-    <div style="margin:14px 0 4px"><b>🧪 AWS Practical Assessment</b></div>
-    ${assessments.length ? assessments.map(assessmentBubble).join("") : `<div class="card empty small">No practical assessments yet.</div>`}
-    <section class="day-group qa-below-group">${head("assessment-guide", guideOpen, "Assessment Guide", `${guideItems.length} points · ${guideLearnt} learnt`)}
-      ${guideOpen ? `<div class="day-items">${guideItems.length ? guideItems.map(i => itemCard(i, { simple: true })).join("") : `<div class="card empty small">No guide points yet.</div>`}</div>` : ""}</section>`;
+    <section class="day-group qa-below-group">${head("aws-practical", openQaBelow.has("aws-practical"), "🧪 AWS Practical Assessment", `${assessments.length} assessments · tap to open`)}
+      ${openQaBelow.has("aws-practical") ? `<div class="day-items">
+        ${assessments.length ? assessments.map(assessmentBubble).join("") : `<div class="card empty small">No practical assessments yet.</div>`}
+        <section class="day-group qa-below-group">${head("assessment-guide", guideOpen, "Assessment Guide", `${guideItems.length} points · ${guideLearnt} learnt`)}
+          ${guideOpen ? `<div class="day-items">${guideItems.length ? guideItems.map(i => itemCard(i, { simple: true })).join("") : `<div class="card empty small">No guide points yet.</div>`}</div>` : ""}</section>
+      </div>` : ""}</section>`;
 }
 function renderQaInterviewTopic(topic){
   const s=topicStats(allItems(),topic.id);
@@ -1274,6 +1282,7 @@ function handleAction(el) {
   else if (action === "toggle-qa-below") { const k = el.dataset.key; openQaBelow.has(k) ? openQaBelow.delete(k) : openQaBelow.add(k); render(true); }
   else if (action === "toggle-assessment") { openAssessments.has(id) ? openAssessments.delete(id) : openAssessments.add(id); render(true); }
   else if (action === "assessment-tab") { assessmentTab[id] = el.dataset.tab; render(true); }
+  else if (action === "toggle-answer") { openAnswers.has(id) ? openAnswers.delete(id) : openAnswers.add(id); render(true); }
   else if (action === "toggle-question") { questionFolded.has(id) ? questionFolded.delete(id) : questionFolded.add(id); render(true); }
   else if (action === "zoom-image") {
     openModal(`<div class="row between"><h2>${esc(el.dataset.caption || "Screenshot")}</h2><button class="btn" data-action="close-modal">Close</button></div>
@@ -1393,7 +1402,7 @@ function handleAction(el) {
   else if (action === "search-open") {
     const r = (window.__searchResults || [])[Number(el.dataset.n)]; if (!r) return;
     if (r.type === "assessment") {
-      qaTab = "Sets"; openAssessments.add(r.assessmentId);
+      qaTab = "Sets"; openQaBelow.add("aws-practical"); openAssessments.add(r.assessmentId); openAnswers.add(r.assessmentId);
       assessmentTab[r.assessmentId] = r.assessmentTab || "summary";
       navigate({ name: "topic", topicId: r.topicId }); return;
     }
@@ -1405,7 +1414,7 @@ function handleAction(el) {
       openDays.add(`${target.topicId}::${target.day}`); // its day/section open
       if (["Scenario questions","Commands","Theory"].includes(target.day)) { qaTab = target.day; const hit = findItem(target.itemId); if (hit) openQaTopics.add(`${target.day}|${qaTopicOf(hit)}`); } // tab + its topic dropdown open
       if (target.day === "Sets") { qaTab = "Sets"; openQaBelow.add("git-sets"); const hit = findItem(target.itemId); const set = hit && setLabelOf(hit); if (set) openSets.add(set); } // Git Sets + its Set bubble open
-      if (target.day === "Assignment") { qaTab = "Sets"; openQaBelow.add("assessment-guide"); } // guide point bubble open
+      if (target.day === "Assignment") { qaTab = "Sets"; openQaBelow.add("aws-practical"); openQaBelow.add("assessment-guide"); } // guide point bubble open
     } else if (target.kind === "personal") {
       topicMode = "notes"; notesDay = ""; // My doubts / My self notes below days
     } else {

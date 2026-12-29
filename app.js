@@ -1,4 +1,4 @@
-import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-44";
+import { APP_VERSION, createEmptyData, normaliseData, topicStats, filterItems, smartMix, resetPractice, practiceStreak, groupItemsByDay, notesSectionsForTopic, notesPathFor, NOTES_PILLS, notesVariantPath, notesVariantPaths, notesPillState, markdownImageSrc, searchAll, searchTargetFor, normaliseSearchText, backupFiles, makeZip, gitSavePlan, githubContentsUrl, todaySummary, PERSONAL_SECTIONS, personalNotesPath, personalNotesRawUrl, personalNotesAddUrl, parsePersonalMarkdown, mergePersonalEntries, personalMarkdown, personalDownloadName, mergeSeededItems, setSeededState, highlightId, toggleHighlight, addHighlight, isHighlighted, highlightsForLine, isFullLineHighlight, highlightRangesInLine, highlightsForTopic, isOwnPoint, myPointsMarkdown, myPointsDownloadName, TOPIC_ICONS, suggestedIconForTopic, defaultOpenDayLabel, syncAutoTopics, visibleTopics, refreshUrl, resolveQaSelection, toggleQaTopic, isQaInterviewTopic, qaTopicOf, groupQaByTopic, expandCodeMarkers, isCodeBlockText, ASSESSMENT_TABS } from "./logic.js?v=20261229-45";
 
 const STORAGE_KEY = "devops-interview-data-v1";
 const THEME_KEY = "devops-interview-theme";
@@ -1286,11 +1286,20 @@ function handleAction(el) {
   else if (action === "toggle-question") { questionFolded.has(id) ? questionFolded.delete(id) : questionFolded.add(id); render(true); }
   else if (action === "zoom-image") {
     openModal(`<div class="row between"><h2>${esc(el.dataset.caption || "Screenshot")}</h2><button class="btn" data-action="close-modal">Close</button></div>
-      <img class="zoom-img" src="${esc(el.getAttribute("src"))}" alt="${esc(el.dataset.caption || "")}">`);
+      <img class="zoom-img" style="width:100%" src="${esc(el.getAttribute("src"))}" alt="${esc(el.dataset.caption || "")}">`);
   }
   else if (action === "copy-code") {
     const code = el.parentElement?.querySelector("code")?.textContent || "";
-    navigator.clipboard?.writeText(code).then(() => toast("Commands copied ✓")).catch(() => toast("Copy failed, select manually"));
+    const done = () => { el.textContent = "Copied ✓"; toast("Commands copied ✓"); setTimeout(() => { el.textContent = "Copy"; }, 2000); };
+    const fallback = () => {
+      const ta = document.createElement("textarea"); ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy") ? done() : toast("Copy failed, select manually"); }
+      catch { toast("Copy failed, select manually"); }
+      ta.remove();
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(done).catch(fallback);
+    else fallback();
   }
   else if (action === "toggle-set") { const set = el.dataset.set; openSets.has(set) ? openSets.delete(set) : openSets.add(set); render(true); } // scroll preserve
   else if (action === "filter") { filter = el.dataset.filter; render(true); }

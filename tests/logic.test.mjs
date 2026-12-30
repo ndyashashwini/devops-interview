@@ -414,7 +414,7 @@ test("v19 step2: 5 notes folders, pipeline paths, doubts/self below Notes", asyn
     assert.ok(readFileSync(new URL(`../notes/${f}/README.md`, import.meta.url), "utf8").length > 10, f);
   }
   // Workflows: learning/code trigger, doubts/self/revision/detailed do not
-  for (const wf of ["ci.yml", "deploy.yml"]) {
+  for (const wf of ["deploy.yml"]) {
     const y = readFileSync(new URL(`../.github/workflows/${wf}`, import.meta.url), "utf8");
     assert.ok(y.includes('"notes/learning/**"') && !y.includes('"notes/*/day*.md"'), wf);
     assert.ok(y.includes('"!notes/doubts/**"') && y.includes('"!notes/self-notes/**"'), wf);
@@ -995,7 +995,7 @@ test("v38 QA Class folder notes/qa-class, not learning/qa-interview", async () =
   // Build scans notes/qa-class; both pipelines trigger on it
   const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
   assert.ok(build.includes('readdir("notes/qa-class")') && build.includes('source: "qa-class"'));
-  for (const wf of ["ci.yml", "deploy.yml"]) {
+  for (const wf of ["deploy.yml"]) {
     const y = readFileSync(new URL(`../.github/workflows/${wf}`, import.meta.url), "utf8");
     assert.ok(y.includes('"notes/qa-class/**"'), wf + " triggers on notes/qa-class");
     assert.ok(y.includes('"notes/learning/**"'), wf + " learning trigger kept");

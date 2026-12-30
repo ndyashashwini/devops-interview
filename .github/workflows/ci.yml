@@ -1,29 +1,5 @@
 name: CI
 on:
-  push:
-    branches: [main]
-    paths:
-      # Code changes always run the pipeline
-      - "app.js"
-      - "logic.js"
-      - "styles.css"
-      - "index.html"
-      - "sw.js"
-      - "manifest.webmanifest"
-      - "package.json"
-      - "scripts/**"
-      - "tests/**"
-      - "icons/**"
-      - ".github/workflows/**"
-      # v24: learning notes inside notes/learning/<topic>/ run the pipeline
-      - "notes/learning/**"
-      # v38: QA Class notes/qa-class/** also run the pipeline
-      - "notes/qa-class/**"
-      # Detailed / revision / doubts / self-notes alone: NO pipeline
-      - "!notes/notes/**"
-      - "!notes/revision/**"
-      - "!notes/doubts/**"
-      - "!notes/self-notes/**"
   pull_request:
 jobs:
   test:
